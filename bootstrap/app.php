@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Behind a reverse proxy (Coolify/Traefik) that terminates TLS: trust its X-Forwarded-* headers
+        // so generated URLs, redirects and secure cookies use https.
+        $middleware->trustProxies(at: '*');
+
         $middleware->alias([
             'school' => EnsureSchoolContext::class,
             'school.active' => EnsureSchoolIsActive::class,
