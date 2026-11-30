@@ -87,7 +87,7 @@ it('keeps everything teachers recorded when arms merge', function () {
         $mathsA = $armA->classSubjects()->whereHas('subject', fn ($query) => $query->where('code', 'MTH'))->sole();
         $mathsB = $armB->classSubjects()->whereHas('subject', fn ($query) => $query->where('code', 'MTH'))->sole();
 
-        $score = Score::query()->create(['term_id' => $term->id, 'enrolment_id' => $studentB->enrolment->id, 'class_subject_id' => $mathsB->id, 'assessment_component_id' => AssessmentComponent::query()->value('id'), 'score' => 17, 'entered_by' => $admin->id]);
+        $score = Score::query()->create(['term_id' => $term->id, 'enrolment_id' => Enrolment::query()->where('student_id', $studentB->student->id)->value('id'), 'class_subject_id' => $mathsB->id, 'assessment_component_id' => AssessmentComponent::query()->value('id'), 'score' => 17, 'entered_by' => $admin->id]);
         $notice = Announcement::query()->create(['title' => 'JSS 1B trip', 'body' => 'Bring lunch.', 'audience' => 'class', 'class_arm_id' => $armB->id, 'published_at' => now(), 'created_by' => $admin->id]);
         ResultPublication::query()->create(['term_id' => $term->id, 'class_arm_id' => $armB->id, 'published_by' => $admin->id, 'published_at' => now()]);
         TimetableEntry::query()->create(['class_arm_id' => $armA->id, 'period_id' => $period->id, 'day' => 1, 'class_subject_id' => $mathsA->id]);

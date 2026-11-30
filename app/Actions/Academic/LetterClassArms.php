@@ -13,7 +13,8 @@ class LetterClassArms
 {
     public function handle(ClassLevel $level): void
     {
-        $arms = $level->arms()->with('stream')->orderBy('id')->get();
+        // Creation order, so streams get the letters a new A/B/C school would give them.
+        $arms = $level->arms()->with('stream')->reorder('id')->get();
         $used = $arms->pluck('name')->filter(fn (string $name) => preg_match('/^[A-Z]$/', $name) === 1)->all();
         $next = 'A';
 
