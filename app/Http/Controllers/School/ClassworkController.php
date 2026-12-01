@@ -13,10 +13,10 @@ use App\Models\AssignmentSubmission;
 use App\Models\ClassSubject;
 use App\Models\Enrolment;
 use App\Models\Quiz;
-use App\Models\QuizQuestion;
 use App\Models\Term;
 use App\Models\User;
 use App\Support\Classwork\ClassworkAccess;
+use App\Support\Classwork\QuestionSet;
 use App\Support\Files\StoredFiles;
 use App\Support\Tenancy\TenantRule;
 use Illuminate\Contracts\View\View;
@@ -82,14 +82,7 @@ class ClassworkController extends Controller
             'locked' => $quiz->attempts()->exists(),
             'kinds' => collect(QuizKind::cases())->mapWithKeys(fn (QuizKind $kind) => [$kind->value => $kind->label()])->all(),
             'types' => collect(QuestionType::cases())->mapWithKeys(fn (QuestionType $type) => [$type->value => $type->label()])->all(),
-            'questions' => $quiz->questions->map(fn (QuizQuestion $question) => [
-                'type' => $question->type->value,
-                'prompt' => $question->prompt,
-                'options' => $question->options ?? [],
-                // Short answers are edited as one line: "Abuja | FCT".
-                'answer' => $question->type === QuestionType::ShortAnswer ? [implode(' | ', $question->answer)] : $question->answer,
-                'marks' => $question->marks,
-            ])->values(),
+            'questions' => QuestionSet::forBuilder($quiz->questions),
         ]);
     }
 
@@ -124,48 +117,14 @@ class ClassworkController extends Controller
             throw ValidationException::withMessages(['questions' => 'Students have started this, so its questions can no longer change.']);
         }
 
-        $data = $request->validate([
-            'questions' => ['present', 'array', 'max:200'],
-            'questions.*.type' => ['required', Rule::enum(QuestionType::class)],
-            'questions.*.prompt' => ['required', 'string', 'max:2000'],
-            'questions.*.marks' => ['required', 'integer', 'between:1,20'],
-            'questions.*.options' => ['nullable', 'array', 'max:8'],
-            'questions.*.options.*.key' => ['required', 'string', 'max:5'],
-            'questions.*.options.*.text' => ['required', 'string', 'max:500'],
-            'questions.*.answer' => ['required', 'array', 'min:1'],
-            'questions.*.answer.*' => ['required', 'string', 'max:200'],
-        ], [
-            'questions.*.prompt.required' => 'Every question needs some text.',
-            'questions.*.options.*.text.required' => 'Fill in every option, or remove the empty ones.',
-            'questions.*.answer.required' => 'Mark the correct answer for every question.',
-        ]);
+        $questions = QuestionSet::fromRequest($request);
 
-        foreach ($data['questions'] as $index => $question) {
-            $type = QuestionType::from($question['type']);
-            $keys = array_column($question['options'] ?? [], 'key');
-
-            if (in_array($type, [QuestionType::SingleChoice, QuestionType::MultipleChoice], true) && (count($keys) < 2 || array_diff($question['answer'], $keys) !== [])) {
-                throw ValidationException::withMessages(["questions.{$index}.answer" => 'Question '.($index + 1).' needs at least two options and a correct answer chosen from them.']);
-            }
-        }
-
-        DB::transaction(function () use ($quiz, $data): void {
+        DB::transaction(function () use ($quiz, $questions): void {
             $quiz->questions()->delete();
-
-            foreach (array_values($data['questions']) as $position => $question) {
-                $type = QuestionType::from($question['type']);
-                $quiz->questions()->create([
-                    'type' => $type,
-                    'prompt' => $question['prompt'],
-                    'options' => $type === QuestionType::TrueFalse ? [['key' => 'true', 'text' => 'True'], ['key' => 'false', 'text' => 'False']] : ($type === QuestionType::ShortAnswer ? null : array_values($question['options'] ?? [])),
-                    'answer' => array_values($question['answer']),
-                    'marks' => $question['marks'],
-                    'position' => $position + 1,
-                ]);
-            }
+            $quiz->questions()->createMany($questions);
         });
 
-        return response()->json(['saved' => count($data['questions']), 'total_marks' => (int) array_sum(array_column($data['questions'], 'marks'))]);
+        return response()->json(['saved' => count($questions), 'total_marks' => array_sum(array_column($questions, 'marks'))]);
     }
 
     public function togglePublish(Request $request, Quiz $quiz): RedirectResponse

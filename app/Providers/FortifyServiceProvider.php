@@ -85,6 +85,12 @@ class FortifyServiceProvider extends ServiceProvider
         RateLimiter::for('applications', function (Request $request) {
             return Limit::perHour(20)->by($request->ip());
         });
+
+        // Exam codes are typed in turn on the school's own computers on exam day, all from one
+        // address, so this allows a full room; guessing 8-character codes at this rate is hopeless.
+        RateLimiter::for('exam-codes', function (Request $request) {
+            return Limit::perMinute(40)->by($request->ip());
+        });
     }
 
     private function studentUser(string $schoolCode, string $admissionNo): ?User

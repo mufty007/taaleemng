@@ -101,6 +101,90 @@
                 </x-card>
             @endif
 
+            @if ($applicant->examSittings->isNotEmpty() || $exams->isNotEmpty() || in_array($applicant->status, [ApplicantStatus::Submitted, ApplicantStatus::Screening, ApplicantStatus::ExamScheduled], true))
+                <x-card>
+                    <div class="flex items-center justify-between gap-3">
+                        <h2 class="m-0 text-base font-semibold">Entrance exam</h2>
+                        <a href="{{ route('school.admissions.exams.index') }}" class="text-sm font-semibold text-brand-600 hover:text-ink">All exams</a>
+                    </div>
+
+                    @foreach ($applicant->examSittings as $sitting)
+                        @php
+                            [$progressLabel, $progressTone] = $sitting->progress();
+                            $percent = $sitting->percent();
+                            $passed = $sitting->exam->passes($percent);
+                        @endphp
+                        <div class="mt-4 rounded-xl border border-line p-4">
+                            <div class="flex items-start justify-between gap-3">
+                                <a href="{{ route('school.admissions.exams.show', $sitting->exam) }}" class="min-w-0 font-semibold hover:text-brand-600">{{ $sitting->exam->title }}</a>
+                                <x-badge :tone="$progressTone">{{ $progressLabel }}</x-badge>
+                            </div>
+
+                            @if ($sitting->hasResult())
+                                <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <span class="text-2xl font-bold tabular-nums">{{ rtrim(rtrim(number_format($percent, 1), '0'), '.') }}%</span>
+                                    <span class="text-sm text-muted">{{ rtrim(rtrim(number_format($sitting->score, 1), '0'), '.') }} / {{ $sitting->max_score }}</span>
+                                    @if ($passed !== null)<x-badge :tone="$passed ? 'naija' : 'danger'">{{ $passed ? 'Passed' : 'Below pass' }}</x-badge>@endif
+                                </div>
+                                @if ($sitting->exam->isOnline() && $sitting->hasStarted())
+                                    <a href="{{ route('school.admissions.sittings.show', $sitting) }}" class="mt-2 inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-ink">See answers <x-lucide-chevron-right class="size-4" aria-hidden="true" /></a>
+                                @endif
+                            @elseif ($sitting->hasStarted())
+                                <p class="m-0 mt-2 text-sm text-muted">Started {{ $sitting->started_at->format('g:ia') }}. The score shows here when {{ $applicant->first_name }} hands in.</p>
+                            @else
+                                <div class="mt-3 rounded-xl bg-canvas px-4 py-3" x-data="{ copied: false }">
+                                    <div class="text-xs font-semibold tracking-[0.12em] text-muted uppercase">Exam code</div>
+                                    <button type="button" class="mt-0.5 flex items-center gap-2 font-mono text-2xl font-bold tracking-[0.12em] hover:text-brand-600" x-on:click="navigator.clipboard.writeText(@js($sitting->displayCode())); copied = true; setTimeout(() => copied = false, 1500)" title="Copy code">
+                                        {{ $sitting->displayCode() }}
+                                        <x-lucide-copy class="size-4 text-muted" aria-hidden="true" x-show="! copied" />
+                                        <x-lucide-check class="size-4 text-naija" aria-hidden="true" x-show="copied" x-cloak />
+                                    </button>
+                                    <div @class(['text-xs', 'text-danger' => $sitting->codeHasExpired(), 'text-muted' => ! $sitting->codeHasExpired()])>{{ $sitting->codeHasExpired() ? 'Expired on' : 'Works until' }} {{ $sitting->code_expires_at->format('l j F') }}{{ $sitting->exam->isOnline() ? ' · '.str_replace(['https://', 'http://'], '', $roomLink) : ' · on paper' }}</div>
+                                </div>
+                                <div class="mt-3 flex flex-wrap gap-2">
+                                    @if ($invites[$sitting->id])
+                                        <x-button size="sm" variant="soft" icon="message-circle" :href="$invites[$sitting->id]" target="_blank" rel="noopener">WhatsApp</x-button>
+                                    @endif
+                                    @if ($applicant->guardian_email)
+                                        <form method="POST" action="{{ route('school.admissions.sittings.email', $sitting) }}">
+                                            @csrf
+                                            <x-button size="sm" variant="soft" icon="mail">Email</x-button>
+                                        </form>
+                                    @endif
+                                    <form method="POST" action="{{ route('school.admissions.sittings.code', $sitting) }}" data-confirm="The code {{ $sitting->displayCode() }} stops working. Send the new one to the family." data-confirm-title="Give a new code?" data-confirm-action="New code" data-confirm-tone="brand">
+                                        @csrf
+                                        <x-button size="sm" variant="ghost" icon="refresh-cw">New code</x-button>
+                                    </form>
+                                    <form method="POST" action="{{ route('school.admissions.sittings.destroy', $sitting) }}" data-confirm="{{ $applicant->first_name }}’s code stops working. The application stays." data-confirm-title="Take off this exam?" data-confirm-action="Take off">
+                                        @csrf
+                                        @method('DELETE')
+                                        <x-button size="sm" variant="ghost" icon="user-minus">Take off</x-button>
+                                    </form>
+                                </div>
+                            @endif
+                        </div>
+                    @endforeach
+
+                    @if ($exams->isNotEmpty())
+                        <div x-data="{ booking: @js($applicant->examSittings->isEmpty() || $errors->exam->isNotEmpty()) }">
+                            <button type="button" x-show="! booking" x-on:click="booking = true" class="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-600 hover:text-ink"><x-lucide-plus class="size-4" aria-hidden="true" /> Book another exam</button>
+                            <form method="POST" action="{{ route('school.admissions.sittings.store', $applicant) }}" class="mt-4 flex flex-col gap-3" x-show="booking" @if ($applicant->examSittings->isNotEmpty() && $errors->exam->isEmpty()) x-cloak @endif>
+                                @csrf
+                                @if ($applicant->examSittings->isEmpty())
+                                    <p class="m-0 text-sm text-muted">Book {{ $applicant->first_name }} for an exam. You get a code to send to the parent, who opens the exam with it at home or at the school.</p>
+                                @endif
+                                <x-select-field label="Exam" name="entrance_exam_id" :options="$exams->all()" bag="exam" placeholder="Choose an exam" required />
+                                <x-field label="Date and time" name="exam_at" id="sitting_exam_at" type="datetime-local" bag="exam" :value="$applicant->exam_at?->format('Y-m-d\TH:i')" hint="Optional. Goes in the message to the parent." />
+                                <x-button variant="brand" icon="ticket" class="self-start">Book and get a code</x-button>
+                            </form>
+                        </div>
+                    @elseif ($applicant->examSittings->isEmpty())
+                        <p class="m-0 mt-2 text-sm text-muted">Set up an entrance exam first. Then you can book {{ $applicant->first_name }} for it and send a code.</p>
+                        <x-button size="sm" variant="soft" icon="plus" class="mt-3" :href="route('school.admissions.exams.index')">Set up an exam</x-button>
+                    @endif
+                </x-card>
+            @endif
+
             @if ($nextSteps)
                 <x-card>
                     <h2 class="m-0 text-base font-semibold">Next step</h2>

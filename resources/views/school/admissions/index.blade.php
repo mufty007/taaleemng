@@ -7,6 +7,7 @@
 <x-layouts.app title="Admissions">
     <x-page-header kicker="People" title="Admissions" :description="$session ? 'Applications for the '.$session->name.' session.' : 'Start a session before taking applications.'">
         <x-slot:actions>
+            <x-button variant="secondary" icon="clipboard-check" :href="route('school.admissions.exams.index')">Entrance exams</x-button>
             <form method="POST" action="{{ route('school.admissions.form') }}">
                 @csrf
                 <x-button variant="secondary" :icon="$isOpen ? 'lock' : 'lock-open'">{{ $isOpen ? 'Close online form' : 'Open online form' }}</x-button>
@@ -69,10 +70,21 @@
                         <label for="bulk-exam" class="text-xs font-semibold">Exam date and time</label>
                         <input id="bulk-exam" name="exam_at" type="datetime-local" class="field bg-white py-2">
                     </div>
+                    @if ($exams->isNotEmpty())
+                        <div class="flex flex-col gap-1" x-show="action === @js(ApplicantStatus::ExamScheduled->value)">
+                            <label for="bulk-entrance-exam" class="text-xs font-semibold">Entrance exam (gives each a code)</label>
+                            <select id="bulk-entrance-exam" name="entrance_exam_id" class="field bg-white py-2">
+                                <option value="">Date only, no exam</option>
+                                @foreach ($exams as $examId => $examTitle)
+                                    <option value="{{ $examId }}">{{ $examTitle }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    @endif
                     <x-button size="sm" icon="check" class="mb-0.5">Apply</x-button>
                 </div>
-                @if ($errors->hasAny(['applicants', 'action', 'exam_at']))
-                    <p class="m-0 border-b border-line bg-danger-50 px-5 py-2.5 text-sm font-medium text-danger" role="alert">{{ $errors->first('applicants') ?: $errors->first('action') ?: $errors->first('exam_at') }}</p>
+                @if ($errors->hasAny(['applicants', 'action', 'exam_at', 'entrance_exam_id']))
+                    <p class="m-0 border-b border-line bg-danger-50 px-5 py-2.5 text-sm font-medium text-danger" role="alert">{{ $errors->first('applicants') ?: $errors->first('action') ?: $errors->first('exam_at') ?: $errors->first('entrance_exam_id') }}</p>
                 @endif
 
                 <div class="overflow-x-auto">

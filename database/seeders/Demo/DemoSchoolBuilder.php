@@ -6,6 +6,7 @@ use App\Actions\Academic\AddClassArm;
 use App\Actions\Academic\ApplyNigerianDefaults;
 use App\Actions\Academic\GenerateExamTimetable;
 use App\Actions\Academic\StartSession;
+use App\Actions\Admissions\AssignEntranceExam;
 use App\Actions\Admissions\SubmitApplication;
 use App\Actions\Fees\GenerateInvoices;
 use App\Actions\Fees\RecordPayment;
@@ -19,10 +20,13 @@ use App\Enums\ApplicantStatus;
 use App\Enums\ClassSection;
 use App\Enums\CommentAudience;
 use App\Enums\EnrolmentStatus;
+use App\Enums\EntranceExamMode;
+use App\Enums\EntranceExamStatus;
 use App\Enums\InventoryCategory;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PayrollRunStatus;
+use App\Enums\QuestionType;
 use App\Enums\ReminderChannel;
 use App\Enums\SchoolRole;
 use App\Enums\SpecialExamKind;
@@ -30,11 +34,14 @@ use App\Enums\StockMovementType;
 use App\Enums\TermStatus;
 use App\Models\AcademicSession;
 use App\Models\Announcement;
+use App\Models\Applicant;
 use App\Models\AssessmentComponent;
 use App\Models\ClassArm;
 use App\Models\ClassLevel;
 use App\Models\ClassSubject;
 use App\Models\Enrolment;
+use App\Models\EntranceExam;
+use App\Models\EntranceExamSitting;
 use App\Models\ExamPaper;
 use App\Models\FeeItem;
 use App\Models\FeeReminder;
@@ -53,6 +60,7 @@ use App\Models\Stream;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Term;
+use App\Support\Classwork\QuestionSet;
 use App\Support\Finance\CashflowPeriod;
 use App\Support\Results\CommentBank;
 use App\Support\Results\PromotionRules;
@@ -752,6 +760,90 @@ final class DemoSchoolBuilder
                     'created_at' => now()->subDays($this->people->between($examDone && $hasExam ? 18 : 1, $examDone && $hasExam ? 40 : 16))->setTime($this->people->between(8, 20), $this->people->between(0, 59)),
                 ])->save();
             }
+        }
+    }
+
+    /**
+     * Entrance exams for the applicants: a computer exam for the secondary entry classes
+     * (sat and marked for those already decided, codes waiting for the next sitting) and a
+     * paper interview for nursery and primary, with the scores typed in by the principal.
+     * Run after applicants().
+     */
+    public function entranceExams(string $setBy = 'principal'): void
+    {
+        $user = $this->staffMember($setBy)->user;
+
+        $cbt = EntranceExam::query()->create([
+            'created_by' => $user->id,
+            'title' => 'JSS 1 & SSS 1 Common Entrance',
+            'instructions' => "Answer every question. Use rough paper for working, but no calculators or phones.\nEnglish, Mathematics and General Knowledge.",
+            'mode' => EntranceExamMode::Online,
+            'status' => EntranceExamStatus::Open,
+            'duration_minutes' => 40,
+            'pass_mark' => 50,
+            'shuffle_questions' => true,
+        ]);
+        $option = fn (array $texts): array => array_map(fn (string $text, int $index): array => ['key' => 'ABCD'[$index], 'text' => $text], $texts, array_keys($texts));
+        $cbt->questions()->createMany(collect([
+            [QuestionType::SingleChoice, 'Choose the word that is spelt correctly.', $option(['Recieve', 'Receive', 'Receeve', 'Riceive']), ['B'], 1],
+            [QuestionType::SingleChoice, 'The plural of “child” is ___.', $option(['childs', 'childes', 'children', 'childrens']), ['C'], 1],
+            [QuestionType::SingleChoice, 'Pick the word opposite in meaning to “generous”.', $option(['kind', 'mean', 'rich', 'happy']), ['B'], 1],
+            [QuestionType::ShortAnswer, 'Fill the gap with the right form of “go”: Amaka ___ to school every day.', null, ['goes'], 1],
+            [QuestionType::SingleChoice, 'What is ¾ of 48?', $option(['12', '24', '36', '32']), ['C'], 1],
+            [QuestionType::SingleChoice, "A trader buys a bag of rice for ₦45,000 and sells it for ₦52,000.\nWhat is her profit?", $option(['₦5,000', '₦7,000', '₦9,700', '₦97,000']), ['B'], 2],
+            [QuestionType::ShortAnswer, 'What is 15 × 12?', null, ['180'], 1],
+            [QuestionType::SingleChoice, 'Which of these is a prime number?', $option(['21', '27', '29', '33']), ['C'], 1],
+            [QuestionType::MultipleChoice, 'Tick every even number.', $option(['14', '25', '38', '41']), ['A', 'C'], 2],
+            [QuestionType::SingleChoice, 'In which year did Nigeria become independent?', $option(['1957', '1960', '1963', '1970']), ['B'], 1],
+            [QuestionType::TrueFalse, 'The sun is a star.', [['key' => 'true', 'text' => 'True'], ['key' => 'false', 'text' => 'False']], ['true'], 1],
+            [QuestionType::SingleChoice, 'Which organ pumps blood around the body?', $option(['Lungs', 'Liver', 'Heart', 'Kidneys']), ['C'], 1],
+        ])->map(fn (array $question, int $index): array => [
+            'type' => $question[0], 'prompt' => $question[1], 'options' => $question[2], 'answer' => $question[3], 'marks' => $question[4], 'position' => $index + 1,
+        ])->all());
+        $questions = $cbt->questions()->get();
+
+        $paper = EntranceExam::query()->create([
+            'created_by' => $user->id,
+            'title' => 'Nursery & Primary interview',
+            'instructions' => 'Reading, counting and a short chat with the child, at the school.',
+            'mode' => EntranceExamMode::Paper,
+            'status' => EntranceExamStatus::Open,
+            'paper_marks' => 50,
+            'pass_mark' => 60,
+        ]);
+
+        $assign = app(AssignEntranceExam::class);
+        $applicants = Applicant::query()->with('classLevel')->whereNotNull('exam_at')->orderBy('id')->get();
+
+        foreach ($applicants as $applicant) {
+            $secondary = in_array($applicant->classLevel->section, [ClassSection::Junior, ClassSection::Senior], true);
+            $sitting = $assign->handle($secondary ? $cbt : $paper, $applicant);
+
+            if ($applicant->status === ApplicantStatus::ExamScheduled) {
+                continue;
+            }
+
+            // Already sat: answers that land near the score the pipeline gave them.
+            $target = (float) $applicant->exam_score;
+            $startedAt = $applicant->exam_at->copy()->addMinutes($this->people->between(0, 12));
+            $submittedAt = $startedAt->copy()->addMinutes($this->people->between(18, 38));
+
+            if ($secondary) {
+                $answers = $questions->mapWithKeys(fn ($question): array => [$question->id => $this->people->chance((int) $target)
+                    ? ($question->type === QuestionType::MultipleChoice ? $question->answer : $question->answer[0])
+                    : match ($question->type) {
+                        QuestionType::ShortAnswer => (string) $this->people->between(10, 99),
+                        QuestionType::MultipleChoice => ['B'],
+                        QuestionType::TrueFalse => 'false',
+                        default => $this->people->pick(array_values(array_diff(array_column($question->options, 'key'), $question->answer))),
+                    }])->all();
+                $sitting->forceFill(['started_at' => $startedAt, 'answers' => $answers])->save();
+                $sitting->recordResult(QuestionSet::score($questions, $answers), (int) $questions->sum('marks'), EntranceExamSitting::MARKED_BY_COMPUTER);
+            } else {
+                $sitting->recordResult(round($target / 100 * 50 * 2) / 2, 50, EntranceExamSitting::MARKED_BY_STAFF, $user);
+            }
+
+            $sitting->forceFill(['submitted_at' => $submittedAt, 'created_at' => $applicant->exam_at->copy()->subWeek()])->save();
         }
     }
 

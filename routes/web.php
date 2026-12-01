@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Admissions\ApplicationFormController;
+use App\Http\Controllers\Admissions\ExamRoomController;
 use App\Http\Controllers\AppEntryController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Marketing\DemoRequestController;
@@ -38,6 +39,17 @@ Route::middleware('school.public')->prefix('/apply/{school}')->name('apply.')->g
     Route::get('/', [ApplicationFormController::class, 'show'])->name('show');
     Route::post('/', [ApplicationFormController::class, 'store'])->middleware('throttle:applications')->name('store');
     Route::get('/thanks', [ApplicationFormController::class, 'thanks'])->name('thanks');
+});
+
+// The exam room: an applicant types the code the school sent and sits the entrance exam, at home or at the school.
+Route::middleware('school.public')->prefix('/exam/{school}')->name('exam.')->group(function () {
+    Route::get('/', [ExamRoomController::class, 'show'])->name('show');
+    Route::post('/', [ExamRoomController::class, 'enter'])->middleware('throttle:exam-codes')->name('enter');
+    Route::get('/sitting', [ExamRoomController::class, 'sitting'])->name('sitting');
+    Route::post('/sitting/start', [ExamRoomController::class, 'start'])->name('start');
+    Route::put('/sitting/answers', [ExamRoomController::class, 'answer'])->name('answer');
+    Route::post('/sitting/submit', [ExamRoomController::class, 'submit'])->name('submit');
+    Route::post('/leave', [ExamRoomController::class, 'leave'])->name('leave');
 });
 
 // What the QR code on an ID card opens: is this card genuine and current?
@@ -293,6 +305,23 @@ Route::middleware('auth')->group(function () {
                 Route::post('/', [School\AdmissionController::class, 'store'])->name('store');
                 Route::post('/bulk', [School\AdmissionController::class, 'bulk'])->name('bulk');
                 Route::post('/form', [School\AdmissionController::class, 'toggleForm'])->name('form');
+
+                // Entrance exams: on the computer through the exam room, or on paper with scores typed in.
+                Route::get('/exams', [School\EntranceExamController::class, 'index'])->name('exams.index');
+                Route::post('/exams', [School\EntranceExamController::class, 'store'])->name('exams.store');
+                Route::get('/exams/{exam}', [School\EntranceExamController::class, 'show'])->name('exams.show');
+                Route::patch('/exams/{exam}', [School\EntranceExamController::class, 'update'])->name('exams.update');
+                Route::delete('/exams/{exam}', [School\EntranceExamController::class, 'destroy'])->name('exams.destroy');
+                Route::put('/exams/{exam}/questions', [School\EntranceExamController::class, 'saveQuestions'])->name('exams.questions');
+                Route::post('/exams/{exam}/status', [School\EntranceExamController::class, 'status'])->name('exams.status');
+                Route::put('/exams/{exam}/scores', [School\EntranceExamController::class, 'scores'])->name('exams.scores');
+                Route::post('/exams/{exam}/email', [School\EntranceExamController::class, 'emailCodes'])->name('exams.email');
+                Route::get('/sittings/{sitting}', [School\EntranceExamSittingController::class, 'show'])->name('sittings.show');
+                Route::post('/sittings/{sitting}/code', [School\EntranceExamSittingController::class, 'renewCode'])->name('sittings.code');
+                Route::post('/sittings/{sitting}/email', [School\EntranceExamSittingController::class, 'email'])->name('sittings.email');
+                Route::delete('/sittings/{sitting}', [School\EntranceExamSittingController::class, 'destroy'])->name('sittings.destroy');
+                Route::post('/{applicant}/exams', [School\EntranceExamSittingController::class, 'store'])->name('sittings.store');
+
                 Route::get('/{applicant}', [School\AdmissionController::class, 'show'])->name('show');
                 Route::patch('/{applicant}', [School\AdmissionController::class, 'update'])->name('update');
                 Route::post('/{applicant}/enrol', [School\AdmissionController::class, 'enrol'])->name('enrol');

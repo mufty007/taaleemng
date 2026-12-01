@@ -3,6 +3,8 @@
 use App\Enums\StockMovementType;
 use App\Models\Assignment;
 use App\Models\ClassArm;
+use App\Models\EntranceExam;
+use App\Models\EntranceExamSitting;
 use App\Models\QuizAttempt;
 use App\Models\School;
 use App\Models\SpecialExam;
@@ -61,4 +63,20 @@ it('seeds the demo schools with working logins', function () {
     foreach ($exams as $exam) {
         $this->actingAs($proprietor)->get(route('school.special-exams.show', [$greenfield, $exam]))->assertOk();
     }
+
+    // The entrance exams: marked candidates, and codes waiting for the next sitting.
+    $entranceExams = inSchool($greenfield, fn () => EntranceExam::query()->get());
+    expect($entranceExams)->toHaveCount(2)
+        ->and(inSchool($greenfield, fn () => EntranceExamSitting::query()->whereNotNull('score')->count()))->toBeGreaterThan(3)
+        ->and(inSchool($greenfield, fn () => EntranceExamSitting::query()->whereNull('started_at')->whereNull('score')->count()))->toBeGreaterThan(3);
+
+    $this->actingAs($proprietor)->get(route('school.admissions.exams.index', $greenfield))->assertOk();
+
+    foreach ($entranceExams as $exam) {
+        $this->actingAs($proprietor)->get(route('school.admissions.exams.show', [$greenfield, $exam]))->assertOk();
+    }
+
+    $marked = inSchool($greenfield, fn () => EntranceExamSitting::query()->whereNotNull('started_at')->with('applicant')->first());
+    $this->actingAs($proprietor)->get(route('school.admissions.sittings.show', [$greenfield, $marked]))->assertOk();
+    $this->actingAs($proprietor)->get(route('school.admissions.show', [$greenfield, $marked->applicant]))->assertOk();
 })->group('slow');

@@ -223,6 +223,7 @@ class DatabaseSeeder extends Seeder
                 ['submitted' => 7, 'screening' => 3, 'exam_scheduled' => 6, 'offered' => 4, 'accepted' => 2, 'rejected' => 2, 'withdrawn' => 1],
                 ['Nursery 1', 'Primary 1', 'Primary 4', 'JSS 1', 'JSS 1', 'SSS 1'],
             );
+            $b->entranceExams();
         });
 
         return $school;

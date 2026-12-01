@@ -268,7 +268,9 @@ async function visit(url, { push = true, scroll = 0, request = null } = {}) {
         const response = cached ? await cached : await fetchPage(url, { signal: controller.signal, ...(request ?? {}) });
 
         if (! (await render(response.clone(), { push, scroll, hash: url.hash }))) {
-            if (request && request.method !== 'GET') {
+            // A form that ends up outside the app (signed out, session over) is loaded for real,
+            // so the address bar shows that page and not the app page the form was sent from.
+            if (request && request.method !== 'GET' && ! response.redirected) {
                 document.open();
                 document.write(await response.text());
                 document.close();

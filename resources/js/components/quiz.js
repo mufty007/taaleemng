@@ -137,7 +137,13 @@ export const quizTaker = ({ answers, url, deadline }) => ({
     },
 
     get answered() {
-        return Object.values(this.answers).filter((value) => (Array.isArray(value) ? value.length : value !== '' && value !== null)).length;
+        return Object.keys(this.answers).filter((id) => this.isAnswered(id)).length;
+    },
+
+    isAnswered(id) {
+        const value = this.answers[id];
+
+        return Array.isArray(value) ? value.length > 0 : value !== undefined && value !== '' && value !== null;
     },
 
     changed() {

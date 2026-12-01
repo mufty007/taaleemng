@@ -70,6 +70,43 @@ it('sends a platform admin with no school to the platform console', function () 
     $this->actingAs($admin)->get(route('app'))->assertRedirect(route('platform.dashboard'));
 });
 
+it('does not send the next person to the platform page the last person was on', function () {
+    $school = schoolWithRoles(['slug' => 'greenfield']);
+    memberOf($school, attributes: ['email' => 'proprietor@school.test']);
+
+    $this->get('/platform/schools?status=trial')->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), ['login' => 'proprietor@school.test', 'password' => 'password'])
+        ->assertRedirect('/app');
+});
+
+it('does not send the next person to a school they do not belong to', function () {
+    $greenfield = schoolWithRoles(['slug' => 'greenfield']);
+    schoolWithRoles(['slug' => 'al-noor']);
+    memberOf($greenfield, attributes: ['email' => 'proprietor@school.test']);
+
+    $this->get('/app/al-noor/students')->assertRedirect(route('login'));
+
+    $this->post(route('login.store'), ['login' => 'proprietor@school.test', 'password' => 'password'])
+        ->assertRedirect('/app');
+});
+
+it('still takes people back to the page they were bounced from when they can open it', function () {
+    $school = schoolWithRoles(['slug' => 'greenfield']);
+    memberOf($school, attributes: ['email' => 'proprietor@school.test']);
+    User::factory()->platformAdmin()->create(['email' => 'admin@platform.test']);
+
+    $this->get('/app/greenfield/students')->assertRedirect(route('login'));
+    $this->post(route('login.store'), ['login' => 'proprietor@school.test', 'password' => 'password'])
+        ->assertRedirect('/app/greenfield/students');
+
+    $this->post(route('logout'));
+
+    $this->get('/platform/schools?status=trial')->assertRedirect(route('login'));
+    $this->post(route('login.store'), ['login' => 'admin@platform.test', 'password' => 'password'])
+        ->assertRedirect('/platform/schools?status=trial');
+});
+
 it('tells a user with no school what to do next', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('app'))

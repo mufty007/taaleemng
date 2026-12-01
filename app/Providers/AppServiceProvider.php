@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Term;
 use App\Models\User;
+use App\Support\Auth\IntendedUrl;
 use App\Support\Platform\PlatformSettings;
 use App\Support\Platform\ViewAs;
 use App\Support\Reports\ReportCatalogue;
@@ -72,6 +73,10 @@ class AppServiceProvider extends ServiceProvider
             // Switching into or out of "view as" is not anyone's own sign-in.
             if (! $event->user instanceof User || ViewAs::switching()) {
                 return;
+            }
+
+            if (request()->hasSession()) {
+                IntendedUrl::forgetUnlessOpenTo($event->user, request()->session());
             }
 
             $event->user->forceFill(['last_login_at' => now()])->saveQuietly();

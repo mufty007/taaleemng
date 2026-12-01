@@ -13,6 +13,8 @@ use App\Models\AttendanceRecord;
 use App\Models\ClassLevel;
 use App\Models\ClassSubject;
 use App\Models\CommentTemplate;
+use App\Models\EntranceExam;
+use App\Models\EntranceExamSitting;
 use App\Models\ExamPaper;
 use App\Models\Expense;
 use App\Models\FeeItem;
@@ -94,6 +96,14 @@ dataset('tenant models', [
         'status' => 'submitted', 'source' => 'online', 'first_name' => 'Zainab', 'last_name' => 'Yusuf', 'gender' => 'female',
         'guardian_first_name' => 'Halima', 'guardian_last_name' => 'Yusuf', 'guardian_relationship' => 'mother', 'guardian_phone' => '+2348055551212',
     ])],
+    'entrance exams' => [fn () => EntranceExam::factory()->create()],
+    'entrance exam questions' => [fn () => EntranceExam::factory()->create()->questions()->create(['type' => 'true_false', 'prompt' => 'Kano is in the north.', 'answer' => ['true'], 'marks' => 1])],
+    'entrance exam sittings' => [function () {
+        $sitting = new EntranceExamSitting(['entrance_exam_id' => EntranceExam::factory()->create()->id, 'applicant_id' => isolationApplicant()->id, 'max_score' => 10]);
+        $sitting->issueCode();
+
+        return $sitting;
+    }],
     'attendance records' => [function () {
         $invoice = isolationInvoice();
 
@@ -375,6 +385,17 @@ function isolationAssignment(?Invoice $invoice = null): Assignment
     return Assignment::query()->create([
         'class_subject_id' => isolationClassSubject()->id, 'term_id' => ($invoice ?? isolationInvoice())->term_id,
         'title' => 'Exercise', 'instructions' => 'Go', 'due_at' => now()->addDay(), 'status' => 'published',
+    ]);
+}
+
+function isolationApplicant(): Applicant
+{
+    return Applicant::query()->create([
+        'application_no' => 'APP/2026/0002',
+        'academic_session_id' => AcademicSession::query()->create(['name' => '2026/2027', 'starts_on' => '2026-09-14', 'ends_on' => '2027-07-23'])->id,
+        'class_level_id' => ClassLevel::query()->create(['name' => 'JSS 1', 'short_name' => 'JSS 1', 'section' => 'junior'])->id,
+        'status' => 'exam_scheduled', 'source' => 'office', 'first_name' => 'Musa', 'last_name' => 'Garba', 'gender' => 'male',
+        'guardian_first_name' => 'Garba', 'guardian_last_name' => 'Musa', 'guardian_relationship' => 'father', 'guardian_phone' => '+2348035551212',
     ]);
 }
 

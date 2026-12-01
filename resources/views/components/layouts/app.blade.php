@@ -303,7 +303,8 @@
                                     <x-lucide-building-2 class="size-4 text-muted" aria-hidden="true" /> Switch school
                                 </a>
                             @endif
-                            <form method="POST" action="{{ route('logout') }}">
+                            {{-- A full page load: nothing of this person's session stays in the page for the next one. --}}
+                            <form method="POST" action="{{ route('logout') }}" data-native>
                                 @csrf
                                 <button type="submit" class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-danger hover:bg-danger-50">
                                     <x-lucide-log-out class="size-4" aria-hidden="true" /> Log out
