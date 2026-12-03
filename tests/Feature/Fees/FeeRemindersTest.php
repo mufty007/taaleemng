@@ -83,13 +83,13 @@ it('emails one parent a reminder with the pay link and records it', function () 
     $this->actingAs($this->bursar)->get(route('school.debtors.index', $this->school))->assertSee('Email · ');
 });
 
-it('says so when a parent has no email, records WhatsApp reminders sent from the phone, and holds SMS back until it is ready', function () {
+it('says so when a parent has no email, records WhatsApp reminders sent from the phone, and holds SMS back until the platform has an SMS account', function () {
     Notification::fake();
     $remind = fn (string $channel) => $this->actingAs($this->bursar)->postJson(route('school.fee-reminders.store', [$this->school, $this->musa->student]), ['channel' => $channel]);
 
     $remind('email')->assertUnprocessable()->assertJson(['message' => 'There is no email address for Musa Garba’s parent. Send the reminder by WhatsApp instead.']);
     $remind('whatsapp')->assertOk();
-    $remind('sms')->assertUnprocessable()->assertJson(['message' => 'SMS reminders are coming soon. Use WhatsApp or email for now.']);
+    $remind('sms')->assertUnprocessable()->assertJson(['message' => 'SMS is not set up yet. Use WhatsApp or email for now.']);
 
     Notification::assertNothingSent();
     expect(inSchool($this->school, fn () => FeeReminder::query()->sole()->channel))->toBe(ReminderChannel::WhatsApp);

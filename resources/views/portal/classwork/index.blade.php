@@ -1,13 +1,38 @@
 @php
     $todo = $assignments->reject(fn ($assignment) => $submissions->has($assignment->id));
     $openQuizzes = $quizzes->filter(fn ($quiz) => $quiz->isOpen() && ! $attempts->get($quiz->id)?->submitted_at);
+    $openPapers = $papers->filter(fn ($paper) => $paper->isOpen() && ! $paperAttempts->get($paper->id)?->submitted_at);
 @endphp
 
 <x-layouts.app title="My work">
     <x-page-header kicker="My work" :title="'Hello, '.$student->first_name" :description="$todo->count().' '.str('assignment')->plural($todo->count()).' to hand in · '.$openQuizzes->count().' '.str('quiz')->plural($openQuizzes->count()).' open now'" />
 
-    <x-tabs :tabs="['quizzes' => ['label' => 'Quizzes & exams', 'count' => $openQuizzes->count()], 'todo' => ['label' => 'To hand in', 'count' => $todo->count()], 'done' => ['label' => 'Handed in', 'count' => $submissions->count()]]" label="My work">
+    <x-tabs :tabs="['quizzes' => ['label' => 'Quizzes & exams', 'count' => $openQuizzes->count() + $openPapers->count()], 'todo' => ['label' => 'To hand in', 'count' => $todo->count()], 'done' => ['label' => 'Handed in', 'count' => $submissions->count()]]" label="My work">
         <x-tab name="quizzes">
+            @if ($papers->isNotEmpty())
+                <x-card :padding="false" class="mb-4">
+                    <h2 class="m-0 border-b border-line px-5 py-3.5 text-base font-semibold">Exam papers on the computer</h2>
+                    @foreach ($papers as $paper)
+                        @php($paperAttempt = $paperAttempts->get($paper->id))
+                        <a href="{{ route('school.portal.special-exams.show', $paper) }}" class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-4 last:border-b-0 hover:bg-canvas">
+                            <span class="grid size-10 place-items-center rounded-xl bg-gold-50 text-gold"><x-lucide-award class="size-5" aria-hidden="true" /></span>
+                            <div class="min-w-0 flex-1">
+                                <div class="font-semibold">{{ $paper->name }}</div>
+                                <div class="text-sm text-muted">{{ $paper->exam->title }} · {{ $paper->questions_count }} questions{{ $paper->duration_minutes ? ' · '.$paper->duration_minutes.' min' : '' }}{{ $paper->closes_at ? ' · closes '.$paper->closes_at->format('D j M, g:ia') : '' }}</div>
+                            </div>
+                            @if ($paperAttempt?->submitted_at)
+                                <x-badge tone="naija">Handed in</x-badge>
+                            @elseif ($paperAttempt)
+                                <x-badge tone="gold">In progress</x-badge>
+                            @elseif ($paper->isOpen())
+                                <x-badge tone="brand">Start</x-badge>
+                            @else
+                                <x-badge>{{ $paper->hasClosed() ? 'Closed' : 'Opens '.$paper->opens_at?->format('j M, g:ia') }}</x-badge>
+                            @endif
+                        </a>
+                    @endforeach
+                </x-card>
+            @endif
             <x-card :padding="false">
                 @forelse ($quizzes as $quiz)
                     @php($attempt = $attempts->get($quiz->id))

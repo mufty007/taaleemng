@@ -5,6 +5,7 @@ namespace App\Actions\Fees;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Models\Payment;
+use App\Support\Messaging\ParentMessages;
 use App\Support\Money;
 use App\Support\Numbering\SequenceGenerator;
 use Illuminate\Support\Carbon;
@@ -18,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ConfirmOnlinePayment
 {
-    public function __construct(private SequenceGenerator $sequences, private AllocatePayments $allocate) {}
+    public function __construct(private SequenceGenerator $sequences, private AllocatePayments $allocate, private ParentMessages $messages) {}
 
     /**
      * @param  array<string, mixed>  $transaction  the `data` of Paystack's verify response
@@ -77,6 +78,7 @@ class ConfirmOnlinePayment
         if ($payment !== null && $confirmedNow) {
             $this->allocate->handle($payment->student);
             activity('fees')->performedOn($payment)->log('received '.Money::format($payment->amount)." online for {$payment->student->fullName()}, receipt {$payment->receipt_no}");
+            $this->messages->paymentReceived($payment);
         }
 
         return $payment;

@@ -4,7 +4,9 @@ namespace App\Support\Classwork;
 
 use App\Enums\QuestionType;
 use App\Models\EntranceExamQuestion;
+use App\Models\QuestionBankItem;
 use App\Models\QuizQuestion;
+use App\Models\SpecialExamQuestion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
@@ -12,7 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * A list of auto-marked questions as the question builder sends and shows it. Shared by
- * classwork quizzes and admissions entrance exams, which store questions the same way.
+ * classwork quizzes, admissions entrance exams, special exam papers and the question bank,
+ * which all store questions the same way.
  */
 final class QuestionSet
 {
@@ -74,14 +77,14 @@ final class QuestionSet
     /**
      * Stored questions as the builder edits them. Short answers are one line: "Abuja | FCT".
      *
-     * @template TQuestion of QuizQuestion|EntranceExamQuestion
+     * @template TQuestion of QuizQuestion|EntranceExamQuestion|SpecialExamQuestion|QuestionBankItem
      *
      * @param  Collection<int, TQuestion>  $questions
      * @return Collection<int, array{type: string, prompt: string, options: list<array{key: string, text: string}>, answer: list<string>, marks: int}>
      */
     public static function forBuilder(Collection $questions): Collection
     {
-        return $questions->map(fn (QuizQuestion|EntranceExamQuestion $question): array => [
+        return $questions->map(fn (QuizQuestion|EntranceExamQuestion|SpecialExamQuestion|QuestionBankItem $question): array => [
             'type' => $question->type->value,
             'prompt' => $question->prompt,
             'options' => $question->options ?? [],
@@ -93,28 +96,28 @@ final class QuestionSet
     /**
      * Marks earned for a set of answers keyed by question id.
      *
-     * @template TQuestion of QuizQuestion|EntranceExamQuestion
+     * @template TQuestion of QuizQuestion|EntranceExamQuestion|SpecialExamQuestion|QuestionBankItem
      *
      * @param  Collection<int, TQuestion>  $questions
      * @param  array<int|string, mixed>  $answers
      */
     public static function score(Collection $questions, array $answers): float
     {
-        return (float) $questions->sum(fn (QuizQuestion|EntranceExamQuestion $question): int => $question->type->isCorrect($question->answer, $answers[$question->id] ?? null) ? $question->marks : 0);
+        return (float) $questions->sum(fn (QuizQuestion|EntranceExamQuestion|SpecialExamQuestion|QuestionBankItem $question): int => $question->type->isCorrect($question->answer, $answers[$question->id] ?? null) ? $question->marks : 0);
     }
 
     /**
      * The questions in a shuffled order that stays the same for one person, so the
      * paper doesn't rearrange itself when they reload the page.
      *
-     * @template TQuestion of QuizQuestion|EntranceExamQuestion
+     * @template TQuestion of QuizQuestion|EntranceExamQuestion|SpecialExamQuestion|QuestionBankItem
      *
      * @param  Collection<int, TQuestion>  $questions
      * @return Collection<int, TQuestion>
      */
     public static function shuffledFor(Collection $questions, string $seed): Collection
     {
-        return $questions->sortBy(fn (QuizQuestion|EntranceExamQuestion $question): string => hash('sha256', $seed.'|'.$question->id))->values();
+        return $questions->sortBy(fn (QuizQuestion|EntranceExamQuestion|SpecialExamQuestion|QuestionBankItem $question): string => hash('sha256', $seed.'|'.$question->id))->values();
     }
 
     /**

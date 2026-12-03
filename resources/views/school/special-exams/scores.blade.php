@@ -41,7 +41,7 @@
                             <tr class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
                                 <th scope="col" class="sticky left-0 bg-white px-5 py-3">Candidate</th>
                                 @foreach ($papers as $paper)
-                                    <th scope="col" class="px-2 py-3 text-center">{{ $paper->name }}<span class="block font-normal normal-case">/ {{ $paper->max_score }}</span></th>
+                                    <th scope="col" class="px-2 py-3 text-center">{{ $paper->name }}<span class="block font-normal normal-case">/ {{ $paper->max_score }}{{ $paper->isOnline() ? ' · CBT' : '' }}</span></th>
                                 @endforeach
                             </tr>
                         </thead>

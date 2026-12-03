@@ -3,6 +3,7 @@
 use App\Http\Controllers\Account\AccountController;
 use App\Http\Controllers\Admissions\ApplicationFormController;
 use App\Http\Controllers\Admissions\ExamRoomController;
+use App\Http\Controllers\Admissions\OfferController;
 use App\Http\Controllers\AppEntryController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Marketing\DemoRequestController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\PayLinkController;
 use App\Http\Controllers\Platform;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\Portal\PortalController;
+use App\Http\Controllers\ReportCardLinkController;
 use App\Http\Controllers\School;
 use App\Http\Controllers\SchoolPickerController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
@@ -51,6 +53,18 @@ Route::middleware('school.public')->prefix('/exam/{school}')->name('exam.')->gro
     Route::post('/sitting/submit', [ExamRoomController::class, 'submit'])->name('submit');
     Route::post('/leave', [ExamRoomController::class, 'leave'])->name('leave');
 });
+
+// An admission letter: the family reads it and accepts the offer from the school's signed link.
+Route::middleware(['school.public', 'throttle:30,1', 'signed'])->prefix('/offer/{school}')->name('offer.')->group(function () {
+    Route::get('/{applicant}', [OfferController::class, 'show'])->where('applicant', '[0-9a-z]{26}')->name('show');
+    Route::post('/{applicant}/accept', [OfferController::class, 'accept'])->where('applicant', '[0-9a-z]{26}')->name('accept');
+});
+
+// A report card shared with a parent (results message or WhatsApp), while the class's results are published.
+Route::middleware(['school.public', 'throttle:60,1', 'signed'])
+    ->get('/report/{school}/{student}/{term}', [ReportCardLinkController::class, 'show'])
+    ->where(['student' => '[0-9a-z]{26}', 'term' => '[0-9]+'])
+    ->name('report-card.show');
 
 // What the QR code on an ID card opens: is this card genuine and current?
 Route::middleware(['school.public', 'throttle:60,1'])->get('/verify/{school}/{kind}/{ulid}', [School\IdCardController::class, 'verify'])
@@ -112,20 +126,36 @@ Route::middleware('auth')->group(function () {
             Route::post('/portal/children/{student}/pay', [Portal\FeeController::class, 'payAll'])->name('portal.children.pay');
             Route::get('/portal/payments/callback', [Portal\FeeController::class, 'callback'])->name('portal.payments.callback');
 
-            // Classwork: assignments, quizzes and CBT exams
-            Route::middleware('can:scores.enter')->prefix('/classwork')->name('classwork.')->group(function () {
+            // Classwork: assignments (scores.enter) and quizzes and CBT exams (cbt.manage)
+            Route::middleware('can:classwork.access')->prefix('/classwork')->name('classwork.')->group(function () {
                 Route::get('/', [School\ClassworkController::class, 'index'])->name('index');
-                Route::post('/quizzes', [School\ClassworkController::class, 'storeQuiz'])->name('quizzes.store');
-                Route::get('/quizzes/{quiz}', [School\ClassworkController::class, 'editQuiz'])->name('quizzes.edit');
-                Route::patch('/quizzes/{quiz}', [School\ClassworkController::class, 'updateQuiz'])->name('quizzes.update');
-                Route::put('/quizzes/{quiz}/questions', [School\ClassworkController::class, 'saveQuestions'])->name('quizzes.questions');
-                Route::post('/quizzes/{quiz}/publish', [School\ClassworkController::class, 'togglePublish'])->name('quizzes.publish');
-                Route::get('/quizzes/{quiz}/results', [School\ClassworkController::class, 'quizResults'])->name('quizzes.results');
-                Route::post('/quizzes/{quiz}/scorebook', [School\ClassworkController::class, 'sendToScorebook'])->name('quizzes.scorebook');
-                Route::post('/assignments', [School\ClassworkController::class, 'storeAssignment'])->name('assignments.store');
-                Route::get('/assignments/{assignment}', [School\ClassworkController::class, 'showAssignment'])->name('assignments.show');
-                Route::get('/submissions/{submission}', [School\ClassworkController::class, 'showSubmission'])->name('submissions.show');
-                Route::patch('/submissions/{submission}', [School\ClassworkController::class, 'markSubmission'])->name('submissions.mark');
+                Route::middleware('can:cbt.manage')->group(function () {
+                    Route::post('/quizzes', [School\ClassworkController::class, 'storeQuiz'])->name('quizzes.store');
+                    Route::get('/quizzes/{quiz}', [School\ClassworkController::class, 'editQuiz'])->name('quizzes.edit');
+                    Route::patch('/quizzes/{quiz}', [School\ClassworkController::class, 'updateQuiz'])->name('quizzes.update');
+                    Route::put('/quizzes/{quiz}/questions', [School\ClassworkController::class, 'saveQuestions'])->name('quizzes.questions');
+                    Route::post('/quizzes/{quiz}/publish', [School\ClassworkController::class, 'togglePublish'])->name('quizzes.publish');
+                    Route::get('/quizzes/{quiz}/results', [School\ClassworkController::class, 'quizResults'])->name('quizzes.results');
+                    Route::post('/quizzes/{quiz}/scorebook', [School\ClassworkController::class, 'sendToScorebook'])->middleware('can:scores.enter')->name('quizzes.scorebook');
+                    Route::post('/quizzes/{quiz}/bank', [School\QuestionBankController::class, 'fromQuiz'])->name('quizzes.bank');
+                });
+                Route::middleware('can:scores.enter')->group(function () {
+                    Route::post('/assignments', [School\ClassworkController::class, 'storeAssignment'])->name('assignments.store');
+                    Route::get('/assignments/{assignment}', [School\ClassworkController::class, 'showAssignment'])->name('assignments.show');
+                    Route::get('/submissions/{submission}', [School\ClassworkController::class, 'showSubmission'])->name('submissions.show');
+                    Route::patch('/submissions/{submission}', [School\ClassworkController::class, 'markSubmission'])->name('submissions.mark');
+                });
+            });
+
+            // Question bank: questions kept by subject, class and topic for quizzes and exams
+            Route::middleware('can:cbt.manage')->prefix('/question-bank')->name('question-bank.')->group(function () {
+                Route::get('/', [School\QuestionBankController::class, 'index'])->name('index');
+                Route::get('/new', [School\QuestionBankController::class, 'create'])->name('create');
+                Route::post('/', [School\QuestionBankController::class, 'store'])->name('store');
+                Route::get('/search', [School\QuestionBankController::class, 'search'])->name('search');
+                Route::get('/{item}/edit', [School\QuestionBankController::class, 'edit'])->name('edit');
+                Route::put('/{item}', [School\QuestionBankController::class, 'update'])->name('update');
+                Route::delete('/{item}', [School\QuestionBankController::class, 'destroy'])->name('destroy');
             });
             Route::get('/classwork/assignments/{assignment}/files/{index}', [School\ClassworkFileController::class, 'assignment'])->whereNumber('index')->name('classwork.assignments.file');
             Route::get('/classwork/submissions/{submission}/files/{index}', [School\ClassworkFileController::class, 'submission'])->whereNumber('index')->name('classwork.submissions.file');
@@ -136,6 +166,10 @@ Route::middleware('auth')->group(function () {
             Route::post('/portal/quizzes/{quiz}/start', [Portal\ClassworkController::class, 'start'])->name('portal.quizzes.start');
             Route::put('/portal/quizzes/{quiz}/answers', [Portal\ClassworkController::class, 'answer'])->name('portal.quizzes.answer');
             Route::post('/portal/quizzes/{quiz}/submit', [Portal\ClassworkController::class, 'submit'])->name('portal.quizzes.submit');
+            Route::get('/portal/special-exams/{paper}', [Portal\SpecialExamController::class, 'show'])->name('portal.special-exams.show');
+            Route::post('/portal/special-exams/{paper}/start', [Portal\SpecialExamController::class, 'start'])->name('portal.special-exams.start');
+            Route::put('/portal/special-exams/{paper}/answers', [Portal\SpecialExamController::class, 'answer'])->name('portal.special-exams.answer');
+            Route::post('/portal/special-exams/{paper}/submit', [Portal\SpecialExamController::class, 'submit'])->name('portal.special-exams.submit');
 
             // Timetable
             Route::get('/timetable', [School\TimetableController::class, 'index'])->name('timetable.index');
@@ -290,6 +324,11 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{specialExam}/publish', [School\SpecialExamController::class, 'publish'])->name('publish');
                 Route::get('/{specialExam}/print', [School\SpecialExamController::class, 'print'])->name('print');
                 Route::get('/{specialExam}/slips', [School\SpecialExamController::class, 'slips'])->name('slips');
+                Route::get('/{specialExam}/papers/{paper}', [School\SpecialExamPaperController::class, 'show'])->name('papers.show');
+                Route::patch('/{specialExam}/papers/{paper}', [School\SpecialExamPaperController::class, 'update'])->name('papers.update');
+                Route::put('/{specialExam}/papers/{paper}/questions', [School\SpecialExamPaperController::class, 'saveQuestions'])->name('papers.questions');
+                Route::post('/{specialExam}/papers/{paper}/bank', [School\SpecialExamPaperController::class, 'toBank'])->middleware('can:cbt.manage')->name('papers.bank');
+                Route::delete('/{specialExam}/papers/{paper}/attempts/{candidate}', [School\SpecialExamPaperController::class, 'resetAttempt'])->name('papers.reset');
                 Route::delete('/{specialExam}', [School\SpecialExamController::class, 'destroy'])->name('destroy');
             });
             Route::get('/report-cards/{student}', [School\ResultController::class, 'report'])->name('results.report');
@@ -305,6 +344,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/', [School\AdmissionController::class, 'store'])->name('store');
                 Route::post('/bulk', [School\AdmissionController::class, 'bulk'])->name('bulk');
                 Route::post('/form', [School\AdmissionController::class, 'toggleForm'])->name('form');
+                Route::get('/letters', [School\AdmissionLetterController::class, 'batch'])->name('letters');
 
                 // Entrance exams: on the computer through the exam room, or on paper with scores typed in.
                 Route::get('/exams', [School\EntranceExamController::class, 'index'])->name('exams.index');
@@ -325,6 +365,8 @@ Route::middleware('auth')->group(function () {
                 Route::get('/{applicant}', [School\AdmissionController::class, 'show'])->name('show');
                 Route::patch('/{applicant}', [School\AdmissionController::class, 'update'])->name('update');
                 Route::post('/{applicant}/enrol', [School\AdmissionController::class, 'enrol'])->name('enrol');
+                Route::get('/{applicant}/letter', [School\AdmissionLetterController::class, 'show'])->name('letter');
+                Route::post('/{applicant}/letter/email', [School\AdmissionLetterController::class, 'email'])->name('letter.email');
             });
             Route::middleware('can:students.manage')->prefix('/students/import')->name('students.import.')->group(function () {
                 Route::get('/', [School\StudentImportController::class, 'create'])->name('create');
@@ -445,5 +487,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/paystack/check', [Platform\SettingsController::class, 'testPaystack'])->middleware('throttle:10,1')->name('settings.paystack.check');
             Route::put('/settings/mail', [Platform\SettingsController::class, 'updateMail'])->name('settings.mail');
             Route::post('/settings/mail/test', [Platform\SettingsController::class, 'testMail'])->middleware('throttle:6,1')->name('settings.mail.test');
+            Route::put('/settings/sms', [Platform\SettingsController::class, 'updateSms'])->name('settings.sms');
+            Route::post('/settings/sms/test', [Platform\SettingsController::class, 'testSms'])->middleware('throttle:6,1')->name('settings.sms.test');
         });
 });

@@ -18,6 +18,7 @@ use App\Models\ClassLevel;
 use App\Models\EntranceExam;
 use App\Models\EntranceExamSitting;
 use App\Models\SchoolSetting;
+use App\Support\Admissions\AdmissionLetter;
 use App\Support\Admissions\ExamInvite;
 use App\Support\Tenancy\CurrentSchool;
 use App\Support\Tenancy\TenantRule;
@@ -25,6 +26,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -88,13 +90,15 @@ class AdmissionController extends Controller
             'exams' => $this->bookableExams()->except($applicant->examSittings->pluck('entrance_exam_id')->all()),
             'invites' => $applicant->examSittings->mapWithKeys(fn (EntranceExamSitting $sitting) => [$sitting->id => ExamInvite::whatsAppUrl($school, $sitting->setRelation('applicant', $applicant))]),
             'roomLink' => ExamInvite::roomLink($school),
+            // false: no letter for this applicant yet; null: a letter, but no phone for WhatsApp.
+            'letterWhatsApp' => AdmissionLetter::applies($applicant) ? AdmissionLetter::whatsAppUrl($school, $applicant) : false,
         ]);
     }
 
     /**
      * Move the application along (or just update the exam and notes).
      */
-    public function update(Request $request, Applicant $applicant): RedirectResponse
+    public function update(Request $request, Applicant $applicant, CurrentSchool $currentSchool): RedirectResponse
     {
         $data = $request->validate([
             'status' => ['nullable', Rule::in(array_map(fn (ApplicantStatus $status) => $status->value, $applicant->status->nextSteps()))],
@@ -106,13 +110,16 @@ class AdmissionController extends Controller
         $applicant->update(array_filter([
             'status' => $data['status'] ?? null,
             'exam_at' => $data['exam_at'] ?? null,
-        ]) + ['exam_score' => $data['exam_score'] ?? $applicant->exam_score, 'notes' => $data['notes'] ?? null]);
+        ]) + ['exam_score' => $data['exam_score'] ?? $applicant->exam_score, 'notes' => $data['notes'] ?? null] + self::offerDates($applicant, $data['status'] ?? null));
 
         if (isset($data['status'])) {
             activity('admissions')->performedOn($applicant)->log("moved application {$applicant->application_no} to “{$applicant->status->label()}”");
         }
 
-        return back()->with('status', "{$applicant->fullName()}: {$applicant->status->label()}.");
+        $emailed = $applicant->status === ApplicantStatus::Offered && $request->boolean('send_letter')
+            && AdmissionLetter::email($currentSchool->getOrFail(), $applicant);
+
+        return back()->with('status', "{$applicant->fullName()}: {$applicant->status->label()}.".($emailed ? ' The admission letter was emailed to the parent.' : ''));
     }
 
     /**
@@ -147,7 +154,7 @@ class AdmissionController extends Controller
                     continue;
                 }
 
-                $applicant->update(['status' => $target, ...($target === ApplicantStatus::ExamScheduled ? ['exam_at' => $data['exam_at']] : [])]);
+                $applicant->update(['status' => $target, ...($target === ApplicantStatus::ExamScheduled ? ['exam_at' => $data['exam_at']] : []), ...self::offerDates($applicant, $target->value)]);
 
                 if ($exam !== null) {
                     $assign->handle($exam, $applicant);
@@ -213,5 +220,19 @@ class AdmissionController extends Controller
             'genders' => collect(Gender::cases())->mapWithKeys(fn (Gender $gender) => [$gender->value => $gender->label()])->all(),
             'relationships' => collect(GuardianRelationship::cases())->mapWithKeys(fn (GuardianRelationship $relationship) => [$relationship->value => $relationship->label()])->all(),
         ];
+    }
+
+    /**
+     * The letter is dated the day the place is offered; accepting records when.
+     *
+     * @return array<string, Carbon>
+     */
+    private static function offerDates(Applicant $applicant, ?string $status): array
+    {
+        return match ($status) {
+            ApplicantStatus::Offered->value => $applicant->offered_at === null ? ['offered_at' => now()] : [],
+            ApplicantStatus::Accepted->value => ['accepted_at' => now(), ...($applicant->offered_at === null ? ['offered_at' => now()] : [])],
+            default => [],
+        };
     }
 }

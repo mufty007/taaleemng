@@ -4,14 +4,12 @@ namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClassArm;
-use App\Models\Enrolment;
-use App\Models\ReportTrait;
 use App\Models\ResultPublication;
-use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\TermReport;
-use App\Support\Attendance\AttendanceSummary;
+use App\Support\Messaging\ParentMessages;
+use App\Support\Results\ReportCard;
 use App\Support\Results\ResultCalculator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -66,7 +64,7 @@ class ResultController extends Controller
         ]);
     }
 
-    public function togglePublication(Request $request, ClassArm $classArm): RedirectResponse
+    public function togglePublication(Request $request, ClassArm $classArm, ParentMessages $messages): RedirectResponse
     {
         $term = $this->selectedTerm($request) ?? abort(404);
         $classArm->load('level');
@@ -86,43 +84,23 @@ class ResultController extends Controller
             'published_at' => now(),
         ]);
         activity('results')->performedOn($classArm)->log("published {$classArm->displayName()} {$term->name} results");
+        $told = $messages->resultsPublished($classArm, $term, $request->user());
 
-        return back()->with('status', "{$classArm->displayName()} results are now visible to parents and students.");
+        return back()->with('status', "{$classArm->displayName()} results are now visible to parents and students.".($told > 0 ? " {$told} ".str('message')->plural($told).' to parents are on the way, each with a link to the report card.' : ''));
     }
 
     /**
      * A printable report card. Staff see any term; families only published ones.
      */
-    public function report(Request $request, Student $student, ResultCalculator $calculator): View
+    public function report(Request $request, Student $student): View
     {
         Gate::authorize('view', $student);
         $term = $this->selectedTerm($request) ?? abort(404);
 
-        $enrolment = Enrolment::query()
-            ->where('student_id', $student->id)
-            ->where('academic_session_id', $term->academic_session_id)
-            ->with('classArm.level', 'classArm.formTeacher')
-            ->firstOrFail();
+        // Parents and students only see a report card once the class's results are published.
+        $data = ReportCard::data($student, $term, publishedOnly: ! $request->user()->isStaffInCurrentSchool()) ?? abort(404);
 
-        $isFamily = ! $request->user()->isStaffInCurrentSchool();
-        abort_if($isFamily && ! ResultPublication::query()->where('term_id', $term->id)->where('class_arm_id', $enrolment->class_arm_id)->exists(), 404);
-
-        $results = $calculator->forClass($enrolment->classArm, $term);
-        $isFinalTerm = $term->isFinal();
-
-        return view('school.results.report', [
-            'results' => $results,
-            'row' => $results->forStudent($student->id) ?? abort(404),
-            'student' => $student->load('guardians'),
-            'report' => TermReport::query()->where('term_id', $term->id)->where('enrolment_id', $enrolment->id)->first(),
-            'traits' => ReportTrait::query()->orderBy('category')->orderBy('position')->get(),
-            'session' => $isFinalTerm ? ($calculator->sessionSoFar($enrolment->classArm, $term, $results)[$enrolment->id] ?? null) : null,
-            'sessionTerms' => $isFinalTerm ? Term::query()->where('academic_session_id', $term->academic_session_id)->where('sequence', '<=', $term->sequence)->orderBy('sequence')->get() : collect(),
-            'nextLevel' => $isFinalTerm ? $enrolment->classArm->level->nextLevel() : null,
-            'register' => AttendanceSummary::forTerm($term, [$enrolment->id])[$enrolment->id],
-            'registerDays' => AttendanceSummary::daysTaken($term, $enrolment->class_arm_id),
-            'showPositions' => (bool) SchoolSetting::valueFor('show_positions'),
-        ]);
+        return view('school.results.report', $data);
     }
 
     private function authorizeClass(Request $request, ClassArm $classArm): void

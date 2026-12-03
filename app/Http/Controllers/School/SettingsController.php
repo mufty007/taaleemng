@@ -73,6 +73,13 @@ class SettingsController extends Controller
             'admissionsOpen' => (bool) SchoolSetting::valueFor('admissions_open'),
             'promotionPassMark' => (float) SchoolSetting::valueFor('promotion_pass_mark'),
             'showPositions' => (bool) SchoolSetting::valueFor('show_positions'),
+            'letter' => [
+                'resumption_date' => SchoolSetting::valueFor('letter_resumption_date'),
+                'accept_days' => (int) SchoolSetting::valueFor('letter_accept_days'),
+                'body' => (string) SchoolSetting::valueFor('letter_body'),
+                'signatory_name' => SchoolSetting::valueFor('letter_signatory_name'),
+                'signatory_title' => SchoolSetting::valueFor('letter_signatory_title'),
+            ],
             'payoutBankCode' => SchoolSetting::valueFor('payout_bank_code'),
             'payoutAccountNumber' => SchoolSetting::valueFor('payout_account_number'),
             'payoutAccountName' => SchoolSetting::valueFor('payout_account_name'),
@@ -114,6 +121,11 @@ class SettingsController extends Controller
             'admissions_open' => ['sometimes', 'boolean'],
             'show_positions' => ['sometimes', 'boolean'],
             'promotion_pass_mark' => ['required', 'numeric', 'min:0', 'max:100'],
+            'letter_resumption_date' => ['nullable', 'date'],
+            'letter_accept_days' => ['nullable', 'integer', 'between:1,90'],
+            'letter_body' => ['nullable', 'string', 'max:5000'],
+            'letter_signatory_name' => ['nullable', 'string', 'max:120'],
+            'letter_signatory_title' => ['nullable', 'string', 'max:80'],
             'class_structure' => ['required', Rule::enum(ClassStructure::class)],
             'merge_arms' => ['sometimes', 'boolean'],
             'payout_bank_code' => ['nullable', 'string', Rule::in(array_keys(NigerianBanks::options()))],
@@ -162,6 +174,11 @@ class SettingsController extends Controller
         SchoolSetting::store('admissions_open', $request->boolean('admissions_open'));
         SchoolSetting::store('show_positions', $request->boolean('show_positions'));
         SchoolSetting::store('promotion_pass_mark', (float) $data['promotion_pass_mark']);
+        SchoolSetting::store('letter_resumption_date', $data['letter_resumption_date'] ?? null);
+        SchoolSetting::store('letter_accept_days', (int) ($data['letter_accept_days'] ?? config('taaleem.settings.letter_accept_days')));
+        SchoolSetting::store('letter_body', filled($data['letter_body'] ?? null) ? trim((string) $data['letter_body']) : null);
+        SchoolSetting::store('letter_signatory_name', filled($data['letter_signatory_name'] ?? null) ? trim((string) $data['letter_signatory_name']) : null);
+        SchoolSetting::store('letter_signatory_title', filled($data['letter_signatory_title'] ?? null) ? trim((string) $data['letter_signatory_title']) : null);
 
         $setupChecklist = [];
         foreach ($setupKeys as $key) {

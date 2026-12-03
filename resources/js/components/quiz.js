@@ -4,10 +4,13 @@ const letters = 'ABCDEFGH';
 
 /**
  * Teacher's question editor. The whole question list is saved at once.
+ * `meta` is sent with it (the question bank files questions under a subject, class and topic),
+ * and a response with a `redirect` moves on to that page.
  */
-export const quizBuilder = ({ questions, url, locked }) => ({
+export const quizBuilder = ({ questions, url, locked, method = 'PUT', meta = null }) => ({
     questions,
     locked,
+    meta,
     saving: false,
     savedAt: null,
     error: null,
@@ -65,12 +68,23 @@ export const quizBuilder = ({ questions, url, locked }) => ({
         this.questions.splice(index, 1);
     },
 
+    /** Questions picked from the question bank, added to the end of the list. */
+    append(picked) {
+        if (this.locked) {
+            return;
+        }
+
+        picked.forEach((question) => this.questions.push(JSON.parse(JSON.stringify(question))));
+        this.savedAt = null;
+    },
+
     async save() {
         this.saving = true;
         this.error = null;
 
         try {
-            const response = await sendJson(url, 'PUT', {
+            const response = await sendJson(url, method, {
+                ...(this.meta ?? {}),
                 questions: this.questions.map((question) => ({
                     ...question,
                     answer: question.type === 'short'
@@ -81,6 +95,14 @@ export const quizBuilder = ({ questions, url, locked }) => ({
 
             if (! response.ok) {
                 this.error = await firstError(response);
+
+                return;
+            }
+
+            const body = await response.json().catch(() => ({}));
+
+            if (body.redirect) {
+                window.location.assign(body.redirect);
 
                 return;
             }

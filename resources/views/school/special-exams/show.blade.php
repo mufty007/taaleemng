@@ -24,6 +24,38 @@
         <x-report.stat label="Best total" :value="$summary['highest'] !== null ? $summary['highest'].' / '.$results->maxTotal : '—'" tone="gold" />
     </section>
 
+    <x-card :padding="false">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-3.5">
+            <h2 class="m-0 text-base font-semibold">Papers</h2>
+            <p class="m-0 text-sm text-muted">Open a paper to set it as a computer-based test.</p>
+        </div>
+        <div class="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-y-0">
+            @foreach ($results->papers as $paper)
+                <a href="{{ route('school.special-exams.papers.show', [$exam, $paper]) }}" class="flex items-center gap-3 border-line px-5 py-3 hover:bg-canvas sm:border-b">
+                    <span @class(['grid size-9 flex-none place-items-center rounded-xl', 'bg-brand-50 text-brand-600' => $paper->isOnline(), 'bg-chip text-muted' => ! $paper->isOnline()])>
+                        <x-dynamic-component :component="$paper->isOnline() ? 'lucide-monitor-check' : 'lucide-file-pen-line'" class="size-[18px]" aria-hidden="true" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                        <span class="block font-semibold">{{ $paper->name }}</span>
+                        <span class="block text-sm text-muted">Out of {{ $paper->max_score }} · {{ $paper->isOnline() ? 'CBT' : 'On paper' }}</span>
+                    </span>
+                    @if ($paper->isOnline())
+                        @if ($paper->isOpen())
+                            <x-badge tone="naija">Open</x-badge>
+                        @elseif ($paper->hasClosed())
+                            <x-badge>Closed</x-badge>
+                        @elseif ($paper->opens_at)
+                            <x-badge tone="sky">{{ $paper->opens_at->format('j M, g:ia') }}</x-badge>
+                        @else
+                            <x-badge tone="gold">Being set</x-badge>
+                        @endif
+                    @endif
+                    <x-lucide-chevron-right class="size-4 text-muted" aria-hidden="true" />
+                </a>
+            @endforeach
+        </div>
+    </x-card>
+
     @include('school.special-exams._papers')
 
     <x-report.panel title="Ranking" description="Highest total first. Candidates with no marks yet are listed last." :padding="false" :keep="false">

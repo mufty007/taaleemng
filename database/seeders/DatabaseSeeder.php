@@ -12,6 +12,7 @@ use App\Models\DemoRequest;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\Messaging\ParentMessenger;
 use App\Support\Tenancy\CurrentSchool;
 use Database\Seeders\Demo\DemoSchoolBuilder;
 use Database\Seeders\Demo\NigerianPeople;
@@ -48,9 +49,12 @@ class DatabaseSeeder extends Seeder
             'phone' => '+2348000000001',
         ]);
 
-        $greenfield = $this->greenfieldAcademy($people, $seedSchoolRoles);
-        $alNoor = $this->alNoorModelSchool($people, $seedSchoolRoles);
-        $this->royalCrestCollege($people, $seedSchoolRoles);
+        // Demo payments, registers and results must not queue thousands of parent messages.
+        [$greenfield, $alNoor] = ParentMessenger::muted(fn () => [
+            $this->greenfieldAcademy($people, $seedSchoolRoles),
+            $this->alNoorModelSchool($people, $seedSchoolRoles),
+            $this->royalCrestCollege($people, $seedSchoolRoles),
+        ]);
         $this->leads();
 
         $activityLog->enable();
@@ -215,6 +219,8 @@ class DatabaseSeeder extends Seeder
             $b->inventory();
             $b->payroll();
             $b->specialExams();
+            $b->questionBank();
+            $b->cbtMock();
 
             $b->logo('#1f5f3f', '#e8b931');
             $b->fees(['nursery' => 120_000, 'primary' => 145_000, 'junior' => 185_000, 'senior' => 210_000]);
@@ -224,6 +230,7 @@ class DatabaseSeeder extends Seeder
                 ['Nursery 1', 'Primary 1', 'Primary 4', 'JSS 1', 'JSS 1', 'SSS 1'],
             );
             $b->entranceExams();
+            $b->admissionLetters();
         });
 
         return $school;
@@ -282,6 +289,7 @@ class DatabaseSeeder extends Seeder
             $b->attendance();
             $b->staffAttendance();
             $b->classwork();
+            $b->questionBank();
             $b->timetable();
             $b->payroll();
             $b->logo('#0b5e55', '#d4af37');

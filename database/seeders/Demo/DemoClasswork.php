@@ -214,6 +214,25 @@ final class DemoClasswork
     /** @var list<string> */
     private array $codes;
 
+    /**
+     * Every demo quiz question for a subject, shaped as QuestionSet::fromRequest returns them.
+     *
+     * @return list<array{type: QuestionType, prompt: string, options: list<array{key: string, text: string}>|null, answer: list<string>, marks: int, position: int}>
+     */
+    public static function questions(string $code): array
+    {
+        $questions = collect(self::BANK[$code]['quizzes'] ?? [])->flatMap(fn (array $quiz) => $quiz[1])->values();
+
+        return $questions->map(fn (array $question, int $index): array => [
+            'type' => QuestionType::from($question[0]),
+            'prompt' => $question[1],
+            'options' => $question[2] === null ? null : collect($question[2])->map(fn (string $text, string $key) => ['key' => $key, 'text' => $text])->values()->all(),
+            'answer' => $question[3],
+            'marks' => $question[4],
+            'position' => $index + 1,
+        ])->all();
+    }
+
     public function __construct(private int $schoolId)
     {
         $this->codes = array_keys(self::BANK);

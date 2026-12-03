@@ -222,6 +222,25 @@
                         required
                     />
                 </x-card>
+
+                <x-card class="mt-4 flex max-w-2xl flex-col gap-4">
+                    <div>
+                        <h2 class="m-0 text-lg font-semibold">Admission letters</h2>
+                        <p class="m-0 mt-1 text-sm text-muted">The letter families get when a child is offered a place. It lists the first term’s fees for the class from Fee setup.</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <x-field label="Resumption date" name="letter_resumption_date" type="date" :value="old('letter_resumption_date', $letter['resumption_date'])" />
+                        <x-field label="Days to accept the offer" name="letter_accept_days" type="number" min="1" max="90" :value="old('letter_accept_days', $letter['accept_days'])" />
+                        <x-field label="Signed by" name="letter_signatory_name" :value="old('letter_signatory_name', $letter['signatory_name'])" placeholder="e.g. Mrs. Funke Adebayo" />
+                        <x-field label="Title" name="letter_signatory_title" :value="old('letter_signatory_title', $letter['signatory_title'])" placeholder="Principal" />
+                    </div>
+                    <div class="flex flex-col gap-1.5">
+                        <label for="letter_body" class="text-sm font-semibold">Wording</label>
+                        <textarea id="letter_body" name="letter_body" rows="9" class="field resize-y">{{ old('letter_body', $letter['body']) }}</textarea>
+                        <p class="m-0 text-[13px] text-muted">Leave a blank line between paragraphs. These fill in for each child: {name}, {first_name}, {class}, {session}, {resumption_date}, {accept_by}, {school}, {parent}.</p>
+                        @error('letter_body')<p class="m-0 text-[13px] font-medium text-danger">{{ $message }}</p>@enderror
+                    </div>
+                </x-card>
             </x-tab>
 
             <x-tab name="payouts">

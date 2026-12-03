@@ -163,10 +163,20 @@
                     <a :href="row.whatsapp" target="_blank" rel="noopener" x-show="row.whatsapp" x-on:click="record('whatsapp', 'WhatsApp · just now')" class="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 font-semibold transition hover:border-naija hover:text-naija">
                         <x-lucide-message-circle class="size-5 text-naija" aria-hidden="true" /> WhatsApp
                     </a>
-                    <div class="flex cursor-not-allowed items-center gap-3 rounded-xl border border-dashed border-line px-4 py-3 font-semibold text-muted" aria-disabled="true" title="SMS is coming soon">
-                        <x-lucide-message-square-text class="size-5" aria-hidden="true" /> SMS
-                        <x-badge tone="brand" class="ml-auto">Coming soon</x-badge>
-                    </div>
+                    @if ($smsReady)
+                        <button type="button" x-on:click="record('sms', 'SMS · just now')" :disabled="! row.whatsapp || busy" class="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left font-semibold transition hover:border-brand hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
+                            <x-lucide-message-square-text class="size-5 flex-none text-brand-600" aria-hidden="true" />
+                            <span class="min-w-0">
+                                <span class="block">SMS</span>
+                                <span class="block truncate text-xs font-normal text-muted">With the pay link</span>
+                            </span>
+                        </button>
+                    @else
+                        <div class="flex cursor-not-allowed items-center gap-3 rounded-xl border border-dashed border-line px-4 py-3 font-semibold text-muted" aria-disabled="true" title="Ta’aleem support has not set up SMS yet">
+                            <x-lucide-message-square-text class="size-5" aria-hidden="true" /> SMS
+                            <x-badge class="ml-auto">Not set up</x-badge>
+                        </div>
+                    @endif
                     <button type="button" x-on:click="record('email', 'Email · just now')" :disabled="! row.email || busy" class="flex items-center gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left font-semibold transition hover:border-brand hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-50">
                         <x-lucide-mail class="size-5 flex-none text-sky" aria-hidden="true" />
                         <span class="min-w-0">

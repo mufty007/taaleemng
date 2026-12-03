@@ -56,7 +56,7 @@
                 @include('school.admissions.exams._candidates')
             </x-tab>
             <x-tab name="questions">
-                <div x-data="quizBuilder({ questions: @js($questions), url: @js(route('school.admissions.exams.questions', $exam)), locked: @js($locked) })" class="flex flex-col gap-5">
+                <div x-data="quizBuilder({ questions: @js($questions), url: @js(route('school.admissions.exams.questions', $exam)), locked: @js($locked) })" @can('cbt.manage') x-on:question-bank-add.window="append($event.detail)" @endcan class="flex flex-col gap-5">
                     <div class="flex flex-wrap items-center gap-2 text-sm text-muted">
                         <span><span class="font-semibold text-ink" x-text="questions.length"></span> questions</span> ·
                         <span><span class="font-semibold text-ink" x-text="totalMarks"></span> marks</span>
@@ -64,7 +64,7 @@
                             <span class="ml-auto">Save the questions, then <span class="font-semibold text-ink">Open to candidates</span>.</span>
                         @endif
                     </div>
-                    <x-question-builder :types="$types" locked-message="Candidates have started this exam, so the questions are locked." />
+                    <x-question-builder :types="$types" :bank="auth()->user()->can('cbt.manage')" locked-message="Candidates have started this exam, so the questions are locked." />
                 </div>
             </x-tab>
         </x-tabs>
@@ -111,4 +111,7 @@
         </div>
         <x-slot:footer><x-button variant="brand" form="exam-settings-form">Save settings</x-button></x-slot:footer>
     </x-drawer>
+    @if ($exam->isOnline() && auth()->user()->can('cbt.manage'))
+        <x-question-bank-picker />
+    @endif
 </x-layouts.app>

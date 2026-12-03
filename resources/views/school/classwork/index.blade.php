@@ -1,9 +1,21 @@
+@php
+    $setsQuizzes = auth()->user()->can('cbt.manage');
+    $setsAssignments = auth()->user()->can('scores.enter');
+@endphp
+
 <x-layouts.app title="Classwork & CBT">
     <x-page-header kicker="Teaching" title="Classwork & CBT" description="Assignments, quizzes, class tests and computer-based exams for the subjects you teach. Quizzes mark themselves.">
         <x-slot:actions>
+            @if ($setsQuizzes)
+                <x-button variant="ghost" icon="library-big" :href="route('school.question-bank.index')">Question bank</x-button>
+            @endif
             @if ($subjectOptions)
-                <x-button variant="secondary" icon="notebook-pen" type="button" x-data x-on:click="$dispatch('open-drawer', 'new-assignment')">New assignment</x-button>
-                <x-button icon="monitor-check" type="button" x-data x-on:click="$dispatch('open-drawer', 'new-quiz')">New quiz or exam</x-button>
+                @if ($setsAssignments)
+                    <x-button variant="secondary" icon="notebook-pen" type="button" x-data x-on:click="$dispatch('open-drawer', 'new-assignment')">New assignment</x-button>
+                @endif
+                @if ($setsQuizzes)
+                    <x-button icon="monitor-check" type="button" x-data x-on:click="$dispatch('open-drawer', 'new-quiz')">New quiz or exam</x-button>
+                @endif
             @endif
         </x-slot:actions>
     </x-page-header>
@@ -19,7 +31,8 @@
             </select>
         </form>
 
-        <x-tabs :tabs="['quizzes' => ['label' => 'Quizzes & exams', 'count' => $quizzes->count()], 'assignments' => ['label' => 'Assignments', 'count' => $assignments->count()]]" label="Classwork">
+        <x-tabs :tabs="array_filter(['quizzes' => $setsQuizzes ? ['label' => 'Quizzes & exams', 'count' => $quizzes->count()] : null, 'assignments' => $setsAssignments ? ['label' => 'Assignments', 'count' => $assignments->count()] : null])" label="Classwork">
+            @if ($setsQuizzes)
             <x-tab name="quizzes">
                 <x-card :padding="false">
                     @forelse ($quizzes as $quiz)
@@ -37,6 +50,8 @@
                     @endforelse
                 </x-card>
             </x-tab>
+            @endif
+            @if ($setsAssignments)
             <x-tab name="assignments">
                 <x-card :padding="false">
                     @forelse ($assignments as $assignment)
@@ -53,8 +68,10 @@
                     @endforelse
                 </x-card>
             </x-tab>
+            @endif
         </x-tabs>
 
+        @if ($setsQuizzes)
         <x-drawer name="new-quiz" title="New quiz or exam" description="Create it, add the questions, then publish it to the class." :show="$errors->quiz->isNotEmpty() || request('new') === 'quiz'">
             <form method="POST" action="{{ route('school.classwork.quizzes.store') }}" class="flex flex-col gap-4" id="new-quiz-form">
                 @csrf
@@ -69,7 +86,9 @@
             </form>
             <x-slot:footer><x-button variant="brand" icon="arrow-right" form="new-quiz-form">Create and add questions</x-button></x-slot:footer>
         </x-drawer>
+        @endif
 
+        @if ($setsAssignments)
         <x-drawer name="new-assignment" title="New assignment" description="Students see it in their portal and hand it in online." :show="$errors->assignment->isNotEmpty() || request('new') === 'assignment'" width="sm:max-w-xl">
             <form method="POST" action="{{ route('school.classwork.assignments.store') }}" enctype="multipart/form-data" class="flex flex-col gap-4" id="new-assignment-form">
                 @csrf
@@ -89,5 +108,6 @@
             </form>
             <x-slot:footer><x-button variant="brand" icon="send" form="new-assignment-form">Set assignment</x-button></x-slot:footer>
         </x-drawer>
+        @endif
     @endif
 </x-layouts.app>

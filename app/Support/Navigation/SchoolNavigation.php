@@ -48,7 +48,8 @@ final class SchoolNavigation
             'Results' => [
                 ['Score entry', 'file-pen-line', 'school.scores.index', 'scores.enter', 'school.scores.*'],
                 ['Results & broadsheets', 'file-text', 'school.results.index', 'results.view', 'school.results.*'],
-                ['Classwork & CBT', 'monitor-check', 'school.classwork.index', 'scores.enter', 'school.classwork.*'],
+                ['Classwork & CBT', 'monitor-check', 'school.classwork.index', 'classwork.access', 'school.classwork.*'],
+                ['Question bank', 'library-big', 'school.question-bank.index', 'cbt.manage', 'school.question-bank.*'],
                 ['Special exams', 'award', 'school.special-exams.index', 'academics.manage', 'school.special-exams.*'],
             ],
             'Finance' => [

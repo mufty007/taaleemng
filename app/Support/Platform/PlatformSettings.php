@@ -9,7 +9,8 @@ use Throwable;
 
 /**
  * Platform-wide settings the super admin manages in the platform console: the Paystack
- * keys and the central SMTP account all schools' email goes out through.
+ * keys, the central SMTP account all schools' email goes out through, and the SMS account
+ * parents' text messages go out through.
  *
  * Saved values override the server's .env; anything not saved here falls back to .env.
  */
@@ -21,8 +22,11 @@ final class PlatformSettings
     /** @var list<string> */
     public const MAIL = ['mail_host', 'mail_port', 'mail_encryption', 'mail_username', 'mail_password', 'mail_from_address', 'mail_from_name'];
 
+    /** @var list<string> */
+    public const SMS = ['sms_provider', 'sms_api_key', 'sms_sender_id', 'sms_username'];
+
     /** @var list<string> Never shown back on screen. */
-    public const SECRETS = ['paystack_secret_key', 'mail_password'];
+    public const SECRETS = ['paystack_secret_key', 'mail_password', 'sms_api_key'];
 
     /**
      * Every saved setting, decrypted.
@@ -80,6 +84,9 @@ final class PlatformSettings
             'mail_mailer' => config('mail.default'),
             'mail_host' => config('mail.default') === 'smtp' ? config('mail.mailers.smtp.host') : null,
             'mail_from_address' => config('mail.from.address'),
+            'sms_provider' => config('services.sms.provider'),
+            'sms_api_key' => config('services.sms.api_key'),
+            'sms_sender_id' => config('services.sms.sender_id'),
         ]]);
 
         if (filled($settings['paystack_secret_key'] ?? null)) {
@@ -108,6 +115,15 @@ final class PlatformSettings
 
         if (filled($settings['mail_from_name'] ?? null)) {
             config(['mail.from.name' => $settings['mail_from_name']]);
+        }
+
+        if (filled($settings['sms_provider'] ?? null)) {
+            config(['services.sms' => [
+                'provider' => $settings['sms_provider'],
+                'api_key' => $settings['sms_api_key'] ?? null,
+                'sender_id' => $settings['sms_sender_id'] ?? null,
+                'username' => $settings['sms_username'] ?? null,
+            ]]);
         }
 
         // Subscription plan names, seats and prices edited in Billing → Plans.

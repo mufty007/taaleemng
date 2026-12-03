@@ -54,6 +54,7 @@ use App\Models\Period;
 use App\Models\ReportTrait;
 use App\Models\ResultPublication;
 use App\Models\School;
+use App\Models\SchoolSetting;
 use App\Models\SpecialExam;
 use App\Models\Staff;
 use App\Models\Stream;
@@ -1383,5 +1384,42 @@ final class DemoSchoolBuilder
 
             DB::table('special_exam_scores')->insert($rows);
         }
+    }
+
+    /**
+     * The question bank, filled from this term's quizzes (run after classwork()).
+     */
+    public function questionBank(): void
+    {
+        (new DemoTeaching($this->school->id, $this->people))->questionBank();
+    }
+
+    /**
+     * A computer-based mock for JSS 2 and SS 1: one paper marked, one open now.
+     */
+    public function cbtMock(string $setBy = 'principal'): void
+    {
+        (new DemoTeaching($this->school->id, $this->people))->cbtMock($this->staffMember($setBy)->user);
+    }
+
+    /**
+     * Admission letters: the school's letter settings, and dates on the offers already made
+     * (some emailed, the accepted ones accepted online).
+     */
+    public function admissionLetters(string $signatory = 'principal'): void
+    {
+        $principal = $this->staffMember($signatory);
+        SchoolSetting::store('letter_resumption_date', today()->addMonth()->startOfMonth()->next(Carbon::MONDAY)->toDateString());
+        SchoolSetting::store('letter_signatory_name', $principal->fullName());
+        SchoolSetting::store('letter_signatory_title', 'Principal');
+
+        Applicant::query()->whereIn('status', [ApplicantStatus::Offered, ApplicantStatus::Accepted])->get()->each(function (Applicant $applicant): void {
+            $offered = $applicant->created_at->copy()->addDays($this->people->between(3, 9))->setTime(11, 0);
+            $applicant->update([
+                'offered_at' => $offered->isFuture() ? now()->subDay() : $offered,
+                'letter_sent_at' => $applicant->guardian_email && $this->people->chance(70) ? $offered->copy()->addMinutes(20) : null,
+                'accepted_at' => $applicant->status === ApplicantStatus::Accepted ? $offered->copy()->addDays($this->people->between(1, 4)) : null,
+            ]);
+        });
     }
 }

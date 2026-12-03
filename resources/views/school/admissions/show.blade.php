@@ -89,6 +89,38 @@
                 </x-card>
             @endif
 
+            @if ($letterWhatsApp !== false)
+                <x-card>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <h2 class="m-0 text-base font-semibold">Admission letter</h2>
+                            <p class="m-0 mt-1 text-sm text-muted">
+                                @if ($applicant->accepted_at)
+                                    Accepted {{ $applicant->accepted_at->format('j M Y') }}.
+                                @elseif ($applicant->letter_sent_at)
+                                    Emailed {{ $applicant->letter_sent_at->format('j M Y, g:ia') }}.
+                                @else
+                                    Dated {{ ($applicant->offered_at ?? now())->format('j M Y') }}. Send it so the family can read and accept it online.
+                                @endif
+                            </p>
+                        </div>
+                        <span class="grid size-10 flex-none place-items-center rounded-xl bg-sky-50 text-sky"><x-lucide-file-badge class="size-5" aria-hidden="true" /></span>
+                    </div>
+                    <div class="mt-4 flex flex-wrap gap-2">
+                        <x-button data-native size="sm" variant="secondary" icon="printer" :href="route('school.admissions.letter', $applicant)">Print</x-button>
+                        @if ($applicant->guardian_email)
+                            <form method="POST" action="{{ route('school.admissions.letter.email', $applicant) }}">
+                                @csrf
+                                <x-button size="sm" variant="soft" icon="mail">Email</x-button>
+                            </form>
+                        @endif
+                        @if ($letterWhatsApp)
+                            <x-button size="sm" variant="soft" icon="message-circle" :href="$letterWhatsApp" target="_blank" rel="noopener">WhatsApp</x-button>
+                        @endif
+                    </div>
+                </x-card>
+            @endif
+
             @if ($applicant->status->canEnrol())
                 <x-card>
                     <h2 class="m-0 text-base font-semibold">Enrol {{ $applicant->first_name }}</h2>
@@ -203,6 +235,11 @@
                         <div x-show="status === @js(ApplicantStatus::ExamScheduled->value)" x-cloak>
                             <x-field label="Exam date and time" name="exam_at" id="next_exam_at" type="datetime-local" :value="$applicant->exam_at?->format('Y-m-d\TH:i')" />
                         </div>
+                        @if ($applicant->guardian_email)
+                            <label class="flex items-center gap-2.5 text-sm" x-show="status === @js(ApplicantStatus::Offered->value)" x-cloak>
+                                <input type="checkbox" name="send_letter" value="1" class="size-4 accent-brand-600" checked> Email the admission letter to {{ $applicant->guardian_first_name }}
+                            </label>
+                        @endif
                         @error('status')<p class="m-0 text-[13px] font-medium text-danger">{{ $message }}</p>@enderror
                         <x-button class="self-start" x-bind:disabled="! status">Update</x-button>
                     </form>

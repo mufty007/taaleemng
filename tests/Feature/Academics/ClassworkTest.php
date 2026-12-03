@@ -193,3 +193,19 @@ it('marks each question type', function (QuestionType $type, array $answer, mixe
     [QuestionType::ShortAnswer, ['Abuja'], '', false],
     [QuestionType::ShortAnswer, ['Abuja'], null, false],
 ]);
+
+it('keeps a quiz attempt’s start time when answers autosave', function () {
+    $quiz = ($this->makeQuiz)(['duration_minutes' => 30]);
+    $this->actingAs($this->teacher->user)->putJson(route('school.classwork.quizzes.questions', [$this->school, $quiz]), ['questions' => $this->questions]);
+    $this->actingAs($this->teacher->user)->post(route('school.classwork.quizzes.publish', [$this->school, $quiz]));
+
+    $this->travelTo(now()->subDay());
+    $this->actingAs($this->aisha->user)->post(route('school.portal.quizzes.start', [$this->school, $quiz]));
+    $started = inSchool($this->school, fn () => QuizAttempt::query()->sole()->started_at);
+    $this->travelBack();
+
+    // MariaDB before 10.10 used to reset the column to its own clock on every update.
+    inSchool($this->school, fn () => QuizAttempt::query()->sole()->update(['answers' => ['1' => 'A']]));
+
+    expect(inSchool($this->school, fn () => QuizAttempt::query()->sole()->started_at->toDateTimeString()))->toBe($started->toDateTimeString());
+});

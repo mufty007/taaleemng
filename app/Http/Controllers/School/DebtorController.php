@@ -11,6 +11,7 @@ use App\Models\Invoice;
 use App\Models\Student;
 use App\Models\User;
 use App\Support\Finance\FeeStatement;
+use App\Support\Messaging\Sms\Sms;
 use App\Support\Money;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Contracts\View\View;
@@ -66,6 +67,7 @@ class DebtorController extends Controller
             'rows' => $rows,
             'total' => $rows->sum('owed'),
             'canRemind' => $canRemind,
+            'smsReady' => Sms::configured(),
             'reminders' => $reminders,
             'remindedThisWeek' => $reminders->filter(fn (array $reminder): bool => $reminder['last']?->created_at->gt(now()->subWeek()) ?? false)->count(),
             'withEmail' => $rows->filter(fn (array $row): bool => filled($row['student']->guardians->first()?->email))->count(),
@@ -77,7 +79,7 @@ class DebtorController extends Controller
 
     /**
      * Per student: the last reminder, a pay link, and a link that opens WhatsApp
-     * on the sender's phone with the message already written. (SMS is coming soon.)
+     * on the sender's phone with the message already written. (SMS goes out through the platform's SMS account when it is set up.)
      *
      * @param  Collection<int, array{student: Student, owed: int, invoices: int, oldest_due: mixed}>  $rows
      * @return Collection<int, array{last: ?FeeReminder, link: string, whatsapp: ?string, email: ?string, message: string}>

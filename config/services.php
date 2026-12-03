@@ -28,6 +28,14 @@ return [
         'require_subaccount' => (bool) env('PAYSTACK_REQUIRE_SUBACCOUNT', true),
     ],
 
+    // SMS to parents. The super admin can set these in Platform console > Settings instead.
+    'sms' => [
+        'provider' => env('SMS_PROVIDER'),
+        'api_key' => env('SMS_API_KEY'),
+        'sender_id' => env('SMS_SENDER_ID'),
+        'username' => env('SMS_USERNAME'),
+    ],
+
     'resend' => [
         'key' => env('RESEND_API_KEY'),
     ],

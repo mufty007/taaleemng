@@ -39,6 +39,24 @@ return [
         'payout_bank_name' => null,
         'payout_account_number' => null,
         'payout_account_name' => null,
+        // Admission letters. Placeholders: {name} {first_name} {class} {session} {resumption_date} {accept_by} {school} {parent}
+        'letter_resumption_date' => null,
+        'letter_accept_days' => 14,
+        'letter_body' => implode("\n\n", [
+            'We are pleased to offer {name} provisional admission into {class} for the {session} academic session.',
+            'Resumption is on {resumption_date}. Please accept this offer by {accept_by} and pay the first term’s fees listed below to secure the place.',
+            'On resumption, please bring two recent passport photographs, a copy of the birth certificate and the last school report.',
+            'Congratulations, and welcome to the {school} family.',
+        ]),
+        'letter_signatory_name' => null,
+        'letter_signatory_title' => 'Principal',
+        // Automatic messages to parents (see App\Support\Messaging\ParentMessages).
+        'notify_payment_receipts' => true,
+        'notify_results' => true,
+        'notify_absence' => true,
+        'notify_behaviour' => true,
+        'notify_email' => true,
+        'notify_sms' => false,
     ],
 
     /*

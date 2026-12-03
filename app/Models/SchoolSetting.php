@@ -32,6 +32,17 @@ class SchoolSetting extends Model
             'payout_account_name',
             'currency',
             'date_format',
+            'letter_resumption_date',
+            'letter_accept_days',
+            'letter_body',
+            'letter_signatory_name',
+            'letter_signatory_title',
+            'notify_payment_receipts',
+            'notify_results',
+            'notify_absence',
+            'notify_behaviour',
+            'notify_email',
+            'notify_sms',
         ];
     }
 

@@ -10,13 +10,19 @@
         <span class="text-ink">{{ $quiz->title }}</span>
     </div>
 
-    <div x-data="quizBuilder({ questions: @js($questions), url: @js(route('school.classwork.quizzes.questions', $quiz)), locked: @js($locked) })" class="flex flex-col gap-5">
+    <div x-data="quizBuilder({ questions: @js($questions), url: @js(route('school.classwork.quizzes.questions', $quiz)), locked: @js($locked) })" x-on:question-bank-add.window="append($event.detail)" class="flex flex-col gap-5">
         <x-page-header :kicker="$quiz->classSubject->classArm->displayName().' · '.$quiz->classSubject->subject->name.' · '.$quiz->kind->label()" :title="$quiz->title">
             <x-slot:description><span x-text="questions.length"></span> questions · <span x-text="totalMarks"></span> marks{{ $quiz->duration_minutes ? ' · '.$quiz->duration_minutes.' minutes' : '' }}</x-slot:description>
             <x-slot:actions>
                 <x-badge :tone="$published ? 'naija' : 'gold'">{{ $published ? 'Published' : 'Draft' }}</x-badge>
                 <x-button variant="secondary" icon="settings-2" type="button" x-on:click="$dispatch('open-drawer', 'quiz-settings')">Settings</x-button>
                 <x-button variant="secondary" icon="bar-chart-3" :href="route('school.classwork.quizzes.results', $quiz)">Results</x-button>
+                @if ($quiz->questions->isNotEmpty())
+                    <form method="POST" action="{{ route('school.classwork.quizzes.bank', $quiz) }}">
+                        @csrf
+                        <x-button variant="ghost" icon="library-big" title="Copy these questions into the school’s question bank">Save to question bank</x-button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('school.classwork.quizzes.publish', $quiz) }}">
                     @csrf
                     <x-button :variant="$published ? 'ghost' : 'brand'" :icon="$published ? 'eye-off' : 'send'">{{ $published ? 'Unpublish' : 'Publish to class' }}</x-button>
@@ -24,8 +30,10 @@
             </x-slot:actions>
         </x-page-header>
 
-        <x-question-builder :types="$types" />
+        <x-question-builder :types="$types" bank />
     </div>
+
+    <x-question-bank-picker :subject="$quiz->classSubject->subject_id" :level="$quiz->classSubject->classArm->class_level_id" />
 
     <x-drawer name="quiz-settings" title="Settings" :show="$errors->settings->isNotEmpty()">
         <form method="POST" action="{{ route('school.classwork.quizzes.update', $quiz) }}" class="flex flex-col gap-4" id="quiz-settings-form">

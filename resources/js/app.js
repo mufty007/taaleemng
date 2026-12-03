@@ -10,6 +10,7 @@ import confirmDialog, { confirmSubmit } from './components/confirm';
 import feeReminder from './components/fee-reminder';
 import { quizBuilder, quizTaker } from './components/quiz';
 import importProgress from './components/import-progress';
+import questionBankPicker from './components/question-bank';
 import remarks from './components/remarks';
 import scorebook from './components/scorebook';
 import timetableEditor from './components/timetable';
@@ -26,6 +27,7 @@ Alpine.data('feeReminder', feeReminder);
 Alpine.data('quizBuilder', quizBuilder);
 Alpine.data('quizTaker', quizTaker);
 Alpine.data('importProgress', importProgress);
+Alpine.data('questionBankPicker', questionBankPicker);
 Alpine.data('remarksBook', remarks);
 Alpine.data('scorebook', scorebook);
 

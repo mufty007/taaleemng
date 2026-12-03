@@ -4,12 +4,15 @@ namespace App\Http\Controllers\School;
 
 use App\Actions\Attendance\MarkRemainingPresent;
 use App\Enums\AttendanceStatus;
+use App\Enums\MessageKind;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
 use App\Models\AttendanceRecord;
 use App\Models\ClassArm;
 use App\Models\User;
 use App\Support\Attendance\ClassRegister;
+use App\Support\Messaging\ParentMessages;
+use App\Support\Messaging\ParentMessenger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -113,7 +116,7 @@ class AttendanceController extends Controller
     /**
      * Save the register for one day (JSON, from the register page).
      */
-    public function save(Request $request, ClassArm $classArm): JsonResponse
+    public function save(Request $request, ClassArm $classArm, ParentMessages $messages): JsonResponse
     {
         $user = $request->user();
         $this->authorizeRegister($user, $classArm);
@@ -147,6 +150,22 @@ class AttendanceController extends Controller
                 );
             }
         });
+
+        // Today's register: tell the parents of children marked absent (after a short wait, in case it is corrected).
+        if ($date->isToday() && ParentMessenger::wants(MessageKind::AbsenceAlert)) {
+            $absent = AttendanceRecord::query()
+                ->with('enrolment.student')
+                ->where('class_arm_id', $classArm->id)
+                ->whereDate('date', $date)
+                ->where('status', AttendanceStatus::Absent)
+                ->get();
+
+            foreach ($absent as $record) {
+                if ($record->enrolment?->student !== null) {
+                    $messages->absent($record, $record->enrolment->student, $user);
+                }
+            }
+        }
 
         return response()->json(['saved' => count($data['records'])]);
     }

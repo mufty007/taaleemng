@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Enums\MessageChannel;
+use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\SmtpTestMail;
+use App\Support\Messaging\Sms\Sms;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
 use App\Support\Platform\PlatformSettings;
@@ -11,6 +14,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -49,6 +53,22 @@ class SettingsController extends Controller
                 'fromAddress' => PlatformSettings::get('mail_from_address') ?? config('mail.from.address'),
                 'fromName' => PlatformSettings::get('mail_from_name') ?? config('mail.from.name'),
                 'mailer' => config('mail.default'),
+            ],
+            'sms' => [
+                'source' => PlatformSettings::source('sms_provider'),
+                'provider' => config('services.sms.provider'),
+                'keyMask' => PlatformSettings::mask((string) config('services.sms.api_key')),
+                'senderId' => config('services.sms.sender_id'),
+                'username' => config('services.sms.username'),
+                'ready' => Sms::configured(),
+                'providers' => Sms::PROVIDERS,
+                // Across every school this month: messages and SMS pages.
+                'thisMonth' => DB::table('message_logs')
+                    ->where('channel', MessageChannel::Sms->value)
+                    ->where('status', MessageStatus::Sent->value)
+                    ->where('created_at', '>=', now()->startOfMonth())
+                    ->selectRaw('count(*) as messages, coalesce(sum(units), 0) as pages')
+                    ->first(),
             ],
             'webhookUrl' => route('webhooks.paystack'),
             'testRecipient' => $request->user()->email,
@@ -145,5 +165,60 @@ class SettingsController extends Controller
         }
 
         return back()->with('status', "Test email sent to {$data['to']}. If it doesn’t arrive in a few minutes, check the spam folder and the SMTP details.");
+    }
+
+    public function updateSms(Request $request): RedirectResponse
+    {
+        if ($request->boolean('clear')) {
+            PlatformSettings::put(array_fill_keys(PlatformSettings::SMS, null));
+            activity('platform')->log('cleared the SMS settings');
+
+            return redirect()->to(route('platform.settings.edit').'#sms')->with('status', 'SMS settings cleared. The server’s .env applies again.');
+        }
+
+        $data = $request->validateWithBag('sms', [
+            'provider' => ['required', Rule::in(array_keys(Sms::PROVIDERS))],
+            'api_key' => [Rule::requiredIf(fn () => $request->input('provider') !== 'log' && blank(PlatformSettings::get('sms_api_key'))), 'nullable', 'string', 'max:190'],
+            'sender_id' => [Rule::requiredIf(fn () => $request->input('provider') === 'termii'), 'nullable', 'string', 'max:11', 'regex:/^[A-Za-z0-9 ]+$/'],
+            'username' => [Rule::requiredIf(fn () => $request->input('provider') === 'africastalking'), 'nullable', 'string', 'max:100'],
+        ], [
+            'api_key.required' => 'Enter the API key from the provider’s dashboard.',
+            'sender_id.required' => 'Termii needs the sender ID it approved for you.',
+            'sender_id.max' => 'A sender ID is at most 11 letters or numbers.',
+            'sender_id.regex' => 'A sender ID is letters, numbers and spaces only.',
+            'username.required' => 'Africa’s Talking needs your account username.',
+        ]);
+
+        PlatformSettings::put([
+            'sms_provider' => $data['provider'],
+            'sms_api_key' => filled($data['api_key'] ?? null) ? trim((string) $data['api_key']) : PlatformSettings::get('sms_api_key'),
+            'sms_sender_id' => filled($data['sender_id'] ?? null) ? trim((string) $data['sender_id']) : null,
+            'sms_username' => filled($data['username'] ?? null) ? trim((string) $data['username']) : null,
+        ]);
+        Artisan::call('queue:restart');
+        activity('platform')->log('updated the SMS settings ('.Sms::PROVIDERS[$data['provider']].')');
+
+        return redirect()->to(route('platform.settings.edit').'#sms')->with('status', 'SMS settings saved. Send a test message to check them.');
+    }
+
+    public function testSms(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('smsTest', ['to' => ['required', 'string', 'max:20']]);
+        $number = Sms::number($data['to']);
+        $gateway = Sms::gateway();
+
+        if ($number === null) {
+            return back()->withInput()->withErrors(['to' => 'Enter a Nigerian mobile number, e.g. 0803 123 4567.'], 'smsTest');
+        }
+
+        if ($gateway === null) {
+            return back()->with('status', 'SMS is not set up yet. Save the provider’s details first.');
+        }
+
+        $result = $gateway->send($number, config('app.name').': this is a test message from the platform console. SMS to parents is working.');
+
+        return redirect()->to(route('platform.settings.edit').'#sms')->with('status', $result->sent
+            ? "Test SMS sent to {$data['to']}."
+            : 'The SMS was not sent. '.$result->error);
     }
 }

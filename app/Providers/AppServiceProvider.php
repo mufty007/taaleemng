@@ -50,6 +50,9 @@ class AppServiceProvider extends ServiceProvider
             return true;
         });
 
+        // Classwork & CBT: assignments need score entry, quizzes and CBT exams need cbt.manage.
+        Gate::define('classwork.access', fn (User $user): bool => $user->canAny(['scores.enter', 'cbt.manage']));
+
         // The Reports page is open to anyone allowed at least one report on it.
         Gate::define('view-reports', fn (User $user): bool => ReportCatalogue::visibleTo($user) !== []);
 

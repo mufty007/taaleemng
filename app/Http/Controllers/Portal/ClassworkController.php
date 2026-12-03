@@ -10,6 +10,7 @@ use App\Models\AssignmentSubmission;
 use App\Models\ClassSubject;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
+use App\Models\SpecialExamAttempt;
 use App\Models\Student;
 use App\Support\Classwork\ClassworkAccess;
 use App\Support\Files\StoredFiles;
@@ -39,6 +40,12 @@ class ClassworkController extends Controller
                 ->whereIn('class_subject_id', $subjectIds)->where('status', ClassworkStatus::Published)
                 ->latest()->get(),
             'attempts' => QuizAttempt::query()->where('student_id', $student->id)->get()->keyBy('quiz_id'),
+            'papers' => $papers = SpecialExamController::papersFor($student),
+            'paperAttempts' => SpecialExamAttempt::query()
+                ->whereIn('special_exam_paper_id', $papers->pluck('id'))
+                ->whereHas('candidate', fn ($query) => $query->where('student_id', $student->id))
+                ->get()
+                ->keyBy('special_exam_paper_id'),
         ]);
     }
 

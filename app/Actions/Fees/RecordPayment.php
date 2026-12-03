@@ -7,6 +7,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Models\User;
+use App\Support\Messaging\ParentMessages;
 use App\Support\Money;
 use App\Support\Numbering\SequenceGenerator;
 use Illuminate\Support\Carbon;
@@ -14,11 +15,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The bursar records money received at the school (cash, transfer, POS, cheque).
- * It gets a receipt number and pays off the oldest invoices first.
+ * It gets a receipt number, pays off the oldest invoices first, and the parent is sent
+ * the receipt (if the school sends receipts).
  */
 class RecordPayment
 {
-    public function __construct(private SequenceGenerator $sequences, private AllocatePayments $allocate) {}
+    public function __construct(private SequenceGenerator $sequences, private AllocatePayments $allocate, private ParentMessages $messages) {}
 
     public function handle(Student $student, int $amount, PaymentMethod $method, Carbon $paidAt, User $recordedBy, ?string $reference = null, ?string $notes = null): Payment
     {
@@ -39,6 +41,8 @@ class RecordPayment
 
         activity('fees')->performedOn($payment)->causedBy($recordedBy)
             ->log('recorded '.Money::format($amount)." ({$method->label()}) for {$student->fullName()}, receipt {$payment->receipt_no}");
+
+        $this->messages->paymentReceived($payment->setRelation('student', $student), $recordedBy);
 
         return $payment;
     }

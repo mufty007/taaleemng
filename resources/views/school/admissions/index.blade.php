@@ -8,6 +8,9 @@
     <x-page-header kicker="People" title="Admissions" :description="$session ? 'Applications for the '.$session->name.' session.' : 'Start a session before taking applications.'">
         <x-slot:actions>
             <x-button variant="secondary" icon="clipboard-check" :href="route('school.admissions.exams.index')">Entrance exams</x-button>
+            @if (($stageCounts['offered'] ?? 0) > 0)
+                <x-button data-native variant="secondary" icon="file-badge" :href="route('school.admissions.letters')">Print offer letters</x-button>
+            @endif
             <form method="POST" action="{{ route('school.admissions.form') }}">
                 @csrf
                 <x-button variant="secondary" :icon="$isOpen ? 'lock' : 'lock-open'">{{ $isOpen ? 'Close online form' : 'Open online form' }}</x-button>

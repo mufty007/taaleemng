@@ -12,6 +12,8 @@ use App\Models\Student;
 use App\Models\User;
 use App\Notifications\FeeReminderNotification;
 use App\Support\Finance\FeeStatement;
+use App\Support\Messaging\ParentMessages;
+use App\Support\Messaging\Sms\Sms;
 use App\Support\Money;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\JsonResponse;
@@ -23,7 +25,7 @@ use Illuminate\Support\Str;
 /**
  * Remind parents about unpaid fees, with a link to pay online.
  *
- * Email goes out from here. WhatsApp opens on the sender's own phone with the
+ * Email and SMS go out from here. WhatsApp opens on the sender's own phone with the
  * message written for them; this only records that they sent it, so the debtors list
  * can show who has been reminded and when.
  */
@@ -32,13 +34,13 @@ class FeeReminderController extends Controller
     /** Bulk email skips families already emailed within this many hours. */
     public const QUIET_HOURS = 24;
 
-    public function store(Request $request, CurrentSchool $currentSchool, Student $student): RedirectResponse|JsonResponse
+    public function store(Request $request, CurrentSchool $currentSchool, Student $student, ParentMessages $messages): RedirectResponse|JsonResponse
     {
         $channel = ReminderChannel::tryFrom((string) $request->input('channel'));
         abort_if($channel === null, 422);
 
-        if ($channel === ReminderChannel::Sms) {
-            return $this->reply($request, 'SMS reminders are coming soon. Use WhatsApp or email for now.', 422);
+        if ($channel === ReminderChannel::Sms && ! Sms::configured()) {
+            return $this->reply($request, 'SMS is not set up yet. Use WhatsApp or email for now.', 422);
         }
 
         $statement = FeeStatement::for($student);
@@ -57,11 +59,17 @@ class FeeReminderController extends Controller
             $this->email($currentSchool->getOrFail(), $student, $guardian, $statement);
         }
 
+        if ($channel === ReminderChannel::Sms && $messages->feeReminder($student, $statement, $request->user()) === 0) {
+            return $this->reply($request, "There is no mobile number for {$student->fullName()}’s parent.", 422);
+        }
+
         $this->record($student, $guardian, $channel, $statement->owed(), $request->user());
 
-        return $this->reply($request, $channel === ReminderChannel::Email
-            ? "Reminder emailed to {$guardian?->fullName()}."
-            : "{$channel->label()} reminder to {$student->fullName()}’s parent noted.");
+        return $this->reply($request, match ($channel) {
+            ReminderChannel::Email => "Reminder emailed to {$guardian?->fullName()}.",
+            ReminderChannel::Sms => "SMS reminder sent to {$student->fullName()}’s parent.",
+            default => "{$channel->label()} reminder to {$student->fullName()}’s parent noted.",
+        });
     }
 
     /**

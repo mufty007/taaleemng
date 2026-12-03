@@ -16,8 +16,8 @@ final class Modules
     /** @var array<string, array{label: string, description: string, routes: list<string>}> */
     public const ALL = [
         'chat' => ['label' => 'Staff chat', 'description' => 'Channels and direct messages for staff.', 'routes' => ['school.chat*']],
-        'classwork' => ['label' => 'Classwork & CBT', 'description' => 'Assignments, quizzes and computer-based tests.', 'routes' => ['school.classwork*', 'school.portal.classwork', 'school.portal.assignments*', 'school.portal.quizzes*']],
-        'special-exams' => ['label' => 'Special exams', 'description' => 'WAEC, NECO, JAMB and BECE practice exams.', 'routes' => ['school.special-exams*']],
+        'classwork' => ['label' => 'Classwork & CBT', 'description' => 'Assignments, quizzes and computer-based tests.', 'routes' => ['school.classwork*', 'school.question-bank*', 'school.portal.classwork', 'school.portal.assignments*', 'school.portal.quizzes*']],
+        'special-exams' => ['label' => 'Special exams', 'description' => 'WAEC, NECO, JAMB and BECE practice exams.', 'routes' => ['school.special-exams*', 'school.portal.special-exams*']],
         'admissions' => ['label' => 'Admissions', 'description' => 'Online applications and entrance exams.', 'routes' => ['school.admissions*']],
         'inventory' => ['label' => 'Inventory', 'description' => 'Store, uniforms and books.', 'routes' => ['school.inventory*']],
         'payroll' => ['label' => 'Payroll', 'description' => 'Monthly payroll and payslips.', 'routes' => ['school.payroll*']],

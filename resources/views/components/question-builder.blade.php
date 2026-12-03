@@ -1,8 +1,11 @@
 {{--
     The question list editor. Lives inside x-data="quizBuilder({ questions, url, locked })",
-    which saves the whole list at once. Used for classwork quizzes and entrance exams.
+    which saves the whole list at once. Used for classwork quizzes, entrance exams, special
+    exam papers and the question bank.
+    `bank` adds a "From question bank" button (put <x-question-bank-picker> on the page);
+    `single` edits one question only (no adding, moving or deleting).
 --}}
-@props(['types', 'lockedMessage' => 'Students have started this, so the questions are locked.'])
+@props(['types', 'lockedMessage' => 'Students have started this, so the questions are locked.', 'bank' => false, 'single' => false, 'saveLabel' => 'Save questions'])
 
 <div x-show="locked" x-cloak class="rounded-2xl border border-gold-200 bg-gold-50 px-5 py-3 text-[15px] text-gold">{{ $lockedMessage }}</div>
 <div x-show="error" x-cloak class="rounded-2xl bg-danger-50 px-5 py-3 text-[15px] font-medium text-danger" role="alert" x-text="error"></div>
@@ -15,7 +18,7 @@
                 @foreach ($types as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
             </select>
             <label class="ml-auto flex items-center gap-2 text-sm">Marks <input type="number" min="1" max="20" class="field w-16 py-1.5" x-model.number="question.marks" :disabled="locked"></label>
-            <div class="flex gap-1" x-show="! locked">
+            <div class="flex gap-1" x-show="! locked" @if ($single) hidden @endif>
                 <button type="button" class="grid size-8 place-items-center rounded-lg text-muted hover:bg-chip hover:text-ink" x-on:click="move(index, -1)" aria-label="Move up"><x-lucide-arrow-up class="size-4" aria-hidden="true" /></button>
                 <button type="button" class="grid size-8 place-items-center rounded-lg text-muted hover:bg-chip hover:text-ink" x-on:click="move(index, 1)" aria-label="Move down"><x-lucide-arrow-down class="size-4" aria-hidden="true" /></button>
                 <button type="button" class="grid size-8 place-items-center rounded-lg text-muted hover:bg-danger-50 hover:text-danger" x-on:click="remove(index)" aria-label="Delete question"><x-lucide-trash-2 class="size-4" aria-hidden="true" /></button>
@@ -55,9 +58,14 @@
 <div x-show="! questions.length" class="rounded-2xl border border-dashed border-line bg-white px-6 py-10 text-center text-muted">No questions yet. Add the first one below.</div>
 
 <div class="sticky bottom-[calc(1rem+var(--tabbar-h,0px))] z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-card backdrop-blur" x-show="! locked">
-    <x-button variant="secondary" size="sm" icon="list-checks" type="button" x-on:click="add('single')">Multiple choice</x-button>
-    <x-button variant="secondary" size="sm" icon="circle-help" type="button" x-on:click="add('true_false')">True / false</x-button>
-    <x-button variant="secondary" size="sm" icon="pencil" type="button" x-on:click="add('short')">Short answer</x-button>
+    @unless ($single)
+        <x-button variant="secondary" size="sm" icon="list-checks" type="button" x-on:click="add('single')">Multiple choice</x-button>
+        <x-button variant="secondary" size="sm" icon="circle-help" type="button" x-on:click="add('true_false')">True / false</x-button>
+        <x-button variant="secondary" size="sm" icon="pencil" type="button" x-on:click="add('short')">Short answer</x-button>
+        @if ($bank)
+            <x-button variant="soft" size="sm" icon="library-big" type="button" x-on:click="$dispatch('open-drawer', 'question-bank')">From question bank</x-button>
+        @endif
+    @endunless
     <span class="ml-auto text-sm text-muted" x-text="saving ? 'Saving…' : (savedAt ? 'Saved ' + savedAt : '')"></span>
-    <x-button variant="brand" icon="check" type="button" x-on:click="save()" x-bind:disabled="saving">Save questions</x-button>
+    <x-button variant="brand" icon="check" type="button" x-on:click="save()" x-bind:disabled="saving">{{ $saveLabel }}</x-button>
 </div>

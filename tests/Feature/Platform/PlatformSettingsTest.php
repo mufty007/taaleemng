@@ -19,12 +19,12 @@ beforeEach(function () {
     ];
 });
 
-it('is for the super admin only, and shows SMS as coming soon', function () {
+it('is for the super admin only, and shows SMS as not set up yet', function () {
     $this->actingAs($this->admin)->get(route('platform.settings.edit'))
         ->assertOk()
         ->assertSee('Paystack')
         ->assertSee('Email (SMTP)')
-        ->assertSee('Coming soon')
+        ->assertSee('Save SMS settings')
         ->assertSee('data-tab="paystack"', false)
         ->assertSee('data-tab="email"', false)
         ->assertSee(route('webhooks.paystack'));

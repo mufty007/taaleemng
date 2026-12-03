@@ -129,13 +129,49 @@
         </x-tab>
 
         <x-tab name="sms">
-            <x-card class="max-w-xl">
-                <div class="flex items-start justify-between gap-3">
-                    <span class="grid size-10 flex-none place-items-center rounded-xl bg-chip text-muted"><x-lucide-message-square-text class="size-5" aria-hidden="true" /></span>
-                    <x-badge tone="brand">Coming soon</x-badge>
+            <x-card :padding="false" class="overflow-hidden">
+                <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
+                    <div class="flex items-start gap-3">
+                        <span class="grid size-10 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600"><x-lucide-message-square-text class="size-5" aria-hidden="true" /></span>
+                        <div>
+                            <h2 class="m-0 text-lg font-semibold">SMS</h2>
+                            <p class="m-0 text-sm text-muted">One account sends every school’s text messages: fee reminders, payment receipts, results and absence alerts, for schools that turn SMS on.</p>
+                        </div>
+                    </div>
+                    @if (! $sms['ready'])
+                        <x-badge tone="gold">Not set</x-badge>
+                    @else
+                        <x-badge tone="naija">{{ $sms['providers'][$sms['provider']] ?? $sms['provider'] }} · {{ $sourceLabel($sms['source']) }}</x-badge>
+                    @endif
                 </div>
-                <h2 class="m-0 mt-3 text-lg font-semibold">SMS</h2>
-                <p class="m-0 mt-1 text-sm text-muted">Text message reminders and alerts will be set up here. Until then, schools reach parents by email and WhatsApp.</p>
+
+                <form method="POST" action="{{ route('platform.settings.sms') }}" class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-6 sm:p-6" x-data="{ provider: @js(old('provider', $sms['provider'] ?? 'termii')) }">
+                    @csrf
+                    @method('PUT')
+                    <div class="flex flex-col gap-1.5 sm:col-span-6">
+                        <label for="sms-provider" class="text-sm font-semibold">Provider</label>
+                        <select id="sms-provider" name="provider" class="field" x-model="provider">
+                            @foreach ($sms['providers'] as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-6" x-show="provider !== 'log'"><x-field label="API key" name="api_key" type="password" bag="sms" :placeholder="$sms['keyMask'] ? 'Saved ('.$sms['keyMask'].'). Leave blank to keep it.' : ''" autocomplete="new-password" /></div>
+                    <div class="sm:col-span-3" x-show="provider !== 'log'"><x-field label="Sender ID" name="sender_id" bag="sms" :value="old('sender_id', $sms['senderId'])" maxlength="11" placeholder="Taaleem" hint="Up to 11 letters. Termii must approve it first." /></div>
+                    <div class="sm:col-span-3" x-show="provider === 'africastalking'" x-cloak><x-field label="Username" name="username" bag="sms" :value="old('username', $sms['username'])" autocomplete="off" /></div>
+                    <div class="flex flex-wrap gap-2 sm:col-span-6">
+                        <x-button variant="brand" icon="check">Save SMS settings</x-button>
+                        @if ($sms['source'] === 'saved')
+                            <x-button variant="ghost" name="clear" value="1" type="submit">Remove saved settings</x-button>
+                        @endif
+                    </div>
+                </form>
+
+                <form method="POST" action="{{ route('platform.settings.sms.test') }}" class="flex flex-wrap items-end gap-3 border-t border-line bg-canvas px-5 py-4 sm:px-6">
+                    @csrf
+                    <div class="min-w-[220px] flex-1"><x-field label="Send a test SMS to" name="to" type="tel" bag="smsTest" placeholder="0803 123 4567" required /></div>
+                    <x-button variant="secondary" icon="send">Send test</x-button>
+                </form>
+
+                <p class="m-0 border-t border-line px-5 py-3 text-sm text-muted sm:px-6">This month: {{ number_format((int) ($sms['thisMonth']->messages ?? 0)) }} SMS sent across all schools, {{ number_format((int) ($sms['thisMonth']->pages ?? 0)) }} pages.</p>
             </x-card>
         </x-tab>
 

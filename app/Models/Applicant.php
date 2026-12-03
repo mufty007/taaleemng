@@ -21,12 +21,15 @@ use Illuminate\Support\Str;
  * @property Carbon|null $date_of_birth
  * @property Carbon|null $exam_at
  * @property float|null $exam_score
+ * @property Carbon|null $offered_at
+ * @property Carbon|null $letter_sent_at
+ * @property Carbon|null $accepted_at
  */
 #[Fillable([
     'application_no', 'academic_session_id', 'class_level_id', 'status', 'source',
     'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth', 'state_of_origin', 'religion', 'previous_school', 'address',
     'guardian_title', 'guardian_first_name', 'guardian_last_name', 'guardian_relationship', 'guardian_phone', 'guardian_email', 'guardian_occupation',
-    'exam_at', 'exam_score', 'notes', 'student_id',
+    'exam_at', 'exam_score', 'offered_at', 'letter_sent_at', 'accepted_at', 'notes', 'student_id',
 ])]
 class Applicant extends Model
 {
@@ -61,6 +64,9 @@ class Applicant extends Model
             'date_of_birth' => 'date',
             'exam_at' => 'datetime',
             'exam_score' => 'float',
+            'offered_at' => 'datetime',
+            'letter_sent_at' => 'datetime',
+            'accepted_at' => 'datetime',
         ];
     }
 
