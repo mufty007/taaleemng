@@ -1,4 +1,4 @@
-@props(['title' => null])
+@props(['title' => null, 'wide' => false])
 
 @php
     $user = auth()->user();
@@ -160,6 +160,9 @@
                                         >
                                             <x-dynamic-component :component="'lucide-'.$item['icon']" class="size-[18px] flex-none" aria-hidden="true" />
                                             <span class="lg:rail:sr-only">{{ $item['label'] }}</span>
+                                            @if (! empty($item['badge']))
+                                                <span class="ml-auto min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-[11px] leading-5 font-bold text-white lg:rail:hidden" aria-label="{{ $item['badge'] }} unread">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
+                                            @endif
                                         </a>
                                     @else
                                         <span class="flex cursor-default items-center gap-3 rounded-xl px-3 py-2 text-[15px] font-medium text-placeholder lg:rail:justify-center lg:rail:px-0" title="{{ $item['label'] }} (coming soon)">
@@ -316,7 +319,7 @@
             </div>
         </header>
 
-        <main data-app-main class="mx-auto flex max-w-[1280px] flex-col gap-6 px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))]">
+        <main data-app-main @class(['mx-auto flex flex-col gap-6 px-4 pt-6 pb-[calc(1.5rem+var(--tabbar-h,0px))] sm:px-6 sm:pt-8 sm:pb-[calc(2rem+var(--tabbar-h,0px))]', 'max-w-[1280px]' => ! $wide, 'max-w-[1600px]' => $wide])>
             {{-- A student or staff member could not be added because the plan's seats are full. --}}
             @if ($errors->has('plan') && $currentSchool)
                 <div class="flex flex-wrap items-start gap-3 rounded-2xl border border-danger/30 bg-danger-50 px-4 py-3" role="alert">

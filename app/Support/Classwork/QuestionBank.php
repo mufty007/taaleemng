@@ -4,7 +4,10 @@ namespace App\Support\Classwork;
 
 use App\Enums\QuestionDifficulty;
 use App\Enums\QuestionType;
+use App\Models\EntranceExamQuestion;
 use App\Models\QuestionBankItem;
+use App\Models\QuizQuestion;
+use App\Models\SpecialExamQuestion;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -67,12 +70,12 @@ final class QuestionBank
     /**
      * Copy stored questions (from a quiz or exam paper) into the bank.
      *
-     * @param  Collection<int, covariant \Illuminate\Database\Eloquent\Model>  $questions  models with type, prompt, options, answer and marks
+     * @param  Collection<int, QuizQuestion>|Collection<int, SpecialExamQuestion>|Collection<int, EntranceExamQuestion>  $questions
      * @return array{added: int, duplicates: int}
      */
     public static function copy(Collection $questions, ?int $subjectId, ?int $classLevelId, ?string $topic, ?User $by): array
     {
-        return self::add($questions->map(fn ($question): array => [
+        return self::add($questions->map(fn (QuizQuestion|SpecialExamQuestion|EntranceExamQuestion $question): array => [
             'type' => $question->type,
             'prompt' => (string) $question->prompt,
             'options' => $question->options,

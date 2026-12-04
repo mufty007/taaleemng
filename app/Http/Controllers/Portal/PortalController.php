@@ -11,18 +11,23 @@ use App\Models\Announcement;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\AttendanceRecord;
+use App\Models\BehaviourRecord;
 use App\Models\ClassSubject;
 use App\Models\ExamPaper;
+use App\Models\HostelAllocation;
+use App\Models\LibraryLoan;
 use App\Models\Quiz;
 use App\Models\QuizAttempt;
 use App\Models\ResultPublication;
 use App\Models\SpecialExam;
 use App\Models\Student;
 use App\Models\Term;
+use App\Models\TransportRider;
 use App\Support\Attendance\AttendanceSummary;
 use App\Support\Exams\SpecialExamResults;
 use App\Support\Finance\FeeStatement;
 use App\Support\Results\ResultCalculator;
+use App\Support\Tenancy\CurrentSchool;
 use App\Support\Timetable\Timetable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -171,7 +176,26 @@ class PortalController extends Controller
             ...$this->attendanceAndWork($student, $term),
             'publishedResults' => collect($publishedResults)->sortByDesc(fn (array $result) => $result['term']->starts_on)->values(),
             'specialExams' => $this->specialExamResults($student),
+            'life' => $this->schoolLife($student),
         ]);
+    }
+
+    /**
+     * Behaviour the school shared with the family, and the student's hostel, bus and library books.
+     *
+     * @return array<string, mixed>
+     */
+    private function schoolLife(Student $student): array
+    {
+        $school = app(CurrentSchool::class)->getOrFail();
+        $loans = $school->hasModule('library') ? LibraryLoan::query()->with('book')->where('student_id', $student->id)->whereNull('returned_on')->orderBy('due_on')->get() : collect();
+
+        return array_filter([
+            'behaviour' => BehaviourRecord::query()->where('student_id', $student->id)->where('share_with_parents', true)->latest('occurred_on')->limit(20)->get(),
+            'hostel' => $school->hasModule('hostel') ? HostelAllocation::query()->with('room.hostel.warden')->where('student_id', $student->id)->whereNull('vacated_on')->first() : null,
+            'transport' => $school->hasModule('transport') ? TransportRider::query()->with('route')->where('student_id', $student->id)->whereNull('ended_on')->first() : null,
+            'loans' => $loans->isEmpty() ? null : $loans,
+        ], fn ($value) => $value !== null);
     }
 
     /**

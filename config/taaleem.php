@@ -20,6 +20,7 @@ return [
         'invoice_no' => 'INV/{YY}/{SEQ:5}',
         'receipt_no' => 'RCT/{YY}/{SEQ:5}',
         'payslip_no' => 'PAY/{YY}/{SEQ:5}',
+        'certificate_no' => '{SCHOOL}/LC/{YYYY}/{SEQ:3}',
     ],
 
     /*

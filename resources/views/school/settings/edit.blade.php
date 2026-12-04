@@ -37,6 +37,7 @@
             :tabs="[
                 'subscription' => 'Subscription',
                 'admissions' => 'Admissions',
+                'messages' => 'Messages',
                 'payouts' => 'Payouts',
                 'numbering' => 'Numbers',
                 'classes' => 'Classes',
@@ -241,6 +242,63 @@
                         @error('letter_body')<p class="m-0 text-[13px] font-medium text-danger">{{ $message }}</p>@enderror
                     </div>
                 </x-card>
+            </x-tab>
+
+            <x-tab name="messages">
+                <div class="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,42rem)_1fr]">
+                    <x-card class="flex flex-col gap-4">
+                        <div>
+                            <h2 class="m-0 text-lg font-semibold">Messages to parents</h2>
+                            <p class="m-0 mt-1 text-sm text-muted">Ta’aleem tells parents when these happen, to the parent listed first on the child’s record.</p>
+                        </div>
+                        @foreach ([
+                            'notify_payment_receipts' => ['Payment receipts', 'When the bursar records a payment or a parent pays online, with the balance left.'],
+                            'notify_results' => ['Results are out', 'When a class’s results are published, with a link to the child’s report card (no sign-in needed).'],
+                            'notify_absence' => ['Absence alerts', 'When a child is marked absent on today’s register. Sent 10 minutes later, so a mistake can be fixed first.'],
+                            'notify_behaviour' => ['Behaviour notes', 'When staff record a merit or an incident and tick “Tell the parents”.'],
+                        ] as $key => [$label, $hint])
+                            <label class="flex items-start gap-3 rounded-xl border border-line bg-canvas px-4 py-3">
+                                <input type="checkbox" name="{{ $key }}" value="1" @checked(old($key, $notify[$key])) class="mt-1 size-4 rounded border-line">
+                                <span>
+                                    <span class="block text-sm font-semibold">{{ $label }}</span>
+                                    <span class="block text-sm text-muted">{{ $hint }}</span>
+                                </span>
+                            </label>
+                        @endforeach
+
+                        <h3 class="m-0 mt-2 text-sm font-semibold tracking-[0.06em] text-muted uppercase">Send them by</h3>
+                        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                            <label class="flex items-start gap-3 rounded-xl border border-line bg-canvas px-4 py-3">
+                                <input type="checkbox" name="notify_email" value="1" @checked(old('notify_email', $notify['notify_email'])) class="mt-1 size-4 rounded border-line">
+                                <span><span class="block text-sm font-semibold">Email</span><span class="block text-sm text-muted">Free. Parents need an email address on file.</span></span>
+                            </label>
+                            <label @class(['flex items-start gap-3 rounded-xl border border-line px-4 py-3', 'bg-canvas' => $smsReady, 'opacity-60' => ! $smsReady])>
+                                <input type="checkbox" name="notify_sms" value="1" @checked(old('notify_sms', $notify['notify_sms'])) @disabled(! $smsReady) class="mt-1 size-4 rounded border-line">
+                                <span><span class="block text-sm font-semibold">SMS</span><span class="block text-sm text-muted">{{ $smsReady ? 'Reaches every parent with a phone number. Each text counts towards your SMS use.' : 'Not available yet: Ta’aleem support has not set up SMS.' }}</span></span>
+                            </label>
+                        </div>
+                    </x-card>
+
+                    <x-card :padding="false" class="self-start">
+                        <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+                            <h2 class="m-0 text-base font-semibold">Recently sent</h2>
+                            <span class="text-sm text-muted">{{ number_format($smsThisMonth) }} SMS {{ str('page')->plural($smsThisMonth) }} this month</span>
+                        </div>
+                        @forelse ($recentMessages as $message)
+                            <div class="flex items-start gap-3 border-b border-line px-5 py-3 last:border-b-0">
+                                <span class="grid size-8 flex-none place-items-center rounded-lg bg-chip text-muted"><x-dynamic-component :component="'lucide-'.$message->kind->icon()" class="size-4" aria-hidden="true" /></span>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-sm font-semibold">{{ $message->kind->label() }} · {{ $message->channel->label() }}</div>
+                                    <div class="truncate text-xs text-muted">{{ $message->recipient_name }}{{ $message->student ? ' · '.$message->student->fullName() : '' }} · {{ $message->created_at->diffForHumans() }}</div>
+                                    @if ($message->error)<div class="mt-0.5 text-xs text-danger">{{ $message->error }}</div>@endif
+                                </div>
+                                <x-badge :tone="$message->status->tone()">{{ $message->status->label() }}</x-badge>
+                            </div>
+                        @empty
+                            <x-empty-state icon="send" title="Nothing sent yet" body="Receipts, results and alerts show here as they go out." />
+                        @endforelse
+                    </x-card>
+                </div>
             </x-tab>
 
             <x-tab name="payouts">

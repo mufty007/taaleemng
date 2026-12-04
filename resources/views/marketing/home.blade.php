@@ -112,7 +112,7 @@
     {{-- MODULES --}}
     <section id="modules" x-data="{ group: 'All' }" class="mx-auto flex max-w-[1200px] flex-col gap-9 px-4 pt-24 pb-14 sm:px-6">
         <div class="flex flex-col items-center gap-3.5 text-center" data-reveal>
-            <div class="kicker">17 modules · one login</div>
+            <div class="kicker">{{ count($modules) }} modules · one login</div>
             <h2 class="display-2 max-w-[800px]">Everything your school runs on, <span class="text-brand-600">without the Excel sheets and paper files.</span></h2>
         </div>
 

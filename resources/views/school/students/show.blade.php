@@ -29,6 +29,12 @@
                 <x-badge :tone="$student->status->tone()">{{ $student->status->label() }}</x-badge>
             </div>
         </div>
+        <div class="flex flex-wrap gap-2">
+            <x-button data-native variant="secondary" icon="scroll-text" :href="route('school.students.transcript', $student)">Transcript</x-button>
+            @can('students.manage')
+                <x-button variant="secondary" icon="file-badge" type="button" x-data x-on:click="$dispatch('open-drawer', 'leaving-certificate')">Leaving certificate</x-button>
+            @endcan
+        </div>
         @can('update', $student)
             <div class="flex flex-wrap gap-2">
                 <x-button variant="secondary" icon="pencil" :href="route('school.students.edit', $student)">Edit</x-button>
@@ -42,7 +48,7 @@
         @endcan
     </div>
 
-    <x-tabs :tabs="array_filter(['overview' => 'Overview', 'results' => ['label' => 'Results', 'count' => $resultTerms->count()], 'fees' => $fees ? ['label' => 'Fees', 'count' => $fees['invoices']->where('status', \App\Enums\InvoiceStatus::Unpaid)->count() + $fees['invoices']->where('status', \App\Enums\InvoiceStatus::PartPaid)->count()] : null, 'subjects' => ['label' => 'Subjects', 'count' => $arm?->classSubjects->count() ?? 0], 'parents' => ['label' => 'Parents', 'count' => $student->guardians->count()], 'history' => 'Class history', 'login' => 'Portal login'])" label="Student record">
+    <x-tabs :tabs="array_filter(['overview' => 'Overview', 'results' => ['label' => 'Results', 'count' => $resultTerms->count()], 'fees' => $fees ? ['label' => 'Fees', 'count' => $fees['invoices']->where('status', \App\Enums\InvoiceStatus::Unpaid)->count() + $fees['invoices']->where('status', \App\Enums\InvoiceStatus::PartPaid)->count()] : null, 'subjects' => ['label' => 'Subjects', 'count' => $arm?->classSubjects->count() ?? 0], 'parents' => ['label' => 'Parents', 'count' => $student->guardians->count()], 'behaviour' => $behaviour !== null ? ['label' => 'Behaviour', 'count' => $behaviour->count()] : null, 'history' => 'Class history', 'login' => 'Portal login'])" label="Student record">
         <x-tab name="overview" class="max-w-4xl">
             <x-card>
                 <h2 class="m-0 mb-4 text-lg font-semibold">Personal details</h2>
@@ -158,7 +164,41 @@
             </x-card>
         </x-tab>
 
+        @if ($behaviour !== null)
+            <x-tab name="behaviour" class="max-w-4xl">
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+                    <x-card :padding="false">
+                        <div class="flex items-center justify-between gap-3 border-b border-line px-5 py-3.5">
+                            <h2 class="m-0 text-base font-semibold">Merits and incidents</h2>
+                            <span class="text-sm text-muted">{{ $behaviour->where('points', '>', 0)->sum('points') }} merit points · {{ $behaviour->where('kind', \App\Enums\BehaviourKind::Incident)->count() }} {{ str('incident')->plural($behaviour->where('kind', \App\Enums\BehaviourKind::Incident)->count()) }}</span>
+                        </div>
+                        @if ($behaviour->isEmpty())
+                            <x-empty-state icon="shield-check" title="Nothing recorded" />
+                        @else
+                            @include('school.behaviour._list', ['records' => $behaviour, 'showStudent' => false])
+                        @endif
+                    </x-card>
+                    <x-card>
+                        <h2 class="m-0 mb-3 text-base font-semibold">Record for {{ $student->first_name }}</h2>
+                        @include('school.behaviour._form', ['student' => $student, 'formId' => 'student-behaviour-form', ...$behaviourForm])
+                        <x-button variant="brand" icon="check" form="student-behaviour-form" class="mt-4">Save</x-button>
+                    </x-card>
+                </div>
+            </x-tab>
+        @endif
+
         <x-tab name="history" class="max-w-3xl">
+            @if ($certificates->isNotEmpty())
+                <x-card :padding="false" class="mb-4">
+                    <h2 class="m-0 border-b border-line px-6 py-4 text-lg font-semibold">Leaving certificates</h2>
+                    @foreach ($certificates as $certificate)
+                        <a data-native href="{{ route('school.certificates.show', $certificate) }}" class="flex items-center justify-between gap-3 border-b border-line px-6 py-3 last:border-b-0 hover:bg-canvas">
+                            <span><span class="font-mono font-semibold">{{ $certificate->serial_no }}</span> <span class="text-muted">· {{ $certificate->reason->label() }} · {{ $certificate->left_on->format('j M Y') }}</span></span>
+                            <x-lucide-arrow-right class="size-4 text-brand-600" aria-hidden="true" />
+                        </a>
+                    @endforeach
+                </x-card>
+            @endif
             <x-card :padding="false">
                 <h2 class="m-0 border-b border-line px-6 py-4 text-lg font-semibold">Class history</h2>
                 <ol class="m-0 list-none p-0">
@@ -199,4 +239,24 @@
             @include('school.payments._record-drawer', ['methods' => $fees['methods'], 'suggestedAmount' => max(0, $fees['balance'])])
         @endcan
     @endif
+    @can('students.manage')
+        <x-drawer name="leaving-certificate" title="Leaving certificate" :description="'A numbered certificate for '.$student->first_name.', with a QR code anyone can scan to check it.'" :show="$errors->certificate->isNotEmpty()">
+            <form method="POST" action="{{ route('school.students.certificates.store', $student) }}" class="flex flex-col gap-4" id="certificate-form">
+                @csrf
+                <x-select-field label="Reason for leaving" name="reason" :options="\App\Enums\LeavingReason::options()" bag="certificate" required />
+                <x-field label="Date left" name="left_on" type="date" :value="today()->toDateString()" bag="certificate" required />
+                <x-select-field label="Conduct" name="conduct" :options="array_combine(\App\Models\LeavingCertificate::CONDUCT, \App\Models\LeavingCertificate::CONDUCT)" value="Very good" bag="certificate" required />
+                <div class="flex flex-col gap-1.5">
+                    <label for="certificate-remarks" class="text-sm font-semibold">Remarks</label>
+                    <textarea id="certificate-remarks" name="remarks" rows="3" class="field resize-y" placeholder="e.g. A diligent student and a good prefect.">{{ old('remarks') }}</textarea>
+                </div>
+                <label class="flex items-start gap-3 rounded-xl border border-line bg-canvas px-4 py-3">
+                    <input type="hidden" name="update_status" value="0">
+                    <input type="checkbox" name="update_status" value="1" checked class="mt-1 size-4 accent-brand-600">
+                    <span><span class="block text-sm font-semibold">Mark {{ $student->first_name }} as having left</span><span class="block text-sm text-muted">Changes the status from Active, so they drop off class lists, fees and ID card checks.</span></span>
+                </label>
+            </form>
+            <x-slot:footer><x-button variant="brand" icon="file-badge" form="certificate-form">Issue certificate</x-button></x-slot:footer>
+        </x-drawer>
+    @endcan
 </x-layouts.app>

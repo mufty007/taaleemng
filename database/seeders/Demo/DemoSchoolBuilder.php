@@ -506,6 +506,7 @@ final class DemoSchoolBuilder
     public function fees(array $tuitionBySection): void
     {
         mt_srand(7070 + $this->school->id);
+        $usedReferences = [];
 
         $items = collect(FeeItem::NIGERIAN_DEFAULTS)->mapWithKeys(fn (string $name, int $index) => [$name => FeeItem::query()->create(['name' => $name, 'position' => $index + 1])]);
         $bus = FeeItem::query()->create(['name' => 'School bus', 'is_optional' => true, 'position' => 20]);
@@ -573,12 +574,19 @@ final class DemoSchoolBuilder
                 }
 
                 $method = $this->people->pick([PaymentMethod::Transfer, PaymentMethod::Transfer, PaymentMethod::Transfer, PaymentMethod::Cash, PaymentMethod::Cash, PaymentMethod::Pos, PaymentMethod::Paystack]);
-                $reference = match ($method) {
-                    PaymentMethod::Transfer => $this->people->pick(['GTB', 'ZEN', 'UBA', 'ACC', 'FBN', 'OPY']).'-'.mt_rand(100000, 999999),
-                    PaymentMethod::Pos => 'POS '.mt_rand(10000, 99999),
-                    PaymentMethod::Paystack => StartOnlinePayment::reference($this->school->id),
-                    default => null,
-                };
+                // References are unique per method, so draw again on the rare repeat.
+                do {
+                    $reference = match ($method) {
+                        PaymentMethod::Transfer => $this->people->pick(['GTB', 'ZEN', 'UBA', 'ACC', 'FBN', 'OPY']).'-'.mt_rand(100000, 999999),
+                        PaymentMethod::Pos => 'POS '.mt_rand(10000, 99999),
+                        PaymentMethod::Paystack => StartOnlinePayment::reference($this->school->id),
+                        default => null,
+                    };
+                } while ($reference !== null && isset($usedReferences[$reference]));
+
+                if ($reference !== null) {
+                    $usedReferences[$reference] = true;
+                }
 
                 $record->handle($invoice->student, $instalment, $method, $paidAt, $bursar, $reference);
             }
@@ -1421,5 +1429,35 @@ final class DemoSchoolBuilder
                 'accepted_at' => $applicant->status === ApplicantStatus::Accepted ? $offered->copy()->addDays($this->people->between(1, 4)) : null,
             ]);
         });
+    }
+
+    /**
+     * Schemes of work, lesson notes, behaviour, library, hostels, school bus, staff chat and a
+     * log of messages to parents (run last, once students, staff and fees exist).
+     *
+     * @param  array<string, string>  $roles  principal, bursar, teacher, proprietor, store => staff keys
+     */
+    public function schoolLife(array $roles, bool $boarding = true, bool $bus = true): void
+    {
+        $life = new DemoSchoolLife($this->school->id, $this->people);
+        $user = fn (string $role) => $this->staffMember($roles[$role])->user;
+
+        $life->lessonNotes($this->staffMember($roles['teacher']), $user('principal'));
+        $life->behaviour(collect([$user('teacher'), $user('principal')]));
+        $life->library($user('store'));
+
+        if ($boarding) {
+            $life->hostels($this->staffByKey[$roles['boys_warden'] ?? ''] ?? null, $this->staffByKey[$roles['girls_warden'] ?? ''] ?? null, $user('principal'));
+        }
+
+        if ($bus) {
+            $life->transport();
+        }
+
+        $life->chat(array_map(fn (string $key) => $this->staffMember($key)->user, array_filter([
+            'proprietor' => $roles['proprietor'], 'principal' => $roles['principal'], 'bursar' => $roles['bursar'], 'teacher' => $roles['teacher'],
+            ...array_combine($roles['others'] ?? [], $roles['others'] ?? []),
+        ])));
+        $life->messageLog($user('bursar'));
     }
 }

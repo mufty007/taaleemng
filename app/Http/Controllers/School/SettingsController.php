@@ -7,16 +7,20 @@ use App\Actions\Academic\MergeClassArms;
 use App\Actions\Fees\SyncSchoolPayoutSubaccount;
 use App\Enums\BillingModel;
 use App\Enums\ClassStructure;
+use App\Enums\MessageChannel;
+use App\Enums\MessageStatus;
 use App\Enums\SchoolInvoiceStatus;
 use App\Enums\SchoolRole;
 use App\Http\Controllers\Controller;
 use App\Models\ClassArm;
 use App\Models\ClassLevel;
+use App\Models\MessageLog;
 use App\Models\NumberSequence;
 use App\Models\SchoolInvoice;
 use App\Models\SchoolSetting;
 use App\Support\Billing\PlanCatalog;
 use App\Support\Billing\SeatLimits;
+use App\Support\Messaging\Sms\Sms;
 use App\Support\Numbering\SequenceGenerator;
 use App\Support\Payments\NigerianBanks;
 use App\Support\Payments\Paystack;
@@ -30,11 +34,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
- * School-wide preferences: admissions, promotion, payouts, class structure,
- * onboarding copy and document numbers.
+ * School-wide preferences: admissions, promotion, messages to parents, payouts, class
+ * structure, onboarding copy and document numbers.
  */
 class SettingsController extends Controller
 {
+    /** The switches for automatic messages to parents (Settings > Messages). */
+    public const NOTIFY = ['notify_payment_receipts', 'notify_results', 'notify_absence', 'notify_behaviour', 'notify_email', 'notify_sms'];
+
     /**
      * @return array<string, string>
      */
@@ -47,6 +54,7 @@ class SettingsController extends Controller
             'invoice_no' => 'Fee invoices',
             'receipt_no' => 'Payment receipts',
             'payslip_no' => 'Payslips',
+            'certificate_no' => 'Leaving certificates',
         ];
     }
 
@@ -73,6 +81,10 @@ class SettingsController extends Controller
             'admissionsOpen' => (bool) SchoolSetting::valueFor('admissions_open'),
             'promotionPassMark' => (float) SchoolSetting::valueFor('promotion_pass_mark'),
             'showPositions' => (bool) SchoolSetting::valueFor('show_positions'),
+            'notify' => collect(self::NOTIFY)->mapWithKeys(fn (string $key) => [$key => (bool) SchoolSetting::valueFor($key)])->all(),
+            'smsReady' => Sms::configured(),
+            'recentMessages' => MessageLog::query()->with('student')->latest('id')->limit(15)->get(),
+            'smsThisMonth' => MessageLog::query()->where('channel', MessageChannel::Sms)->where('status', MessageStatus::Sent)->where('created_at', '>=', now()->startOfMonth())->sum('units'),
             'letter' => [
                 'resumption_date' => SchoolSetting::valueFor('letter_resumption_date'),
                 'accept_days' => (int) SchoolSetting::valueFor('letter_accept_days'),
@@ -173,6 +185,10 @@ class SettingsController extends Controller
 
         SchoolSetting::store('admissions_open', $request->boolean('admissions_open'));
         SchoolSetting::store('show_positions', $request->boolean('show_positions'));
+
+        foreach (self::NOTIFY as $key) {
+            SchoolSetting::store($key, $request->boolean($key));
+        }
         SchoolSetting::store('promotion_pass_mark', (float) $data['promotion_pass_mark']);
         SchoolSetting::store('letter_resumption_date', $data['letter_resumption_date'] ?? null);
         SchoolSetting::store('letter_accept_days', (int) ($data['letter_accept_days'] ?? config('taaleem.settings.letter_accept_days')));

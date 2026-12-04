@@ -231,6 +231,10 @@ class DatabaseSeeder extends Seeder
             );
             $b->entranceExams();
             $b->admissionLetters();
+            $b->schoolLife([
+                'proprietor' => 'proprietor', 'principal' => 'principal', 'bursar' => 'bursar', 'teacher' => 'okonkwo', 'store' => 'store',
+                'boys_warden' => 'ekpo', 'girls_warden' => 'garba', 'others' => ['vice-principal', 'head-teacher', 'admin-officer', 'nwachukwu', 'sani', 'adeyemi'],
+            ]);
         });
 
         return $school;
@@ -295,6 +299,7 @@ class DatabaseSeeder extends Seeder
             $b->logo('#0b5e55', '#d4af37');
 
             $b->fees(['nursery' => 60_000, 'primary' => 75_000, 'islamiyya' => 40_000]);
+            $b->schoolLife(['proprietor' => 'proprietor', 'principal' => 'head', 'bursar' => 'bursar', 'teacher' => 'sani', 'store' => 'bursar', 'others' => ['quran']], boarding: false, bus: false);
         });
 
         return $school;

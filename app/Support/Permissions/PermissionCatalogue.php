@@ -28,6 +28,8 @@ final class PermissionCatalogue
                 'timetable.manage' => 'Build and publish timetables',
                 'attendance.take' => 'Mark attendance for assigned classes',
                 'attendance.view' => 'View attendance reports for the school',
+                'lessons.write' => 'Write lesson notes for the subjects they teach',
+                'lessons.review' => 'Review and approve lesson notes and schemes of work',
             ],
             'People' => [
                 'admissions.manage' => 'Manage applications and enrolment',
@@ -36,6 +38,8 @@ final class PermissionCatalogue
                 'students.manage' => 'Add and edit students and guardians',
                 'staff.view' => 'View staff records',
                 'staff.manage' => 'Add and edit staff records',
+                'behaviour.record' => 'Record merits and incidents for students they teach',
+                'behaviour.manage' => 'See every behaviour record and record suspensions',
             ],
             'Results' => [
                 'scores.enter' => 'Enter scores for assigned subjects',
@@ -57,6 +61,13 @@ final class PermissionCatalogue
             ],
             'Operations' => [
                 'inventory.manage' => 'Manage stores and stock',
+                'library.manage' => 'Run the library: books, loans and returns',
+                'hostel.manage' => 'Manage hostels, rooms and boarders',
+                'transport.manage' => 'Manage school bus routes and riders',
+            ],
+            'Staff chat' => [
+                'chat.use' => 'Use staff chat: channels and direct messages',
+                'chat.manage' => 'Manage chat channels and remove any message',
             ],
             'Portal' => [
                 'portal.wards' => 'See own wards’ results, fees and attendance',
@@ -88,20 +99,24 @@ final class PermissionCatalogue
                 'admissions.manage', 'students.view', 'students.view-all', 'students.manage', 'staff.view', 'staff.manage',
                 'scores.enter', 'results.view', 'results.approve', 'results.publish',
                 'cbt.manage', 'finance.view', 'fees.remind', 'activity.view',
+                'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage',
+                'hostel.manage', 'transport.manage', 'chat.use', 'chat.manage',
             ],
             SchoolRole::HeadTeacher => [
                 'academics.manage', 'timetable.manage', 'attendance.take', 'attendance.view',
                 'admissions.manage', 'students.view', 'students.view-all',
                 'scores.enter', 'results.view', 'results.approve', 'cbt.manage',
+                'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage', 'chat.use',
             ],
             SchoolRole::Bursar => [
                 'students.view', 'students.view-all', 'fees.manage', 'payments.record', 'fees.remind', 'finance.view',
-                'expenses.manage', 'payroll.manage',
+                'expenses.manage', 'payroll.manage', 'transport.manage', 'chat.use',
             ],
             SchoolRole::Teacher => [
                 'attendance.take', 'students.view', 'scores.enter', 'results.view', 'cbt.manage',
+                'lessons.write', 'behaviour.record', 'chat.use',
             ],
-            SchoolRole::StoreKeeper => ['inventory.manage', 'students.view', 'students.view-all'],
+            SchoolRole::StoreKeeper => ['inventory.manage', 'library.manage', 'students.view', 'students.view-all', 'chat.use'],
             SchoolRole::Student => ['portal.self', 'cbt.take'],
             SchoolRole::Parent => ['portal.wards'],
         };

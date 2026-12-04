@@ -2,11 +2,15 @@
 
 namespace App\Support\Messaging;
 
+use App\Enums\BehaviourKind;
 use App\Enums\MessageChannel;
 use App\Enums\MessageKind;
 use App\Models\AttendanceRecord;
+use App\Models\BehaviourRecord;
 use App\Models\ClassArm;
 use App\Models\Enrolment;
+use App\Models\LibraryLoan;
+use App\Models\MessageLog;
 use App\Models\Payment;
 use App\Models\School;
 use App\Models\Student;
@@ -102,6 +106,52 @@ final class ParentMessages
     }
 
     /**
+     * A merit or an incident the teacher chose to share with the parents.
+     */
+    public function behaviour(BehaviourRecord $record, ?User $by = null): int
+    {
+        $school = $this->school();
+        $student = $record->student;
+        $merit = $record->kind === BehaviourKind::Merit;
+        $what = $record->category->label();
+        $action = $record->action ? ' Action taken: '.$record->action->label().($record->action_until ? ' until '.$record->action_until->format('l j F') : '').'.' : '';
+
+        return $this->messenger->send($student, MessageKind::Behaviour, new ParentMessage(
+            subject: $merit ? "A merit for {$student->first_name}: {$what}" : "A note about {$student->first_name}’s behaviour",
+            paragraphs: array_values(array_filter([
+                ($merit ? "We are pleased to tell you that {$student->fullName()} earned a merit for " : "We need to let you know about {$student->fullName()}: ").mb_strtolower($what).' on '.$record->occurred_on->format('l j F').'.',
+                $record->description.$action,
+                $merit ? 'Well done, and thank you for your support at home.' : 'Please talk with your child about it, and contact the school if you would like to discuss it.',
+            ])),
+            sms: $this->short("{$school->name}: ".($merit ? "{$student->first_name} earned a merit for ".mb_strtolower($what).'. Well done!' : "a note about {$student->first_name}: ".mb_strtolower($what).'.'.$action.' Please contact the school.')),
+        ), $record, $by);
+    }
+
+    /**
+     * A library book is overdue. Sent at most once a week per loan.
+     */
+    public function libraryOverdue(LibraryLoan $loan, ?User $by = null): int
+    {
+        $school = $this->school();
+        $student = $loan->student;
+
+        if ($student === null || MessageLog::query()->where('kind', MessageKind::LibraryOverdue)->where('related_type', $loan->getMorphClass())->where('related_id', $loan->id)->where('created_at', '>=', now()->subWeek())->exists()) {
+            return 0;
+        }
+
+        $title = $loan->book->title;
+
+        return $this->messenger->send($student, MessageKind::LibraryOverdue, new ParentMessage(
+            subject: "Library book overdue: {$student->first_name}",
+            paragraphs: [
+                "{$student->fullName()} borrowed “{$title}” from the school library and it was due back on {$loan->due_on->format('l j F')}.",
+                'Please remind them to return it as soon as possible.',
+            ],
+            sms: $this->short("{$school->name} library: {$student->first_name} should have returned \"{$title}\" on {$loan->due_on->format('j M')}. Please remind them."),
+        ), $loan, $by, self::channelsFor(), once: false);
+    }
+
+    /**
      * A fee reminder by SMS, with the pay link.
      */
     public function feeReminder(Student $student, FeeStatement $statement, User $by): int
@@ -126,6 +176,16 @@ final class ParentMessages
     private function short(string $text): string
     {
         return str_replace(['’', '‘', '“', '”', '—', '–'], ["'", "'", '"', '"', '-', '-'], $text);
+    }
+
+    /**
+     * The school's channels, as a list for messages sent on staff request.
+     *
+     * @return list<MessageChannel>
+     */
+    private static function channelsFor(): array
+    {
+        return ParentMessenger::channels() ?: [MessageChannel::Email];
     }
 
     private function school(): School

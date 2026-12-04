@@ -5,6 +5,7 @@ use App\Http\Controllers\Admissions\ApplicationFormController;
 use App\Http\Controllers\Admissions\ExamRoomController;
 use App\Http\Controllers\Admissions\OfferController;
 use App\Http\Controllers\AppEntryController;
+use App\Http\Controllers\CertificateCheckController;
 use App\Http\Controllers\InvitationController;
 use App\Http\Controllers\Marketing\DemoRequestController;
 use App\Http\Controllers\Marketing\MarketingController;
@@ -65,6 +66,11 @@ Route::middleware(['school.public', 'throttle:60,1', 'signed'])
     ->get('/report/{school}/{student}/{term}', [ReportCardLinkController::class, 'show'])
     ->where(['student' => '[0-9a-z]{26}', 'term' => '[0-9]+'])
     ->name('report-card.show');
+
+// What the QR code on a leaving certificate opens: was it really issued by the school?
+Route::middleware(['school.public', 'throttle:60,1'])->get('/verify/{school}/certificate/{ulid}', [CertificateCheckController::class, 'show'])
+    ->where('ulid', '[0-9a-z]{26}')
+    ->name('certificates.verify');
 
 // What the QR code on an ID card opens: is this card genuine and current?
 Route::middleware(['school.public', 'throttle:60,1'])->get('/verify/{school}/{kind}/{ulid}', [School\IdCardController::class, 'verify'])
@@ -186,6 +192,20 @@ Route::middleware('auth')->group(function () {
                 Route::post('/timetable/rebuild-all', [School\TimetableController::class, 'rebuildAll'])->name('timetable.rebuild-all');
                 Route::post('/timetable/{classArm}/autofill', [School\TimetableController::class, 'autofill'])->name('timetable.autofill');
                 Route::post('/timetable/{classArm}/clear', [School\TimetableController::class, 'clear'])->name('timetable.clear');
+            });
+
+            // Lesson notes and schemes of work
+            Route::middleware('can:lessons.access')->group(function () {
+                Route::get('/lesson-notes', [School\LessonNoteController::class, 'index'])->name('lesson-notes.index');
+                Route::post('/lesson-notes', [School\LessonNoteController::class, 'store'])->middleware('can:lessons.write')->name('lesson-notes.store');
+                Route::get('/lesson-notes/{note}', [School\LessonNoteController::class, 'show'])->name('lesson-notes.show');
+                Route::get('/lesson-notes/{note}/print', [School\LessonNoteController::class, 'print'])->name('lesson-notes.print');
+                Route::get('/lesson-notes/{note}/edit', [School\LessonNoteController::class, 'edit'])->middleware('can:lessons.write')->name('lesson-notes.edit');
+                Route::put('/lesson-notes/{note}', [School\LessonNoteController::class, 'update'])->middleware('can:lessons.write')->name('lesson-notes.update');
+                Route::delete('/lesson-notes/{note}', [School\LessonNoteController::class, 'destroy'])->middleware('can:lessons.write')->name('lesson-notes.destroy');
+                Route::post('/lesson-notes/{note}/review', [School\LessonNoteController::class, 'review'])->middleware('can:lessons.review')->name('lesson-notes.review');
+                Route::get('/schemes', [School\SchemeController::class, 'index'])->name('schemes.index');
+                Route::put('/schemes', [School\SchemeController::class, 'save'])->name('schemes.save');
             });
 
             // Exam timetable
@@ -385,6 +405,9 @@ Route::middleware('auth')->group(function () {
             Route::get('/students/{student}/edit', [School\StudentController::class, 'edit'])->name('students.edit');
             Route::put('/students/{student}', [School\StudentController::class, 'update'])->name('students.update');
             Route::post('/students/{student}/password', [School\StudentController::class, 'resetPassword'])->name('students.password');
+            Route::get('/students/{student}/transcript', [School\StudentRecordController::class, 'transcript'])->name('students.transcript');
+            Route::post('/students/{student}/certificates', [School\StudentRecordController::class, 'storeCertificate'])->middleware('can:students.manage')->name('students.certificates.store');
+            Route::get('/certificates/{certificate}', [School\StudentRecordController::class, 'showCertificate'])->name('certificates.show');
             Route::post('/students/{student}/photo', [School\PhotoController::class, 'updateStudent'])->name('students.photo');
             Route::get('/photos/students/{student}', [School\PhotoController::class, 'student'])->name('photos.student');
             Route::get('/photos/staff/{staff}', [School\PhotoController::class, 'staff'])->name('photos.staff');
@@ -402,6 +425,66 @@ Route::middleware('auth')->group(function () {
                 Route::get('/staff/{staff}', [School\StaffController::class, 'show'])->name('staff.show');
                 Route::get('/staff/{staff}/edit', [School\StaffController::class, 'edit'])->middleware('can:staff.manage')->name('staff.edit');
                 Route::put('/staff/{staff}', [School\StaffController::class, 'update'])->middleware('can:staff.manage')->name('staff.update');
+            });
+
+            // Staff chat (school.chat* is also the module switch and stays closed while viewing as someone)
+            Route::middleware('can:chat.use')->prefix('/chat')->name('chat.')->group(function () {
+                Route::get('/', [School\ChatController::class, 'index'])->name('index');
+                Route::get('/search', [School\ChatController::class, 'search'])->name('search');
+                Route::post('/channels', [School\ChatController::class, 'storeChannel'])->name('channels.store');
+                Route::post('/direct', [School\ChatController::class, 'direct'])->name('direct');
+                Route::get('/files/{attachment}', [School\ChatController::class, 'file'])->name('files');
+                Route::patch('/messages/{message}', [School\ChatController::class, 'update'])->name('messages.update');
+                Route::delete('/messages/{message}', [School\ChatController::class, 'destroy'])->name('messages.destroy');
+                Route::post('/messages/{message}/reactions', [School\ChatController::class, 'react'])->name('messages.react');
+                Route::get('/messages/{message}/thread', [School\ChatController::class, 'thread'])->name('messages.thread');
+                Route::get('/{conversation}', [School\ChatController::class, 'show'])->name('show');
+                Route::get('/{conversation}/messages', [School\ChatController::class, 'messages'])->name('messages');
+                Route::post('/{conversation}/messages', [School\ChatController::class, 'store'])->middleware('throttle:60,1')->name('messages.store');
+                Route::post('/{conversation}/read', [School\ChatController::class, 'read'])->name('read');
+                Route::post('/{conversation}/join', [School\ChatController::class, 'join'])->name('join');
+                Route::post('/{conversation}/leave', [School\ChatController::class, 'leave'])->name('leave');
+            });
+
+            // Behaviour: merits and incidents
+            Route::middleware('can:behaviour.record')->group(function () {
+                Route::get('/behaviour', [School\BehaviourController::class, 'index'])->name('behaviour.index');
+                Route::post('/behaviour', [School\BehaviourController::class, 'store'])->name('behaviour.store');
+                Route::delete('/behaviour/{record}', [School\BehaviourController::class, 'destroy'])->name('behaviour.destroy');
+            });
+
+            // Library
+            Route::middleware('can:library.manage')->prefix('/library')->name('library.')->group(function () {
+                Route::get('/', [School\LibraryController::class, 'index'])->name('index');
+                Route::post('/books', [School\LibraryController::class, 'storeBook'])->name('books.store');
+                Route::patch('/books/{book}', [School\LibraryController::class, 'updateBook'])->name('books.update');
+                Route::delete('/books/{book}', [School\LibraryController::class, 'destroyBook'])->name('books.destroy');
+                Route::post('/loans', [School\LibraryController::class, 'lend'])->name('lend');
+                Route::post('/loans/{loan}/return', [School\LibraryController::class, 'return'])->name('loans.return');
+                Route::post('/remind', [School\LibraryController::class, 'remind'])->middleware('throttle:6,1')->name('remind');
+            });
+
+            // Hostels
+            Route::middleware('can:hostel.manage')->prefix('/hostels')->name('hostels.')->group(function () {
+                Route::get('/', [School\HostelController::class, 'index'])->name('index');
+                Route::post('/', [School\HostelController::class, 'store'])->name('store');
+                Route::get('/{hostel}', [School\HostelController::class, 'show'])->name('show');
+                Route::get('/{hostel}/print', [School\HostelController::class, 'print'])->name('print');
+                Route::post('/{hostel}/rooms', [School\HostelController::class, 'addRoom'])->name('rooms.store');
+                Route::post('/{hostel}/allocations', [School\HostelController::class, 'allocate'])->name('allocate');
+                Route::post('/{hostel}/allocations/{allocation}/vacate', [School\HostelController::class, 'vacate'])->name('vacate');
+            });
+
+            // School bus
+            Route::middleware('can:transport.manage')->prefix('/transport')->name('transport.')->group(function () {
+                Route::get('/', [School\TransportController::class, 'index'])->name('index');
+                Route::post('/', [School\TransportController::class, 'store'])->name('store');
+                Route::get('/{route}', [School\TransportController::class, 'show'])->name('show');
+                Route::patch('/{route}', [School\TransportController::class, 'update'])->name('update');
+                Route::get('/{route}/print', [School\TransportController::class, 'print'])->name('print');
+                Route::post('/{route}/bill', [School\TransportController::class, 'bill'])->name('bill');
+                Route::post('/{route}/riders', [School\TransportController::class, 'addRider'])->name('riders.store');
+                Route::delete('/{route}/riders/{rider}', [School\TransportController::class, 'removeRider'])->name('riders.destroy');
             });
 
             // System

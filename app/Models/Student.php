@@ -76,6 +76,38 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<HostelAllocation, $this>
+     */
+    public function hostelAllocations(): HasMany
+    {
+        return $this->hasMany(HostelAllocation::class);
+    }
+
+    /**
+     * @return HasMany<TransportRider, $this>
+     */
+    public function transportRides(): HasMany
+    {
+        return $this->hasMany(TransportRider::class);
+    }
+
+    /**
+     * @return HasMany<LibraryLoan, $this>
+     */
+    public function libraryLoans(): HasMany
+    {
+        return $this->hasMany(LibraryLoan::class);
+    }
+
+    /**
+     * @return HasMany<BehaviourRecord, $this>
+     */
+    public function behaviourRecords(): HasMany
+    {
+        return $this->hasMany(BehaviourRecord::class)->latest('occurred_on')->latest('id');
+    }
+
+    /**
      * @return HasMany<Enrolment, $this>
      */
     public function enrolments(): HasMany

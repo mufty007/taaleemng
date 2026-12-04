@@ -3,15 +3,15 @@
 use App\Enums\DemoRequestKind;
 use App\Models\DemoRequest;
 
-it('shows the landing page with all 17 modules', function () {
+it('shows the landing page with all 24 modules', function () {
     $response = $this->get(route('home'))->assertOk();
 
     $response->assertSee('Your whole school, from admission to', false)
-        ->assertSee('17 modules · one login')
+        ->assertSee('24 modules · one login')
         ->assertSee('Activity Log Sessions')
         ->assertSee('Pay per student, per term, in Naira.');
 
-    expect(substr_count($response->getContent(), '<article'))->toBeGreaterThanOrEqual(17);
+    expect(substr_count($response->getContent(), '<article'))->toBeGreaterThanOrEqual(24);
 });
 
 it('shows plan prices once they are configured', function () {

@@ -3,7 +3,9 @@
 namespace App\Support\Navigation;
 
 use App\Models\User;
+use App\Support\Chat\Chat;
 use App\Support\Platform\Modules;
+use App\Support\Platform\ViewAs;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
 
@@ -29,6 +31,7 @@ final class SchoolNavigation
             'Overview' => [
                 ['Dashboard', 'layout-dashboard', 'school.dashboard', null, 'school.dashboard'],
                 ['Notice board', 'megaphone', 'school.announcements.index', null, 'school.announcements.*'],
+                ['Staff chat', 'messages-square', 'school.chat.index', 'chat.use', 'school.chat.*'],
             ],
             'Academics' => [
                 ['Sessions & Terms', 'calendar-range', 'school.sessions.index', 'academics.manage', 'school.sessions.*'],
@@ -38,11 +41,14 @@ final class SchoolNavigation
                 ['Timetable', 'calendar-days', 'school.timetable.index', null, 'school.timetable.*'],
                 ['Exam timetable', 'calendar-clock', 'school.exams.index', null, 'school.exams.*'],
                 ['Attendance', 'clipboard-check', 'school.attendance.index', 'attendance.take', 'school.attendance.*'],
+                ['Lesson notes', 'notebook-text', 'school.lesson-notes.index', 'lessons.access', 'school.lesson-notes.*'],
+                ['Scheme of work', 'list-ordered', 'school.schemes.index', 'lessons.access', 'school.schemes.*'],
             ],
             'People' => [
                 ['Students', 'graduation-cap', 'school.students.index', 'students.view', 'school.students.*'],
                 ['Staff', 'briefcase', 'school.staff.index', 'staff.view', 'school.staff.*'],
                 ['Admissions', 'user-plus', 'school.admissions.index', 'admissions.manage', 'school.admissions.*'],
+                ['Behaviour', 'shield-check', 'school.behaviour.index', 'behaviour.record', 'school.behaviour.*'],
                 ['ID cards', 'id-card', 'school.id-cards.index', 'students.manage', 'school.id-cards.*'],
             ],
             'Results' => [
@@ -61,6 +67,11 @@ final class SchoolNavigation
                 ['Cashflow', 'wallet', 'school.cashflow.index', 'finance.view', 'school.cashflow.*'],
                 ['Payroll', 'banknote', 'school.payroll.index', 'payroll.manage', 'school.payroll.*'],
                 ['Inventory', 'package', 'school.inventory.index', 'inventory.manage', 'school.inventory.*'],
+            ],
+            'School life' => [
+                ['Library', 'library', 'school.library.index', 'library.manage', 'school.library.*'],
+                ['Hostels', 'bed-double', 'school.hostels.index', 'hostel.manage', 'school.hostels.*'],
+                ['School bus', 'bus', 'school.transport.index', 'transport.manage', 'school.transport.*'],
             ],
             'System' => [
                 ['School information', 'school', 'school.profile.edit', 'school.manage', 'school.profile.*'],
@@ -151,7 +162,7 @@ final class SchoolNavigation
 
     /**
      * @param  array<string, list<array{0: string, 1: string, 2: ?string, 3: ?string, 4: ?string}>>  $groups
-     * @return list<array{label: string, items: list<array{label: string, icon: string, route: ?string, active: bool}>}>
+     * @return list<array{label: string, items: list<array{label: string, icon: string, route: ?string, active: bool, badge: int}>}>
      */
     private static function build(array $groups, User $user): array
     {
@@ -176,6 +187,8 @@ final class SchoolNavigation
                     'icon' => $item[1],
                     'route' => $item[2],
                     'active' => $item[4] !== null && Route::is($item[4]),
+                    // Unread chat messages, except while support is viewing as this person.
+                    'badge' => $item[2] === 'school.chat.index' && ! ViewAs::active() ? app(Chat::class)->unreadTotal($user) : 0,
                 ], $visible),
             ];
         }

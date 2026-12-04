@@ -74,8 +74,9 @@ final class ParentMessenger
      * Queue the message to the student's parent. Returns how many messages were queued.
      *
      * @param  list<MessageChannel>|null  $channels  null: the school's own choice (for automatic messages)
+     * @param  bool  $once  skip it if a message about $related already went out on that channel
      */
-    public function send(Student $student, MessageKind $kind, ParentMessage $message, ?Model $related = null, ?User $by = null, ?array $channels = null, int $delayMinutes = 0): int
+    public function send(Student $student, MessageKind $kind, ParentMessage $message, ?Model $related = null, ?User $by = null, ?array $channels = null, int $delayMinutes = 0, bool $once = true): int
     {
         if (self::$muted || ($channels === null && ! self::wants($kind))) {
             return 0;
@@ -89,7 +90,7 @@ final class ParentMessenger
                 ? $guardians->first(fn (Guardian $guardian) => filled($guardian->email))
                 : $guardians->first(fn (Guardian $guardian) => Sms::number($guardian->phone) !== null);
 
-            if ($guardian === null || ($related !== null && $this->alreadySent($kind, $channel, $related))) {
+            if ($guardian === null || ($once && $related !== null && $this->alreadySent($kind, $channel, $related))) {
                 continue;
             }
 

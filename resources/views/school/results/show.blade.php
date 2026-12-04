@@ -71,6 +71,9 @@
                                     <td class="px-3 py-3 text-right text-muted">{{ $row['percent'] !== null ? $row['percent'].'%' : '—' }}</td>
                                     <td class="px-5 py-3 text-right">
                                         @if ($row['subject_count'] > 0)
+                                            @if ($shares[$row['student']->id] ?? null)
+                                                <a href="{{ $shares[$row['student']->id] }}" target="_blank" rel="noopener" class="mr-3 inline-flex items-center gap-1 text-sm font-semibold text-naija-700 hover:text-ink" title="Send the report card link to the parent on WhatsApp"><x-lucide-message-circle class="size-4" aria-hidden="true" /> Send</a>
+                                            @endif
                                             <a data-native href="{{ route('school.results.report', [$row['student'], 'term' => $term->id]) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-ink">{{ $row['complete'] ? 'Report card' : 'Results so far' }} <x-lucide-arrow-right class="size-4" aria-hidden="true" /></a>
                                         @endif
                                     </td>

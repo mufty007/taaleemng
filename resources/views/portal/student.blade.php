@@ -51,8 +51,8 @@
     <div @class(['grid grid-cols-1 gap-6', 'xl:grid-cols-[minmax(0,1fr)_18rem]' => $ownProfile && $latestNotices->isNotEmpty()])>
         <div class="min-w-0">
     <x-tabs :tabs="$ownProfile
-        ? ['results' => ['label' => 'Results', 'count' => $publishedResults->count() + $specialExams->count()], 'work' => ['label' => 'My work', 'count' => $todo + $openQuizzes], 'timetable' => 'Timetable', 'exams' => ['label' => 'Exams', 'count' => $examPapers->count()], 'attendance' => 'Attendance', 'subjects' => 'Subjects & teachers', 'calendar' => 'Term calendar']
-        : ['results' => ['label' => 'Results', 'count' => $publishedResults->count() + $specialExams->count()], 'fees' => ['label' => 'Fees', 'count' => $invoices->filter(fn ($invoice) => $invoice->status->isOpen())->count()], 'attendance' => 'Attendance', 'work' => 'Homework & tests', 'timetable' => 'Timetable', 'exams' => ['label' => 'Exams', 'count' => $examPapers->count()], 'subjects' => 'Teachers', 'calendar' => 'Term calendar', 'contacts' => 'Contacts']" label="Class information">
+        ? ['results' => ['label' => 'Results', 'count' => $publishedResults->count() + $specialExams->count()], 'work' => ['label' => 'My work', 'count' => $todo + $openQuizzes], 'timetable' => 'Timetable', 'exams' => ['label' => 'Exams', 'count' => $examPapers->count()], 'attendance' => 'Attendance', 'subjects' => 'Subjects & teachers', 'life' => 'School life', 'calendar' => 'Term calendar']
+        : ['results' => ['label' => 'Results', 'count' => $publishedResults->count() + $specialExams->count()], 'fees' => ['label' => 'Fees', 'count' => $invoices->filter(fn ($invoice) => $invoice->status->isOpen())->count()], 'attendance' => 'Attendance', 'work' => 'Homework & tests', 'timetable' => 'Timetable', 'exams' => ['label' => 'Exams', 'count' => $examPapers->count()], 'subjects' => 'Teachers', 'life' => 'School life', 'calendar' => 'Term calendar', 'contacts' => 'Contacts']" label="Class information">
 
 
     <x-tab name="exams">
@@ -226,6 +226,10 @@
                 <x-empty-state icon="calendar-range" title="No term on the calendar yet" body="When the school sets the current term, the dates will show here." />
             @endunless
 
+    </x-tab>
+
+    <x-tab name="life">
+        @include('portal._life')
     </x-tab>
 
     <x-tab name="contacts">

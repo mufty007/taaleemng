@@ -5,15 +5,18 @@ namespace App\Http\Controllers\School;
 use App\Http\Controllers\Controller;
 use App\Models\ClassArm;
 use App\Models\ResultPublication;
+use App\Models\School;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\TermReport;
 use App\Support\Messaging\ParentMessages;
 use App\Support\Results\ReportCard;
 use App\Support\Results\ResultCalculator;
+use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Gate;
 
 /**
@@ -51,16 +54,21 @@ class ResultController extends Controller
         ]);
     }
 
-    public function show(Request $request, ClassArm $classArm, ResultCalculator $calculator): View
+    public function show(Request $request, ClassArm $classArm, ResultCalculator $calculator, CurrentSchool $currentSchool): View
     {
         $this->authorizeClass($request, $classArm);
         $term = $this->selectedTerm($request) ?? abort(404);
 
+        $results = $calculator->forClass($classArm, $term);
+        $publication = ResultPublication::query()->where('term_id', $term->id)->where('class_arm_id', $classArm->id)->first();
+
         return view('school.results.show', [
-            'results' => $calculator->forClass($classArm, $term),
+            'results' => $results,
             'terms' => Term::options(),
-            'publication' => ResultPublication::query()->where('term_id', $term->id)->where('class_arm_id', $classArm->id)->first(),
+            'publication' => $publication,
             'canRemark' => ReportRemarksController::canRemark($request->user(), $classArm),
+            // Once published, each report card can be sent to the parent on WhatsApp.
+            'shares' => $publication ? $this->whatsAppShares($results->students->pluck('student'), $term, $currentSchool->getOrFail()) : [],
         ]);
     }
 
@@ -86,7 +94,7 @@ class ResultController extends Controller
         activity('results')->performedOn($classArm)->log("published {$classArm->displayName()} {$term->name} results");
         $told = $messages->resultsPublished($classArm, $term, $request->user());
 
-        return back()->with('status', "{$classArm->displayName()} results are now visible to parents and students.".($told > 0 ? " {$told} ".str('message')->plural($told).' to parents are on the way, each with a link to the report card.' : ''));
+        return back()->with('status', "{$classArm->displayName()} results are now visible to parents and students.".($told > 0 ? " {$told} ".str('message')->plural($told).' to parents '.($told === 1 ? 'is' : 'are').' on the way, each with a link to the report card.' : ''));
     }
 
     /**
@@ -111,6 +119,21 @@ class ResultController extends Controller
             $user->can('results.view') && ($user->can('students.view-all') || in_array($classArm->id, $user->staffRecord()?->classArmIds() ?? [], true)),
             403,
         );
+    }
+
+    /**
+     * @param  Collection<int, Student>  $students
+     * @return array<int, string|null> WhatsApp links by student id
+     */
+    private function whatsAppShares(Collection $students, Term $term, School $school): array
+    {
+        $guardians = Student::query()
+            ->whereKey($students->pluck('id'))
+            ->with(['guardians' => fn ($query) => $query->orderByDesc('guardian_student.is_primary')])
+            ->get()
+            ->mapWithKeys(fn (Student $student) => [$student->id => $student->guardians->first()]);
+
+        return $students->mapWithKeys(fn (Student $student) => [$student->id => ReportCard::whatsAppUrl($school, $student, $term, $guardians[$student->id] ?? null)])->all();
     }
 
     private function selectedTerm(Request $request): ?Term

@@ -151,7 +151,8 @@ it('warns the school admin when the Ta’aleem invoice is overdue, and shows it 
 });
 
 it('switches modules off: gone from the menu, and the pages explain', function () {
-    $this->actingAs($this->admin)->put(route('platform.schools.modules', $this->school), ['modules' => ['chat', 'classwork', 'special-exams', 'admissions', 'inventory']])->assertRedirect();
+    $keep = array_values(array_diff(array_keys(Modules::ALL), ['payroll', 'online-payments']));
+    $this->actingAs($this->admin)->put(route('platform.schools.modules', $this->school), ['modules' => $keep])->assertRedirect();
 
     expect($this->school->fresh()->disabled_modules)->toBe(['payroll', 'online-payments']);
 

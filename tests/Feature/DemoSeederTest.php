@@ -2,6 +2,7 @@
 
 use App\Enums\StockMovementType;
 use App\Models\Assignment;
+use App\Models\ChatConversation;
 use App\Models\ClassArm;
 use App\Models\EntranceExam;
 use App\Models\EntranceExamSitting;
@@ -58,7 +59,7 @@ it('seeds the demo schools with working logins', function () {
 
     // And so do the mock and practice exams.
     $exams = inSchool($greenfield, fn () => SpecialExam::query()->get());
-    expect($exams)->toHaveCount(4);
+    expect($exams)->toHaveCount(5);
 
     foreach ($exams as $exam) {
         $this->actingAs($proprietor)->get(route('school.special-exams.show', [$greenfield, $exam]))->assertOk();
@@ -79,4 +80,18 @@ it('seeds the demo schools with working logins', function () {
     $marked = inSchool($greenfield, fn () => EntranceExamSitting::query()->whereNotNull('started_at')->with('applicant')->first());
     $this->actingAs($proprietor)->get(route('school.admissions.sittings.show', [$greenfield, $marked]))->assertOk();
     $this->actingAs($proprietor)->get(route('school.admissions.show', [$greenfield, $marked->applicant]))->assertOk();
+
+    // School life, teaching extras and chat open on real-sized data.
+    foreach (['school.question-bank.index', 'school.lesson-notes.index', 'school.schemes.index', 'school.behaviour.index', 'school.library.index', 'school.hostels.index', 'school.transport.index', 'school.admissions.letters', 'school.settings.edit'] as $page) {
+        $this->actingAs($proprietor)->get(route($page, $greenfield))->assertOk();
+    }
+
+    $this->actingAs($proprietor)->get(route('school.chat.index', $greenfield))->assertRedirect();
+    $general = inSchool($greenfield, fn () => ChatConversation::query()->where('is_default', true)->sole());
+    $this->actingAs($proprietor)->get(route('school.chat.show', [$greenfield, $general]))->assertOk()->assertSee('#general');
+
+    $aisha = inSchool($greenfield, fn () => Student::query()->where('first_name', 'Aisha')->where('last_name', 'Bello')->sole());
+    $this->actingAs($proprietor)->get(route('school.students.show', [$greenfield, $aisha]))->assertOk();
+    $this->actingAs($proprietor)->get(route('school.students.transcript', [$greenfield, $aisha]))->assertOk()->assertSee('Academic transcript');
+    $this->actingAs($aisha->user)->get(route('school.portal.classwork', $greenfield))->assertOk()->assertSee('Exam papers on the computer');
 })->group('slow');

@@ -18,8 +18,13 @@ final class Modules
         'chat' => ['label' => 'Staff chat', 'description' => 'Channels and direct messages for staff.', 'routes' => ['school.chat*']],
         'classwork' => ['label' => 'Classwork & CBT', 'description' => 'Assignments, quizzes and computer-based tests.', 'routes' => ['school.classwork*', 'school.question-bank*', 'school.portal.classwork', 'school.portal.assignments*', 'school.portal.quizzes*']],
         'special-exams' => ['label' => 'Special exams', 'description' => 'WAEC, NECO, JAMB and BECE practice exams.', 'routes' => ['school.special-exams*', 'school.portal.special-exams*']],
+        'lesson-notes' => ['label' => 'Lesson notes', 'description' => 'Schemes of work and weekly lesson notes with review.', 'routes' => ['school.lesson-notes*', 'school.schemes*']],
+        'behaviour' => ['label' => 'Behaviour', 'description' => 'Merits, incidents and notes to parents.', 'routes' => ['school.behaviour*']],
         'admissions' => ['label' => 'Admissions', 'description' => 'Online applications and entrance exams.', 'routes' => ['school.admissions*']],
         'inventory' => ['label' => 'Inventory', 'description' => 'Store, uniforms and books.', 'routes' => ['school.inventory*']],
+        'library' => ['label' => 'Library', 'description' => 'Book catalogue, loans and returns.', 'routes' => ['school.library*']],
+        'hostel' => ['label' => 'Hostels', 'description' => 'Boarding houses, rooms and boarders.', 'routes' => ['school.hostels*']],
+        'transport' => ['label' => 'School bus', 'description' => 'Bus routes, riders and manifests.', 'routes' => ['school.transport*']],
         'payroll' => ['label' => 'Payroll', 'description' => 'Monthly payroll and payslips.', 'routes' => ['school.payroll*']],
         'online-payments' => ['label' => 'Online fee payment', 'description' => 'Parents pay fees by card, transfer or USSD.', 'routes' => ['school.portal.invoices.pay', 'school.portal.children.pay']],
     ];

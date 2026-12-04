@@ -4,6 +4,9 @@ namespace App\Http\Controllers\School;
 
 use App\Actions\Fees\AllocatePayments;
 use App\Actions\People\EnrolStudent;
+use App\Enums\BehaviourAction;
+use App\Enums\BehaviourCategory;
+use App\Enums\BehaviourKind;
 use App\Enums\Gender;
 use App\Enums\GuardianRelationship;
 use App\Enums\PaymentMethod;
@@ -12,6 +15,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\School\StoreStudentRequest;
 use App\Models\AcademicSession;
 use App\Models\ClassArm;
+use App\Models\LeavingCertificate;
 use App\Models\Score;
 use App\Models\Student;
 use App\Models\Term;
@@ -85,10 +89,18 @@ class StudentController extends Controller
             ->get();
 
         $seesFees = request()->user()->can('finance.view') || request()->user()->can('payments.record');
+        $seesBehaviour = request()->user()->can('behaviour.record');
 
         return view('school.students.show', [
             'student' => $student,
             'resultTerms' => $resultTerms,
+            'certificates' => LeavingCertificate::query()->where('student_id', $student->id)->latest('id')->get(),
+            'behaviour' => $seesBehaviour ? $student->behaviourRecords()->with('recorder')->get() : null,
+            'behaviourForm' => $seesBehaviour ? [
+                'meritCategories' => BehaviourCategory::optionsFor(BehaviourKind::Merit),
+                'incidentCategories' => BehaviourCategory::optionsFor(BehaviourKind::Incident),
+                'actions' => BehaviourAction::options(request()->user()->can('behaviour.manage')),
+            ] : null,
             'fees' => $seesFees ? [
                 'invoices' => $student->invoices()->with('term.academicSession')->latest('issued_at')->get(),
                 'payments' => $student->payments()->with('recorder')->latest('paid_at')->latest('id')->limit(25)->get(),
