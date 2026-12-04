@@ -31,6 +31,13 @@ class DatabaseSeeder extends Seeder
 {
     private const CURRENT_YEAR = 2026;
 
+    /**
+     * The demo schools carry their own seat caps, as a school with a negotiated deal would, so
+     * the demo seeds the same on a server whose plan caps are set lower (TAALEEM_*_STAFF and
+     * TAALEEM_*_STUDENTS). Greenfield alone has 37 staff and ~290 students.
+     */
+    private const DEMO_SEATS = ['max_students' => 500, 'max_staff' => 40];
+
     public function run(SyncPermissions $syncPermissions, SeedSchoolRoles $seedSchoolRoles, ActivityLogStatus $activityLog): void
     {
         // Demo only: cheap hashes so ~700 accounts seed in seconds. Real logins rehash at full cost.
@@ -78,6 +85,7 @@ class DatabaseSeeder extends Seeder
             'website' => 'https://greenfield.test',
             'motto' => 'Knowledge and character',
             'status' => SchoolStatus::Active,
+            ...self::DEMO_SEATS,
         ]);
         $seedSchoolRoles->handle($school);
 
@@ -255,6 +263,7 @@ class DatabaseSeeder extends Seeder
             'motto' => 'Knowledge is light',
             'status' => SchoolStatus::Trial,
             'trial_ends_at' => now()->addDays(21),
+            ...self::DEMO_SEATS,
         ]);
         $seedSchoolRoles->handle($school);
 
@@ -320,6 +329,7 @@ class DatabaseSeeder extends Seeder
             'phone' => '+2348091234567',
             'email' => 'info@royalcrest.test',
             'status' => SchoolStatus::Active,
+            ...self::DEMO_SEATS,
         ]);
         $seedSchoolRoles->handle($school);
 
