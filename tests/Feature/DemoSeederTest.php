@@ -6,6 +6,9 @@ use App\Models\ChatConversation;
 use App\Models\ClassArm;
 use App\Models\EntranceExam;
 use App\Models\EntranceExamSitting;
+use App\Models\FeeConcession;
+use App\Models\InboxThread;
+use App\Models\InvoiceLine;
 use App\Models\QuizAttempt;
 use App\Models\School;
 use App\Models\SpecialExam;
@@ -31,6 +34,10 @@ it('seeds the demo schools with working logins', function () {
         ->and(inSchool($greenfield, fn () => TimetableEntry::query()->count()))->toBeGreaterThan(500)
         ->and(inSchool($greenfield, fn () => StockMovement::query()->where('type', StockMovementType::Sale)->count()))->toBeGreaterThan(20)
         ->and(inSchool($greenfield, fn () => ClassArm::query()->whereNull('capacity')->count()))->toBe(0)
+        ->and(inSchool($greenfield, fn () => FeeConcession::query()->where('kind', 'scholarship')->count()))->toBe(2)
+        ->and(inSchool($greenfield, fn () => InvoiceLine::query()->whereNotNull('fee_concession_id')->where('amount', '<', 0)->count()))->toBeGreaterThan(5)
+        ->and(inSchool($greenfield, fn () => InboxThread::query()->count()))->toBe(6)
+        ->and(inSchool($greenfield, fn () => InboxThread::query()->where('last_from_school', false)->count()))->toBe(3)
         ->and($greenfield->logo_path)->not->toBeNull();
 
     Storage::disk('public')->assertExists($greenfield->logo_path);

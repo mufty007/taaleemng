@@ -3,6 +3,9 @@
 @endphp
 
 <x-layouts.print :title="'Payslip '.$line->staff_name" document="Payslip" :school="$school" page="A5" width="max-w-[640px]">
+    <x-slot:actions>
+        <x-button variant="secondary" icon="file-down" :href="$pdfUrl" download>Download PDF</x-button>
+    </x-slot:actions>
     <x-slot:meta>
         <div class="mt-1.5 text-lg font-bold">{{ $run->label() }}</div>
         <div class="text-sm text-muted">{{ $line->staff_no }}</div>

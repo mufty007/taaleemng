@@ -41,9 +41,8 @@ return [
                 'scheme' => env('REVERB_SCHEME', 'https'),
                 'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
             ],
-            'client_options' => [
-                // Guzzle client options: https://docs.guzzlephp.org/en/stable/request-options.html
-            ],
+            // Pushes are sent while the request runs: give up fast if Reverb is down (see App\Support\Realtime\Live).
+            'client_options' => ['connect_timeout' => 2, 'timeout' => 3],
         ],
 
         'pusher' => [

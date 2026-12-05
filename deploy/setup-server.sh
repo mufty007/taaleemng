@@ -166,6 +166,19 @@ TAALEEM_PRICE_PREMIUM=
 # Paystack: set the keys in Platform console > Settings, or here. Webhook URL: https://$DOMAIN/webhooks/paystack
 PAYSTACK_PUBLIC_KEY=
 PAYSTACK_SECRET_KEY=
+
+# Live chat and parent messages (Reverb, run by Supervisor). Browsers connect to wss://ws.$DOMAIN.
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=$(shuf -i 100000-999999 -n 1)
+REVERB_APP_KEY=$(openssl rand -hex 10)
+REVERB_APP_SECRET=$(openssl rand -hex 20)
+REVERB_HOST=ws.$DOMAIN
+REVERB_PORT=443
+REVERB_SCHEME=https
+VITE_REVERB_APP_KEY="\${REVERB_APP_KEY}"
+VITE_REVERB_HOST="\${REVERB_HOST}"
+VITE_REVERB_PORT="\${REVERB_PORT}"
+VITE_REVERB_SCHEME="\${REVERB_SCHEME}"
 ENV
     chown "$APP_USER:$APP_USER" "$APP_DIR/.env"
     chmod 640 "$APP_DIR/.env"
@@ -191,15 +204,15 @@ systemctl reload nginx
 
 if [[ "${SKIP_HTTPS:-0}" != "1" ]]; then
     step "HTTPS certificate"
-    certbot --nginx --non-interactive --agree-tos --redirect -m "$EMAIL" -d "$DOMAIN" -d "www.$DOMAIN" \
-        || echo "Certbot failed (is DNS pointing here yet?). Run later: sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN"
+    certbot --nginx --non-interactive --agree-tos --redirect -m "$EMAIL" -d "$DOMAIN" -d "www.$DOMAIN" -d "ws.$DOMAIN" \
+        || echo "Certbot failed (is DNS pointing here yet, ws.$DOMAIN too?). Run later: sudo certbot --nginx -d $DOMAIN -d www.$DOMAIN -d ws.$DOMAIN"
 fi
 
-step "Queue worker (student imports, invitation emails)"
+step "Queue worker and Reverb (emails, imports, live chat)"
 sed -e "s|__APP_DIR__|$APP_DIR|g" -e "s|__APP_USER__|$APP_USER|g" "$HERE/supervisor.conf" > /etc/supervisor/conf.d/taaleem.conf
 supervisorctl reread
 supervisorctl update
-supervisorctl restart 'taaleem-worker:*' || true
+supervisorctl restart 'taaleem-worker:*' taaleem-reverb || true
 
 step "Scheduler and nightly backups"
 cat > /etc/cron.d/taaleem <<CRON

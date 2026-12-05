@@ -5,6 +5,9 @@ use App\Enums\SchoolRole;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\Staff;
+use App\Notifications\PayslipMail;
+use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function () {
     $this->school = schoolWithStructure(['slug' => 'greenfield', 'short_code' => 'GFA']);
@@ -169,4 +172,70 @@ it('needs at least one staff member with a salary before preparing payroll', fun
     $this->actingAs($this->bursar)
         ->post(route('school.payroll.store', $this->school), ['year' => 2026, 'month' => 11])
         ->assertSessionHasErrors('month');
+});
+
+it('downloads payslips as PDF files, one or the whole month', function () {
+    $this->actingAs($this->bursar)->post(route('school.payroll.store', $this->school), ['year' => 2026, 'month' => 10]);
+    $run = inSchool($this->school, fn () => PayrollRun::query()->with('lines')->sole());
+    $line = $run->lines->firstWhere('staff_id', $this->teacher->id);
+
+    $one = $this->actingAs($this->bursar)->get(route('school.payroll.payslip.pdf', [$this->school, $run, $line]))
+        ->assertOk()
+        ->assertHeader('Content-Type', 'application/pdf')
+        ->assertDownload('payslip-october-2026-emeka-okonkwo.pdf');
+    expect(substr($one->getContent(), 0, 5))->toBe('%PDF-');
+
+    $all = $this->actingAs($this->bursar)->get(route('school.payroll.pdf', [$this->school, $run]))
+        ->assertOk()
+        ->assertDownload('payslips-october-2026.pdf');
+    expect(substr($all->getContent(), 0, 5))->toBe('%PDF-')
+        ->and(strlen($all->getContent()))->toBeGreaterThan(strlen($one->getContent()));
+
+    $this->actingAs($this->teacher->user)->get(route('school.payroll.pdf', [$this->school, $run]))->assertForbidden();
+});
+
+it('shows staff their own payslips once they are paid', function () {
+    $this->actingAs($this->bursar)->post(route('school.payroll.store', $this->school), ['year' => 2026, 'month' => 10]);
+    $run = inSchool($this->school, fn () => PayrollRun::query()->with('lines')->sole());
+    $mine = $run->lines->firstWhere('staff_id', $this->teacher->id);
+    $theirs = $run->lines->firstWhere('staff_id', $this->storeKeeper->id);
+
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.index', $this->school))
+        ->assertOk()->assertSee('No payslips yet');
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.pdf', [$this->school, $mine]))->assertNotFound();
+
+    $this->actingAs($this->bursar)->post(route('school.payroll.paid', [$this->school, $run]));
+
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.index', $this->school))
+        ->assertOk()->assertSee('October 2026')->assertSee('₦178,400');
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.show', [$this->school, $mine]))
+        ->assertOk()->assertSee('Download PDF');
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.pdf', [$this->school, $mine]))
+        ->assertOk()->assertHeader('Content-Type', 'application/pdf');
+
+    // Nobody sees a colleague's payslip, and a voided month disappears.
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.pdf', [$this->school, $theirs]))->assertNotFound();
+    inSchool($this->school, fn () => $run->update(['status' => PayrollRunStatus::Voided, 'voided_at' => now()]));
+    $this->actingAs($this->teacher->user)->get(route('school.my-payslips.show', [$this->school, $mine]))->assertNotFound();
+});
+
+it('emails each member of staff their payslip as a PDF', function () {
+    Notification::fake();
+    $this->actingAs($this->bursar)->post(route('school.payroll.store', $this->school), ['year' => 2026, 'month' => 10]);
+    $run = inSchool($this->school, fn () => PayrollRun::query()->sole());
+
+    $this->actingAs($this->bursar)->post(route('school.payroll.email', [$this->school, $run]))
+        ->assertRedirect()->assertSessionHas('status', '2 payslips are on their way by email.');
+
+    Notification::assertSentOnDemand(PayslipMail::class, function (PayslipMail $mail, array $channels, AnonymousNotifiable $notifiable) {
+        $message = $mail->toMail($notifiable);
+
+        return array_key_exists('emeka@greenfield.test', $notifiable->routes['mail'])
+            && $mail->month === 'October 2026'
+            && str_starts_with($mail->pdf, '%PDF-')
+            && $message->rawAttachments[0]['name'] === 'payslip-october-2026-emeka-okonkwo.pdf';
+    });
+    Notification::assertSentOnDemandTimes(PayslipMail::class, 2);
+
+    expect(inSchool($this->school, fn () => PayrollLine::query()->whereNotNull('emailed_at')->count()))->toBe(2);
 });

@@ -25,7 +25,8 @@ final class Modules
         'library' => ['label' => 'Library', 'description' => 'Book catalogue, loans and returns.', 'routes' => ['school.library*']],
         'hostel' => ['label' => 'Hostels', 'description' => 'Boarding houses, rooms and boarders.', 'routes' => ['school.hostels*']],
         'transport' => ['label' => 'School bus', 'description' => 'Bus routes, riders and manifests.', 'routes' => ['school.transport*']],
-        'payroll' => ['label' => 'Payroll', 'description' => 'Monthly payroll and payslips.', 'routes' => ['school.payroll*']],
+        'inbox' => ['label' => 'Parent messages', 'description' => 'Parents write to the school from the portal; staff reply.', 'routes' => ['school.inbox*', 'school.portal.messages*']],
+        'payroll' => ['label' => 'Payroll', 'description' => 'Monthly payroll and payslips.', 'routes' => ['school.payroll*', 'school.my-payslips*']],
         'online-payments' => ['label' => 'Online fee payment', 'description' => 'Parents pay fees by card, transfer or USSD.', 'routes' => ['school.portal.invoices.pay', 'school.portal.children.pay']],
     ];
 

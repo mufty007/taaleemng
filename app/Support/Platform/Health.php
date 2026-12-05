@@ -2,6 +2,7 @@
 
 namespace App\Support\Platform;
 
+use Dompdf\Dompdf;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +24,7 @@ final class Health
      */
     public static function checks(): array
     {
-        return [self::scheduler(), self::queue(), self::email(), self::paystack(), self::backups(), self::disk()];
+        return [self::scheduler(), self::queue(), self::live(), self::pdf(), self::email(), self::paystack(), self::backups(), self::disk()];
     }
 
     /**
@@ -55,6 +56,58 @@ final class Health
             $stuck => self::check('Background jobs', 'list-checks', 'warn', "{$waiting} waiting, the oldest for over 10 minutes. Is the queue worker running? (sudo supervisorctl status)"),
             default => self::check('Background jobs', 'list-checks', 'ok', $waiting === 0 ? 'Nothing waiting, nothing failed.' : "{$waiting} waiting, nothing failed."),
         };
+    }
+
+    /**
+     * Reverb, which pushes chat and parent messages to open pages. Without it pages still
+     * work, checking for news every few seconds.
+     *
+     * @return array{label: string, icon: string, status: 'ok'|'warn'|'fail', detail: string}
+     */
+    public static function live(): array
+    {
+        if (config('broadcasting.default') !== 'reverb') {
+            return self::check('Live updates', 'radio', 'warn', 'Off (BROADCAST_CONNECTION is “'.config('broadcasting.default').'”). Chat and parent messages still work, refreshing every few seconds.');
+        }
+
+        $options = (array) config('broadcasting.connections.reverb.options');
+        $host = (string) ($options['host'] ?? '');
+        $port = (int) ($options['port'] ?? 443);
+        $scheme = (string) ($options['scheme'] ?? 'https');
+
+        if ($host === '' || blank(config('broadcasting.connections.reverb.key'))) {
+            return self::check('Live updates', 'radio', 'fail', 'Reverb is chosen but REVERB_APP_KEY or REVERB_HOST is missing from .env.');
+        }
+
+        $socket = @fsockopen(($scheme === 'https' ? 'ssl://' : '').$host, $port, $code, $error, 2);
+
+        if ($socket === false) {
+            return self::check('Live updates', 'radio', 'fail', "Can’t reach Reverb at {$scheme}://{$host}:{$port} ({$error}). Is “php artisan reverb:start” running?");
+        }
+
+        fclose($socket);
+
+        return self::check('Live updates', 'radio', 'ok', "Reverb answers at {$scheme}://{$host}:{$port}.");
+    }
+
+    /**
+     * dompdf can draw a PDF (payslips).
+     *
+     * @return array{label: string, icon: string, status: 'ok'|'warn'|'fail', detail: string}
+     */
+    public static function pdf(): array
+    {
+        try {
+            $dompdf = new Dompdf;
+            $dompdf->loadHtml('<p style="font-family: DejaVu Sans">₦1</p>');
+            $dompdf->render();
+
+            return str_starts_with((string) $dompdf->output(), '%PDF-')
+                ? self::check('PDF downloads', 'file-down', 'ok', 'Payslip PDFs can be made.')
+                : self::check('PDF downloads', 'file-down', 'fail', 'dompdf ran but made no PDF.');
+        } catch (Throwable $exception) {
+            return self::check('PDF downloads', 'file-down', 'fail', 'dompdf failed: '.$exception->getMessage());
+        }
     }
 
     /**

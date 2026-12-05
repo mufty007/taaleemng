@@ -8,6 +8,8 @@ use App\Actions\Academic\GenerateExamTimetable;
 use App\Actions\Academic\StartSession;
 use App\Actions\Admissions\AssignEntranceExam;
 use App\Actions\Admissions\SubmitApplication;
+use App\Actions\Fees\AllocatePayments;
+use App\Actions\Fees\ApplyConcessions;
 use App\Actions\Fees\GenerateInvoices;
 use App\Actions\Fees\RecordPayment;
 use App\Actions\Fees\StartOnlinePayment;
@@ -43,10 +45,13 @@ use App\Models\Enrolment;
 use App\Models\EntranceExam;
 use App\Models\EntranceExamSitting;
 use App\Models\ExamPaper;
+use App\Models\FeeConcession;
 use App\Models\FeeItem;
 use App\Models\FeeReminder;
 use App\Models\FeeStructure;
 use App\Models\Guardian;
+use App\Models\InboxMessage;
+use App\Models\InboxThread;
 use App\Models\InventoryItem;
 use App\Models\Invoice;
 use App\Models\PayrollRun;
@@ -589,6 +594,71 @@ final class DemoSchoolBuilder
                 }
 
                 $record->handle($invoice->student, $instalment, $method, $paidAt, $bursar, $reference);
+            }
+        }
+    }
+
+    /**
+     * Standing discounts (younger siblings 10% off tuition, a few staff children at half
+     * fees), two sponsored scholarships, and parents' messages to the school, some answered
+     * and some waiting. Run after fees(): this term's invoices get the discounts too.
+     */
+    public function familyExtras(string $bursar = 'bursar', string $principal = 'principal', ?string $formTeacher = null): void
+    {
+        mt_srand(9090 + $this->school->id);
+        $tuition = FeeItem::query()->where('name', 'Tuition')->first();
+        $bursarUser = $this->staffMember($bursar)->user;
+        $term = Term::current();
+        $give = function (Student $student, array $attributes) use ($tuition, $bursarUser, $term): void {
+            $concession = FeeConcession::query()->create(['student_id' => $student->id, 'fee_item_id' => $tuition?->id, 'granted_by' => $bursarUser?->id, ...$attributes]);
+            $concession->forceFill(['created_at' => now()->subMonths(mt_rand(1, 10))])->save();
+            $invoice = Invoice::query()->where('student_id', $student->id)->where('term_id', $term?->id)->first();
+
+            if ($invoice && app(ApplyConcessions::class)->handle($invoice, $concession) > 0) {
+                app(AllocatePayments::class)->rebalance($invoice->fresh());
+            }
+        };
+
+        Guardian::query()->with(['students' => fn ($query) => $query->whereHas('currentEnrolment')->orderBy('date_of_birth')])->get()
+            ->filter(fn (Guardian $guardian) => $guardian->students->count() >= 2)
+            ->each(fn (Guardian $guardian) => $guardian->students->skip(1)->each(fn (Student $student) => $give($student, ['kind' => 'discount', 'name' => 'Sibling discount', 'percent' => 10])));
+
+        $pool = Student::query()->whereHas('currentEnrolment')->whereDoesntHave('feeConcessions')->inRandomOrder(mt_rand())->limit(5)->get();
+        $pool->take(3)->each(fn (Student $student) => $give($student, ['kind' => 'discount', 'name' => 'Staff child', 'percent' => 50, 'note' => 'Child of a member of staff']));
+        $pool->skip(3)->each(fn (Student $student) => $give($student, ['kind' => 'scholarship', 'name' => 'Academic scholarship', 'percent' => 100, 'sponsor' => 'Old Students’ Association', 'ends_on' => $term?->academicSession?->ends_on ?? now()->addMonths(8)]));
+
+        $principalUser = $this->staffMember($principal)->user;
+        $teacherUser = $formTeacher ? $this->staffMember($formTeacher)->user : null;
+        $conversations = [
+            ['fees', 'Second instalment for this term', 'Good afternoon. Can we pay the rest of this term’s fees in two parts, half now and half before mid-term?', ['Yes, that is fine. Pay half by Friday and the rest before mid-term break. Your receipts will show both.', $bursarUser]],
+            ['class', 'Extra lessons in mathematics', 'My child is struggling with algebra. Does the school run extra lessons after school?', $teacherUser ? ['Thank you for asking. I hold a revision class on Tuesdays and Thursdays from 2:30 to 3:30. She is welcome to join.', $teacherUser] : null],
+            ['absence', 'Absent on Monday', 'Our son will be absent on Monday for a hospital appointment. He will be back on Tuesday.', ['Noted, thank you. We hope the appointment goes well.', $principalUser]],
+            ['welfare', 'Allergy medication', 'Please remind the class teacher that my daughter carries an inhaler in her bag.', null],
+            ['general', 'School bus route', 'Does the school bus pass through Gwarinpa? We just moved.', null],
+            ['fees', 'Receipt for transfer', 'I paid by transfer yesterday but I have not seen the receipt yet.', null],
+        ];
+        $guardians = Guardian::query()->whereNotNull('user_id')->with('students')->inRandomOrder(mt_rand())->limit(count($conversations))->get();
+
+        foreach ($conversations as $index => [$topic, $subject, $question, $reply]) {
+            $guardian = $guardians[$index] ?? null;
+
+            if ($guardian === null) {
+                break;
+            }
+
+            $asked = now()->subDays(mt_rand(0, 9))->setTime(mt_rand(7, 20), mt_rand(0, 59));
+            $thread = InboxThread::query()->create([
+                'guardian_id' => $guardian->id, 'user_id' => $guardian->user_id, 'student_id' => $guardian->students->first()?->id,
+                'topic' => $topic, 'subject' => $subject, 'last_message_at' => $asked, 'last_from_school' => false, 'family_read_at' => $asked,
+            ]);
+            InboxMessage::query()->create(['inbox_thread_id' => $thread->id, 'user_id' => $guardian->user_id, 'from_school' => false, 'body' => $question])
+                ->forceFill(['created_at' => $asked, 'updated_at' => $asked])->save();
+
+            if ($reply && $reply[1]) {
+                $answered = $asked->copy()->addHours(mt_rand(1, 20))->min(now());
+                InboxMessage::query()->create(['inbox_thread_id' => $thread->id, 'user_id' => $reply[1]->id, 'from_school' => true, 'body' => $reply[0]])
+                    ->forceFill(['created_at' => $answered, 'updated_at' => $answered])->save();
+                $thread->update(['last_message_at' => $answered, 'last_from_school' => true, 'family_read_at' => $index === 0 ? null : $answered]);
             }
         }
     }

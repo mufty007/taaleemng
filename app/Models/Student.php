@@ -116,6 +116,14 @@ class Student extends Model
     }
 
     /**
+     * @return HasMany<FeeConcession, $this>
+     */
+    public function feeConcessions(): HasMany
+    {
+        return $this->hasMany(FeeConcession::class);
+    }
+
+    /**
      * @return HasMany<Invoice, $this>
      */
     public function invoices(): HasMany

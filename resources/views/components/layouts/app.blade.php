@@ -301,6 +301,11 @@
                             <a href="{{ route('account') }}" class="mt-1 flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-chip">
                                 <x-lucide-user-cog class="size-4 text-muted" aria-hidden="true" /> Account &amp; security
                             </a>
+                            @if ($currentSchool && ! $inPlatform && $user->staffRecord() && ! \App\Support\Platform\Modules::hidesRoute($currentSchool, 'school.my-payslips.index'))
+                                <a href="{{ route('school.my-payslips.index') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-chip">
+                                    <x-lucide-receipt-text class="size-4 text-muted" aria-hidden="true" /> My payslips
+                                </a>
+                            @endif
                             @if ($switchableSchools->count() > 1)
                                 <a href="{{ route('schools.pick') }}" class="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm hover:bg-chip">
                                     <x-lucide-building-2 class="size-4 text-muted" aria-hidden="true" /> Switch school

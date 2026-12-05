@@ -13,11 +13,12 @@ use Illuminate\Support\Carbon;
  * One person’s pay on a payroll run. Amounts are in kobo, snapped when prepared.
  *
  * @property Carbon|null $paid_at
+ * @property Carbon|null $emailed_at
  */
 #[Fillable([
     'payroll_run_id', 'staff_id', 'staff_name', 'staff_no', 'designation',
     'basic_salary', 'allowances', 'deductions', 'net_pay',
-    'bank_name', 'bank_account_name', 'bank_account_number', 'paid_at',
+    'bank_name', 'bank_account_name', 'bank_account_number', 'paid_at', 'emailed_at',
 ])]
 class PayrollLine extends Model
 {
@@ -47,6 +48,7 @@ class PayrollLine extends Model
             'deductions' => 'integer',
             'net_pay' => 'integer',
             'paid_at' => 'datetime',
+            'emailed_at' => 'datetime',
         ];
     }
 

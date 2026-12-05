@@ -4,6 +4,7 @@ namespace App\Support\Navigation;
 
 use App\Models\User;
 use App\Support\Chat\Chat;
+use App\Support\Inbox\Inbox;
 use App\Support\Platform\Modules;
 use App\Support\Platform\ViewAs;
 use App\Support\Tenancy\CurrentSchool;
@@ -32,6 +33,7 @@ final class SchoolNavigation
                 ['Dashboard', 'layout-dashboard', 'school.dashboard', null, 'school.dashboard'],
                 ['Notice board', 'megaphone', 'school.announcements.index', null, 'school.announcements.*'],
                 ['Staff chat', 'messages-square', 'school.chat.index', 'chat.use', 'school.chat.*'],
+                ['Parent messages', 'inbox', 'school.inbox.index', 'inbox.access', 'school.inbox.*'],
             ],
             'Academics' => [
                 ['Sessions & Terms', 'calendar-range', 'school.sessions.index', 'academics.manage', 'school.sessions.*'],
@@ -63,6 +65,7 @@ final class SchoolNavigation
                 ['Payments', 'banknote-arrow-down', 'school.payments.index', 'finance.view', 'school.payments.*'],
                 ['Debtors', 'hand-coins', 'school.debtors.index', 'finance.view', 'school.debtors.*'],
                 ['Fee setup', 'settings-2', 'school.fees.setup', 'fees.manage', 'school.fees.*'],
+                ['Discounts & scholarships', 'badge-percent', 'school.concessions.index', 'fees.manage', 'school.concessions.*'],
                 ['Expenses', 'trending-down', 'school.expenses.index', 'finance.view', 'school.expenses.*'],
                 ['Cashflow', 'wallet', 'school.cashflow.index', 'finance.view', 'school.cashflow.*'],
                 ['Payroll', 'banknote', 'school.payroll.index', 'payroll.manage', 'school.payroll.*'],
@@ -86,7 +89,8 @@ final class SchoolNavigation
 
         // A teacher who is also a parent at the same school.
         if ($user->guardianRecord()) {
-            $groups['Overview'][] = ['My children', 'baby', 'school.portal', null, 'school.portal*'];
+            $groups['Overview'][] = ['My children', 'baby', 'school.portal', null, 'school.portal|school.portal.child|school.portal.invoices*'];
+            $groups['Overview'][] = ['Messages to school', 'message-circle', 'school.portal.messages.index', null, 'school.portal.messages*'];
         }
 
         return self::build($groups, $user);
@@ -112,7 +116,7 @@ final class SchoolNavigation
 
         $preferred = match (true) {
             ! $user->isStaffInCurrentSchool() && ! $user->is_platform_admin => [
-                'school.portal' => 'Home', 'school.portal.classwork' => 'My work', 'school.announcements.index' => 'Notices',
+                'school.portal' => 'Home', 'school.portal.classwork' => 'My work', 'school.portal.messages.index' => 'Messages', 'school.announcements.index' => 'Notices',
             ],
             ! $user->can('students.view-all') => [
                 'school.dashboard' => 'Home', 'school.attendance.index' => 'Register', 'school.scores.index' => 'Scores', 'school.classwork.index' => 'Classwork',
@@ -146,7 +150,8 @@ final class SchoolNavigation
     {
         if ($user->guardianRecord()) {
             return ['Family' => [
-                ['My children', 'users', 'school.portal', null, 'school.portal*'],
+                ['My children', 'users', 'school.portal', null, 'school.portal|school.portal.child|school.portal.invoices*'],
+                ['Messages', 'message-circle', 'school.portal.messages.index', null, 'school.portal.messages*'],
                 ['Notice board', 'megaphone', 'school.announcements.index', null, 'school.announcements.*'],
             ]];
         }
@@ -158,6 +163,24 @@ final class SchoolNavigation
                 ['Notice board', 'megaphone', 'school.announcements.index', null, 'school.announcements.*'],
             ],
         ];
+    }
+
+    /**
+     * Unread chat, parents' messages waiting for a reply, or school replies a parent hasn't
+     * opened. None while support is viewing as this person.
+     */
+    private static function badge(?string $route, User $user): int
+    {
+        if (ViewAs::active()) {
+            return 0;
+        }
+
+        return match ($route) {
+            'school.chat.index' => app(Chat::class)->unreadTotal($user),
+            'school.inbox.index' => app(Inbox::class)->awaiting($user),
+            'school.portal.messages.index' => app(Inbox::class)->unreadForFamily($user),
+            default => 0,
+        };
     }
 
     /**
@@ -186,9 +209,8 @@ final class SchoolNavigation
                     'label' => $item[0],
                     'icon' => $item[1],
                     'route' => $item[2],
-                    'active' => $item[4] !== null && Route::is($item[4]),
-                    // Unread chat messages, except while support is viewing as this person.
-                    'badge' => $item[2] === 'school.chat.index' && ! ViewAs::active() ? app(Chat::class)->unreadTotal($user) : 0,
+                    'active' => $item[4] !== null && Route::is(...explode('|', $item[4])),
+                    'badge' => self::badge($item[2], $user),
                 ], $visible),
             ];
         }

@@ -13,6 +13,13 @@
         <x-slot:actions>
             <x-badge :tone="$run->status->tone()">{{ $run->status->label() }}</x-badge>
             <x-button variant="secondary" icon="printer" :href="route('school.payroll.sheet', $run)" target="_blank">Print sheet</x-button>
+            <x-button variant="secondary" icon="file-down" :href="route('school.payroll.pdf', $run)" download>All payslips (PDF)</x-button>
+            @if ($canManage && ! $run->isVoid() && $withEmail > 0)
+                <form method="POST" action="{{ route('school.payroll.email', $run) }}" data-confirm="Email {{ $withEmail }} {{ str('payslip')->plural($withEmail) }} to staff as PDFs?">
+                    @csrf
+                    <x-button variant="secondary" icon="mail">Email payslips</x-button>
+                </form>
+            @endif
             @if ($canManage && ! $run->isVoid() && ! $run->isPaid())
                 <form method="POST" action="{{ route('school.payroll.paid', $run) }}">
                     @csrf
@@ -58,7 +65,11 @@
                             <td class="px-3 py-3 text-right font-mono font-semibold">{{ Money::format($line->net_pay) }}</td>
                             <td class="px-5 py-3">
                                 <div class="flex justify-end gap-1">
+                                    @if ($line->emailed_at)
+                                        <span class="grid size-9 place-items-center text-naija" title="Emailed {{ $line->emailed_at->format('j M, g:ia') }}"><x-lucide-mail-check class="size-4" aria-hidden="true" /><span class="sr-only">Emailed {{ $line->emailed_at->format('j M') }}</span></span>
+                                    @endif
                                     <a href="{{ route('school.payroll.payslip', [$run, $line]) }}" target="_blank" rel="noopener" class="grid size-9 place-items-center rounded-lg text-muted hover:bg-chip hover:text-ink" title="Payslip" aria-label="Payslip for {{ $line->staff_name }}"><x-lucide-printer class="size-4" aria-hidden="true" /></a>
+                                    <a href="{{ route('school.payroll.payslip.pdf', [$run, $line]) }}" download class="grid size-9 place-items-center rounded-lg text-muted hover:bg-chip hover:text-ink" title="Download PDF" aria-label="Download {{ $line->staff_name }}’s payslip as a PDF"><x-lucide-file-down class="size-4" aria-hidden="true" /></a>
                                     @if ($canManage && ! $run->isVoid() && ! $line->isPaid())
                                         <form method="POST" action="{{ route('school.payroll.line-paid', [$run, $line]) }}">
                                             @csrf

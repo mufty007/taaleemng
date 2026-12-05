@@ -1,6 +1,8 @@
 <x-layouts.app :title="$title.' · Chat'" wide>
     <div
         x-data="chatRoom({
+            userId: @js(auth()->id()),
+            schoolId: @js($currentSchool->id),
             messages: @js($messages),
             hasOlder: @js($hasOlder),
             rail: @js($rail),

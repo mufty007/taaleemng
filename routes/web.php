@@ -132,6 +132,15 @@ Route::middleware('auth')->group(function () {
             Route::post('/portal/children/{student}/pay', [Portal\FeeController::class, 'payAll'])->name('portal.children.pay');
             Route::get('/portal/payments/callback', [Portal\FeeController::class, 'callback'])->name('portal.payments.callback');
 
+            // Parents writing to the school, and the school's replies
+            Route::prefix('/portal/messages')->name('portal.messages.')->group(function () {
+                Route::get('/', [Portal\MessageController::class, 'index'])->name('index');
+                Route::post('/', [Portal\MessageController::class, 'store'])->middleware('throttle:20,60')->name('store');
+                Route::get('/{thread}', [Portal\MessageController::class, 'show'])->name('show');
+                Route::get('/{thread}/feed', [Portal\MessageController::class, 'feed'])->name('feed');
+                Route::post('/{thread}', [Portal\MessageController::class, 'reply'])->middleware('throttle:30,10')->name('reply');
+            });
+
             // Classwork: assignments (scores.enter) and quizzes and CBT exams (cbt.manage)
             Route::middleware('can:classwork.access')->prefix('/classwork')->name('classwork.')->group(function () {
                 Route::get('/', [School\ClassworkController::class, 'index'])->name('index');
@@ -242,6 +251,9 @@ Route::middleware('auth')->group(function () {
                 Route::post('/fees/items/{feeItem}/toggle', [School\FeeSetupController::class, 'toggleItem'])->name('fees.items.toggle');
                 Route::put('/fees/schedule', [School\FeeSetupController::class, 'saveSchedule'])->name('fees.schedule.update');
                 Route::post('/fees/schedule/copy', [School\FeeSetupController::class, 'copySchedule'])->name('fees.schedule.copy');
+                Route::get('/concessions', [School\FeeConcessionController::class, 'index'])->name('concessions.index');
+                Route::post('/concessions', [School\FeeConcessionController::class, 'store'])->name('concessions.store');
+                Route::post('/concessions/{feeConcession}/end', [School\FeeConcessionController::class, 'end'])->name('concessions.end');
                 Route::post('/invoices/generate', [School\InvoiceController::class, 'generate'])->name('invoices.generate');
                 Route::patch('/invoices/{invoice}', [School\InvoiceController::class, 'update'])->name('invoices.update');
                 Route::post('/invoices/{invoice}/lines', [School\InvoiceController::class, 'addLine'])->name('invoices.lines.store');
@@ -277,8 +289,19 @@ Route::middleware('auth')->group(function () {
                 Route::post('/payroll/{payrollRun}/void', [School\PayrollController::class, 'void'])->name('payroll.void');
                 Route::post('/payroll/{payrollRun}/lines/{payrollLine}/paid', [School\PayrollController::class, 'markLinePaid'])->name('payroll.line-paid');
                 Route::get('/payroll/{payrollRun}/sheet', [School\PayrollController::class, 'sheet'])->name('payroll.sheet');
+                Route::get('/payroll/{payrollRun}/pdf', [School\PayrollController::class, 'payslipsPdf'])->name('payroll.pdf');
+                Route::post('/payroll/{payrollRun}/email', [School\PayrollController::class, 'email'])->middleware('throttle:6,1')->name('payroll.email');
                 Route::get('/payroll/{payrollRun}/payslips/{payrollLine}', [School\PayrollController::class, 'payslip'])->name('payroll.payslip');
+                Route::get('/payroll/{payrollRun}/payslips/{payrollLine}/pdf', [School\PayrollController::class, 'payslipPdf'])->name('payroll.payslip.pdf');
             });
+
+            // A member of staff's own payslips (paid ones only)
+            Route::prefix('/my/payslips')->name('my-payslips.')->group(function () {
+                Route::get('/', [School\MyPayslipController::class, 'index'])->name('index');
+                Route::get('/{payrollLine}', [School\MyPayslipController::class, 'show'])->name('show');
+                Route::get('/{payrollLine}/pdf', [School\MyPayslipController::class, 'pdf'])->name('pdf');
+            });
+
             Route::middleware('can:inventory.manage')->group(function () {
                 Route::get('/inventory', [School\InventoryController::class, 'index'])->name('inventory.index');
                 Route::post('/inventory', [School\InventoryController::class, 'store'])->name('inventory.store');
@@ -444,6 +467,15 @@ Route::middleware('auth')->group(function () {
                 Route::post('/{conversation}/read', [School\ChatController::class, 'read'])->name('read');
                 Route::post('/{conversation}/join', [School\ChatController::class, 'join'])->name('join');
                 Route::post('/{conversation}/leave', [School\ChatController::class, 'leave'])->name('leave');
+            });
+
+            // Parent messages, staff side
+            Route::middleware('can:inbox.access')->prefix('/inbox')->name('inbox.')->group(function () {
+                Route::get('/', [School\InboxController::class, 'index'])->name('index');
+                Route::get('/{thread}', [School\InboxController::class, 'show'])->name('show');
+                Route::get('/{thread}/feed', [School\InboxController::class, 'feed'])->name('feed');
+                Route::post('/{thread}/reply', [School\InboxController::class, 'reply'])->name('reply');
+                Route::post('/{thread}/close', [School\InboxController::class, 'close'])->name('close');
             });
 
             // Behaviour: merits and incidents

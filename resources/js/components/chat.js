@@ -1,4 +1,5 @@
 import { firstError } from '../http';
+import { listen } from '../live';
 
 const csrf = () => document.querySelector('meta[name="csrf-token"]').content;
 
@@ -17,8 +18,10 @@ const request = async (url, method = 'GET', body = null) => {
 const fill = (template, ulid) => template.replace('__MESSAGE__', ulid);
 
 /**
- * The staff chat page: the conversation's messages (checked for new ones every few
- * seconds), the composer with @mentions and files, reactions, edits and a thread panel.
+ * The staff chat page: the conversation's messages, the composer with @mentions and files,
+ * reactions, edits and a thread panel. With Reverb, a ping arrives the moment anything
+ * changes and the page fetches it at once (checking every 30 seconds as a safety net);
+ * without it, the page checks every few seconds.
  */
 export default (config) => ({
     messages: config.messages,
@@ -41,6 +44,7 @@ export default (config) => ({
     search: { q: '', results: [], open: false, timer: null },
     timer: null,
     railOpen: false,
+    live: false,
 
     init() {
         this.$nextTick(() => {
@@ -51,10 +55,22 @@ export default (config) => ({
         this.onVisibility = () => this.schedule(document.hidden ? 15000 : 1000);
         document.addEventListener('visibilitychange', this.onVisibility);
         this.schedule(4000);
+
+        // Any change in a conversation this person can see: fetch now (the rail's unread counts too).
+        this.stopLive = listen(config.userId, 'chat.activity', (data) => {
+            if (data.school === config.schoolId) {
+                clearTimeout(this.pingTimer);
+                this.pingTimer = setTimeout(() => this.poll(), 150);
+            }
+        }, (connected) => {
+            this.live = connected;
+        });
     },
 
     destroy() {
         clearTimeout(this.timer);
+        clearTimeout(this.pingTimer);
+        this.stopLive?.();
         document.removeEventListener('visibilitychange', this.onVisibility);
     },
 
@@ -94,7 +110,7 @@ export default (config) => ({
         } catch {
             // Offline for a moment: try again on the next tick.
         } finally {
-            this.schedule(document.hidden ? 15000 : 4000);
+            this.schedule(document.hidden ? 15000 : (this.live ? 30000 : 4000));
         }
     },
 

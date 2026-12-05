@@ -65,6 +65,9 @@ final class PermissionCatalogue
                 'hostel.manage' => 'Manage hostels, rooms and boarders',
                 'transport.manage' => 'Manage school bus routes and riders',
             ],
+            'Parent messages' => [
+                'inbox.manage' => 'Read and answer every message parents send the school',
+            ],
             'Staff chat' => [
                 'chat.use' => 'Use staff chat: channels and direct messages',
                 'chat.manage' => 'Manage chat channels and remove any message',
@@ -100,13 +103,13 @@ final class PermissionCatalogue
                 'scores.enter', 'results.view', 'results.approve', 'results.publish',
                 'cbt.manage', 'finance.view', 'fees.remind', 'activity.view',
                 'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage',
-                'hostel.manage', 'transport.manage', 'chat.use', 'chat.manage',
+                'hostel.manage', 'transport.manage', 'chat.use', 'chat.manage', 'inbox.manage',
             ],
             SchoolRole::HeadTeacher => [
                 'academics.manage', 'timetable.manage', 'attendance.take', 'attendance.view',
                 'admissions.manage', 'students.view', 'students.view-all',
                 'scores.enter', 'results.view', 'results.approve', 'cbt.manage',
-                'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage', 'chat.use',
+                'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage', 'chat.use', 'inbox.manage',
             ],
             SchoolRole::Bursar => [
                 'students.view', 'students.view-all', 'fees.manage', 'payments.record', 'fees.remind', 'finance.view',

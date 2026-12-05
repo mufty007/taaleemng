@@ -17,11 +17,12 @@ use Illuminate\Support\Facades\DB;
 /**
  * Bills every enrolled student for a term from the fee schedule. Students who
  * already have an invoice for the term are skipped, so it can be run again after
- * new students join. Any credit a family already has is applied straight away.
+ * new students join. Standing discounts and scholarships come off each new invoice, and
+ * any credit a family already has is applied straight away.
  */
 class GenerateInvoices
 {
-    public function __construct(private SequenceGenerator $sequences, private AllocatePayments $allocate) {}
+    public function __construct(private SequenceGenerator $sequences, private AllocatePayments $allocate, private ApplyConcessions $concessions) {}
 
     /**
      * @param  list<int>|null  $classLevelIds  only these classes, or every class
@@ -82,6 +83,8 @@ class GenerateInvoices
                     'description' => $structure->feeItem->name,
                     'amount' => $structure->amount,
                 ])->values()->all());
+
+                $this->concessions->handle($invoice->setRelation('term', $term));
             });
 
             $this->allocate->handle($enrolment->student);

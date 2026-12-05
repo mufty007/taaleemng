@@ -12,6 +12,7 @@ use App\Models\ChatReaction;
 use App\Models\Staff;
 use App\Models\User;
 use App\Support\Files\StoredFiles;
+use App\Support\Realtime\Live;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -143,7 +144,22 @@ final class Chat
             return $message;
         });
 
+        $this->changed($conversation);
+
         return $message;
+    }
+
+    /**
+     * Tell everyone who can see the conversation that it changed, so open chat pages fetch
+     * it now (over Reverb, when it runs). Public channels go to all staff, for unread counts.
+     */
+    public function changed(ChatConversation $conversation): void
+    {
+        $ids = (! $conversation->isDirect() && ! $conversation->is_private)
+            ? array_keys($this->people())
+            : ChatMember::query()->where('chat_conversation_id', $conversation->id)->pluck('user_id')->all();
+
+        Live::ping('chat', $ids, ['school' => $this->currentSchool->getOrFail()->id, 'conversation' => $conversation->ulid]);
     }
 
     public function toggleReaction(ChatMessage $message, User $user, string $emoji): void
@@ -154,6 +170,7 @@ final class Chat
 
         // So the change shows on everyone's next check for updates.
         $message->touch();
+        $this->changed($message->conversation);
     }
 
     public function markRead(ChatConversation $conversation, User $user): void

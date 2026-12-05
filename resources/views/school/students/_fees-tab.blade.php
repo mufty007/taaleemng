@@ -5,6 +5,22 @@
     $balance = $fees['balance'];
 @endphp
 
+@php($standing = $student->feeConcessions()->activeOn()->with('feeItem')->get())
+@if ($standing->isNotEmpty() || auth()->user()->can('fees.manage'))
+    <div class="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white px-4 py-3">
+        <x-lucide-badge-percent class="size-5 text-brand-600" aria-hidden="true" />
+        <span class="text-sm font-semibold">Standing discounts</span>
+        @forelse ($standing as $concession)
+            <x-badge :tone="$concession->kind->tone()">{{ $concession->name }} · {{ $concession->value() }}</x-badge>
+        @empty
+            <span class="text-sm text-muted">None</span>
+        @endforelse
+        @can('fees.manage')
+            <a href="{{ route('school.concessions.index', ['student' => $student->ulid]) }}" class="ml-auto text-sm font-semibold text-brand-600 hover:text-ink">Give a discount or scholarship</a>
+        @endcan
+    </div>
+@endif
+
 <div class="flex flex-col gap-5">
     @if (session('receipt'))
         <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-naija/20 bg-naija-50 px-5 py-3 text-[15px] text-naija-700">

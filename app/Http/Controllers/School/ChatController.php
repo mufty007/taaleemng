@@ -137,6 +137,7 @@ class ChatController extends Controller
         $data = $request->validate(['body' => ['required', 'string', 'max:'.ChatMessage::MAX_LENGTH]]);
 
         $message->update(['body' => trim($data['body']), 'edited_at' => now()]);
+        $this->chat->changed($message->conversation);
 
         return response()->json(['message' => $this->chat->present($message, $request->user(), $request->user()->can('chat.manage'))]);
     }
@@ -151,6 +152,8 @@ class ChatController extends Controller
         if ($message->parent_id) {
             ChatMessage::query()->whereKey($message->parent_id)->where('reply_count', '>', 0)->decrement('reply_count');
         }
+
+        $this->chat->changed($message->conversation);
 
         return response()->json(['message' => $this->chat->present($message, $user, $user->can('chat.manage'))]);
     }

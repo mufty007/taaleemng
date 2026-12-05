@@ -1,12 +1,14 @@
 <?php
 
 use App\Enums\SchoolRole;
+use App\Events\LivePing;
 use App\Models\ChatConversation;
 use App\Models\ChatMention;
 use App\Models\ChatMessage;
 use App\Models\User;
 use App\Support\Chat\Chat;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
@@ -100,4 +102,17 @@ it('keeps chat to staff, and out of reach of super admins', function () {
 
     $this->actingAs($parent)->get(route('school.chat.index', $this->school))->assertForbidden();
     $this->actingAs($superAdmin)->get(route('school.chat.index', $this->school))->assertForbidden();
+});
+
+it('pings everyone in the conversation over Reverb when a message is posted', function () {
+    config(['broadcasting.default' => 'reverb']);
+    Event::fake([LivePing::class]);
+    $this->actingAs($this->emeka)->post(route('school.chat.direct', $this->school), ['users' => [$this->grace->id]]);
+    $direct = inSchool($this->school, fn () => ChatConversation::query()->where('kind', 'direct')->sole());
+
+    ($this->post)($this->emeka, $direct, ['body' => 'Private note'])->assertCreated();
+
+    Event::assertDispatched(LivePing::class, fn ($ping) => $ping->kind === 'chat'
+        && $ping->broadcastAs() === 'chat.activity'
+        && collect($ping->userIds)->sort()->values()->all() === collect([$this->emeka->id, $this->grace->id])->sort()->values()->all());
 });

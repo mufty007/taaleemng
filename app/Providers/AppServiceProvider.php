@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Term;
 use App\Models\User;
 use App\Support\Auth\IntendedUrl;
+use App\Support\Inbox\Inbox;
 use App\Support\Platform\PlatformSettings;
 use App\Support\Platform\ViewAs;
 use App\Support\Reports\ReportCatalogue;
@@ -55,6 +56,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Lesson notes: teachers write them, the principal or head teacher reviews them.
         Gate::define('lessons.access', fn (User $user): bool => $user->canAny(['lessons.write', 'lessons.review']));
+
+        // Parent messages: the office sees them all, the bursary fees questions, form teachers their class's.
+        Gate::define('inbox.access', fn (User $user): bool => Inbox::answers($user));
 
         // The Reports page is open to anyone allowed at least one report on it.
         Gate::define('view-reports', fn (User $user): bool => ReportCatalogue::visibleTo($user) !== []);

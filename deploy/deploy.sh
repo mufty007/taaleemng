@@ -38,9 +38,14 @@ php artisan optimize
 echo "==> Reload PHP and restart the queue worker"
 sudo -n systemctl reload php8.4-fpm || echo "Could not reload PHP-FPM; run: sudo systemctl reload php8.4-fpm"
 php artisan queue:restart
+php artisan reverb:restart || true
 
 # What is live, for the platform Health page.
 php -r 'file_put_contents("storage/app/release.json", json_encode(["commit" => trim((string) shell_exec("git rev-parse --short HEAD")), "message" => trim((string) shell_exec("git log -1 --format=%s")), "deployed_at" => date(DATE_ATOM)]));'
 
 php artisan up
 echo "==> Live: $(git log -1 --format='%h %s')"
+
+echo "==> Check"
+php artisan taaleem:check || echo "Some checks failed: see above. The site is up."
+
