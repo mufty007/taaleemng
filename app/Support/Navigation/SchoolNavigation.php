@@ -3,12 +3,14 @@
 namespace App\Support\Navigation;
 
 use App\Models\User;
+use App\Support\Billing\AddonCatalog;
 use App\Support\Chat\Chat;
 use App\Support\Inbox\Inbox;
 use App\Support\Platform\Modules;
 use App\Support\Platform\ViewAs;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 /**
  * Sidebar for the school app, grouped by module.
@@ -185,18 +187,25 @@ final class SchoolNavigation
 
     /**
      * @param  array<string, list<array{0: string, 1: string, 2: ?string, 3: ?string, 4: ?string}>>  $groups
-     * @return list<array{label: string, items: list<array{label: string, icon: string, route: ?string, active: bool, badge: int}>}>
+     * @return list<array{label: string, items: list<array{label: string, icon: string, route: ?string, active: bool, badge: int, addon: bool}>}>
      */
     private static function build(array $groups, User $user): array
     {
         $navigation = [];
 
+        $school = app(CurrentSchool::class)->get();
+
+        // School admins still see paid add-ons the school hasn't got, marked, so they can add them.
+        $locked = fn (array $item): bool => $school !== null && $item[2] !== null && Modules::hidesRoute($school, $item[2]);
+        $offered = fn (array $item): bool => $user->can('school.manage') && collect(AddonCatalog::keys())
+            ->contains(fn (string $module) => ! in_array($module, $school->disabled_modules ?? [], true)
+                && Str::is(Modules::ALL[$module]['routes'], $item[2]));
+
         foreach ($groups as $label => $items) {
-            $school = app(CurrentSchool::class)->get();
             $visible = array_values(array_filter(
                 $items,
                 fn (array $item): bool => ($item[3] === null || $user->can($item[3]))
-                    && ($school === null || $item[2] === null || ! Modules::hidesRoute($school, $item[2])),
+                    && (! $locked($item) || $offered($item)),
             ));
 
             if ($visible === []) {
@@ -211,6 +220,7 @@ final class SchoolNavigation
                     'route' => $item[2],
                     'active' => $item[4] !== null && Route::is(...explode('|', $item[4])),
                     'badge' => self::badge($item[2], $user),
+                    'addon' => $locked($item),
                 ], $visible),
             ];
         }

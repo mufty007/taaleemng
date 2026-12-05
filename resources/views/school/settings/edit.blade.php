@@ -16,6 +16,12 @@
     {{-- Subscription forms sit outside the settings form; their buttons point at them with form="…".
          data-native: Paystack checkout is a full-page redirect, not an in-app page swap. --}}
     <form id="subscription-checkout" method="POST" action="{{ route('school.settings.subscription.checkout') }}" class="hidden" data-native>@csrf</form>
+    <form id="addon-checkout" method="POST" action="{{ route('school.settings.subscription.addons') }}" class="hidden" data-native>@csrf</form>
+    @foreach ($addons as $key => $addon)
+        @if ($school->addonFor($key))
+            <form id="addon-renew-{{ $key }}" method="POST" action="{{ route('school.settings.subscription.renew', $key) }}" class="hidden">@csrf</form>
+        @endif
+    @endforeach
     @foreach ($subscriptionInvoices as $invoice)
         @if ($invoice->status === \App\Enums\SchoolInvoiceStatus::Sent && $platformPaystackReady)
             <form id="pay-subscription-{{ $invoice->id }}" method="POST" action="{{ route('school.settings.subscription.pay', $invoice) }}" class="hidden" data-native>@csrf</form>
@@ -71,7 +77,7 @@
                             </div>
                             <p class="m-0 mt-2 text-sm text-muted">
                                 {{ $school->billing_model->label() }}{{ $school->billing_model === \App\Enums\BillingModel::Flat ? ', paid '.($school->billing_cycle === 'annual' ? 'yearly' : 'each term') : ', billed each term' }}.
-                                Every plan includes every feature — only the number of students and staff changes.
+                                Every plan includes every feature except the paid add-ons below. Plans differ in how many students and staff you can have.
                             </p>
                         </div>
                         <div class="grid grid-cols-2 gap-3">
@@ -96,7 +102,7 @@
                     </x-card>
 
                     {{-- Choose (or renew) a plan and pay with Paystack. --}}
-                    <x-card x-data="{ billing: @js($school->billing_model === \App\Enums\BillingModel::PerStudent ? 'per_student' : ($school->billing_cycle === 'annual' ? 'flat-annual' : 'flat-termly')) }">
+                    <x-card x-data="{ billing: {{ \Illuminate\Support\Js::from($school->billing_model === \App\Enums\BillingModel::PerStudent ? 'per_student' : ($school->billing_cycle === 'annual' ? 'flat-annual' : 'flat-termly')) }} }">
                         <div class="flex flex-wrap items-end justify-between gap-4">
                             <div>
                                 <h2 class="m-0 text-lg font-semibold">Choose a plan</h2>
@@ -168,6 +174,85 @@
                         </div>
                         <p class="m-0 mt-4 text-sm text-muted">More than {{ number_format(collect($plans)->max('max_students')) }} students, or several campuses? Email {{ config('taaleem.marketing.contact_email') }} for a custom plan.</p>
                     </x-card>
+
+                    {{-- Paid add-ons: extras on top of the plan, by the month. --}}
+                    @if ($addons !== [])
+                        @php
+                            $addonPrices = collect($addons)->mapWithKeys(fn ($addon, $key) => [$key => $school->addonFor($key)?->monthlyPrice() ?? $addon['monthly']])->all();
+                            $onTrial = $school->status === \App\Enums\SchoolStatus::Trial;
+                        @endphp
+                        <x-card id="addons" x-data="{
+                            months: {{ (int) old('months', 4) }},
+                            picked: {{ \Illuminate\Support\Js::from(array_values((array) old('modules', []))) }},
+                            prices: {{ \Illuminate\Support\Js::from($addonPrices) }},
+                            get total() { return this.picked.reduce((sum, key) => sum + (this.prices[key] || 0), 0) * this.months },
+                            naira(kobo) { return '₦' + Math.round(kobo / 100).toLocaleString('en-NG') },
+                        }">
+                            <div class="flex flex-wrap items-end justify-between gap-4">
+                                <div class="max-w-xl">
+                                    <h2 class="m-0 text-lg font-semibold">Add-ons</h2>
+                                    <p class="m-0 mt-1 text-sm text-muted">Extras on top of your plan, paid by the month. Tick the ones you want and pay for a month, a term or a year. Add-ons you keep renewing go on your plan’s next invoice.</p>
+                                </div>
+                                <div class="flex flex-wrap gap-1 rounded-xl bg-chip p-1 text-sm font-medium" role="radiogroup" aria-label="How long to pay for">
+                                    @foreach ($addonPeriods as $months => $label)
+                                        <label class="cursor-pointer rounded-lg px-3 py-1.5 transition" :class="months === {{ $months }} ? 'bg-white text-ink shadow-card' : 'text-muted hover:text-ink'">
+                                            <input type="radio" class="sr-only" name="months" form="addon-checkout" value="{{ $months }}" x-model.number="months">{{ \Illuminate\Support\Str::before($label, ' (') }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                            @if ($onTrial)
+                                <p class="m-0 mt-4 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Your free trial includes every add-on{{ $school->trial_ends_at ? ' until '.$school->trial_ends_at->format('j M Y') : '' }}. Add the ones you want to keep using after that.</p>
+                            @endif
+                            @error('modules', 'addons')<p class="m-0 mt-4 text-sm font-medium text-danger">{{ $message }}</p>@enderror
+                            @error('addons', 'addons')<p class="m-0 mt-4 text-sm font-medium text-danger">{{ $message }}</p>@enderror
+
+                            <div class="mt-5 grid gap-4 md:grid-cols-3">
+                                @foreach ($addons as $key => $addon)
+                                    @php
+                                        $mine = $school->addonFor($key);
+                                        $price = $addonPrices[$key];
+                                        [$standing, $standingTone] = match (true) {
+                                            $mine !== null && ($mine->isActive() || ! $onTrial) => $mine->standing(),
+                                            $onTrial => ['On during your trial', 'gold'],
+                                            default => ['Not added', 'neutral'],
+                                        };
+                                    @endphp
+                                    <label @class([
+                                        'flex flex-col gap-3 rounded-2xl border border-line p-5 transition has-checked:border-brand-600 has-checked:ring-1 has-checked:ring-brand-600',
+                                        'cursor-pointer' => $price,
+                                        'opacity-70' => ! $price,
+                                    ])>
+                                        <span class="flex items-start justify-between gap-3">
+                                            <span class="grid size-11 place-items-center rounded-xl bg-brand-50 text-brand-600"><x-dynamic-component :component="'lucide-'.$addon['icon']" class="size-5" aria-hidden="true" /></span>
+                                            <input type="checkbox" name="modules[]" value="{{ $key }}" form="addon-checkout" x-model="picked" class="size-5 rounded border-line text-brand-600" @disabled(! $price) aria-label="Add {{ $addon['label'] }}">
+                                        </span>
+                                        <span>
+                                            <span class="block text-base font-semibold">{{ $addon['label'] }}</span>
+                                            <span class="block text-xl font-bold tracking-tight">{{ $price ? \App\Support\Money::format($price) : 'Price on request' }}@if ($price)<span class="text-sm font-normal text-muted"> / month</span>@endif</span>
+                                        </span>
+                                        <span class="block flex-1 text-sm text-muted">{{ $addon['pitch'] }}</span>
+                                        <span class="flex flex-wrap items-center justify-between gap-2">
+                                            <x-badge :tone="$standingTone">{{ $standing }}</x-badge>
+                                            @if ($mine && ! $mine->complimentary && $mine->isActive())
+                                                <button type="submit" form="addon-renew-{{ $key }}" class="text-xs font-semibold text-brand-600 hover:text-ink">{{ $mine->renews ? 'Renews with your plan · Stop' : 'Won’t renew · Keep it' }}</button>
+                                            @endif
+                                        </span>
+                                    </label>
+                                @endforeach
+                            </div>
+
+                            <div class="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-canvas px-4 py-3">
+                                <p class="m-0 text-sm" x-show="picked.length === 0">Tick an add-on to see the total.</p>
+                                <p class="m-0 text-sm" x-show="picked.length > 0" x-cloak>
+                                    <span class="text-muted" x-text="picked.length + (picked.length === 1 ? ' add-on' : ' add-ons') + ' × ' + months + (months === 1 ? ' month' : ' months') + ' ='"></span>
+                                    <span class="text-lg font-bold" x-text="naira(total)"></span>
+                                </p>
+                                <x-button type="submit" form="addon-checkout" variant="brand" icon="{{ $platformPaystackReady ? 'credit-card' : 'file-plus' }}" x-bind:disabled="picked.length === 0">{{ $platformPaystackReady ? 'Pay with Paystack' : 'Get an invoice' }}</x-button>
+                            </div>
+                        </x-card>
+                    @endif
 
                     <x-card>
                         <h2 class="m-0 text-lg font-semibold">Invoices from Ta’aleem</h2>

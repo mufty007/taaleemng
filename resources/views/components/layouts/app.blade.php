@@ -12,6 +12,7 @@
                 ['label' => 'Overview', 'icon' => 'layout-dashboard', 'route' => 'platform.dashboard', 'active' => request()->routeIs('platform.dashboard')],
                 ['label' => 'Schools', 'icon' => 'school', 'route' => 'platform.schools.index', 'active' => request()->routeIs('platform.schools.*')],
                 ['label' => 'Billing', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'active' => request()->routeIs('platform.billing.*')],
+                ['label' => 'Modules', 'icon' => 'blocks', 'route' => 'platform.modules.index', 'active' => request()->routeIs('platform.modules.*')],
                 ['label' => 'Broadcasts', 'icon' => 'radio', 'route' => 'platform.broadcasts.index', 'active' => request()->routeIs('platform.broadcasts.*')],
                 ['label' => 'Users', 'icon' => 'users-round', 'route' => 'platform.users.index', 'active' => request()->routeIs('platform.users.*')],
                 ['label' => 'Leads', 'icon' => 'inbox', 'route' => 'platform.leads.index', 'active' => request()->routeIs('platform.leads.*')],
@@ -160,6 +161,9 @@
                                         >
                                             <x-dynamic-component :component="'lucide-'.$item['icon']" class="size-[18px] flex-none" aria-hidden="true" />
                                             <span class="lg:rail:sr-only">{{ $item['label'] }}</span>
+                                            @if (! empty($item['addon']))
+                                                <span class="ml-auto inline-flex items-center gap-1 rounded-full bg-gold-50 px-2 text-[11px] leading-5 font-semibold text-gold lg:rail:hidden" title="Paid add-on"><x-lucide-lock class="size-3" aria-hidden="true" />Add-on</span>
+                                            @endif
                                             @if (! empty($item['badge']))
                                                 <span class="ml-auto min-w-5 rounded-full bg-brand-600 px-1.5 text-center text-[11px] leading-5 font-bold text-white lg:rail:hidden" aria-label="{{ $item['badge'] }} unread">{{ $item['badge'] > 99 ? '99+' : $item['badge'] }}</span>
                                             @endif

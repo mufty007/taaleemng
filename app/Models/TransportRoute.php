@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property list<string>|null $stops
  */
-#[Fillable(['name', 'vehicle', 'driver_name', 'driver_phone', 'morning_time', 'afternoon_time', 'fee', 'stops'])]
+#[Fillable(['name', 'vehicle', 'capacity', 'driver_name', 'driver_phone', 'morning_time', 'afternoon_time', 'fee', 'stops', 'notes'])]
 class TransportRoute extends Model
 {
     use BelongsToSchool, HasUlids;
@@ -37,7 +37,7 @@ class TransportRoute extends Model
      */
     protected function casts(): array
     {
-        return ['fee' => 'integer', 'stops' => 'array'];
+        return ['fee' => 'integer', 'capacity' => 'integer', 'stops' => 'array'];
     }
 
     /**

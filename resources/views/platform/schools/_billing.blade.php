@@ -51,7 +51,31 @@
                 <x-field label="Period" name="period" bag="invoice" :value="old('period', $currentTerm ? $currentTerm->name.' '.$currentTerm->academicSession->name : '')" placeholder="First Term 2026/2027" required />
                 <x-field label="Due on" name="due_on" type="date" bag="invoice" :value="old('due_on', now()->addDays(14)->format('Y-m-d'))" required />
                 <x-field label="Note on the invoice" name="notes" bag="invoice" placeholder="Optional" />
-                <x-button variant="secondary" icon="file-plus" class="self-start" :disabled="! $flat">Create invoice</x-button>
+                <fieldset class="flex flex-col gap-2 rounded-xl bg-canvas p-3">
+                    <legend class="sr-only">What to bill</legend>
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="hidden" name="plan_fee" value="0">
+                        <input type="checkbox" name="plan_fee" value="1" checked class="size-4 rounded border-line text-brand-600">
+                        <span>Plan fee{{ $flat ? ' · '.Money::format($flat) : '' }}</span>
+                    </label>
+                    @foreach ($addons as $key => $addon)
+                        @php
+                            $mine = $school->addonFor($key);
+                            $monthly = $mine?->monthlyPrice() ?? $addon['monthly'];
+                        @endphp
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" name="addons[]" value="{{ $key }}" @checked($mine?->renews && ! $mine->complimentary) @disabled(! $monthly) class="size-4 rounded border-line text-brand-600">
+                            <span>{{ $addon['label'] }} add-on{{ $monthly ? ' · '.Money::format($monthly).' a month' : ' · no price' }}{{ $mine?->complimentary ? ' (free now)' : '' }}</span>
+                        </label>
+                    @endforeach
+                    @if ($addons !== [])
+                        <div class="flex items-center gap-2 text-sm">
+                            <label for="invoice-months" class="text-muted">Add-on months</label>
+                            <input id="invoice-months" type="number" name="months" min="1" max="24" value="{{ \App\Support\Billing\InvoiceLines::monthsFor($school->billing_cycle ?: 'termly') }}" class="field w-20 py-1.5">
+                        </div>
+                    @endif
+                </fieldset>
+                <x-button variant="secondary" icon="file-plus" class="self-start">Create invoice</x-button>
             </form>
         </x-card>
     </div>
@@ -65,7 +89,7 @@
                         <span class="font-mono text-sm font-semibold">{{ $invoice->number }}</span>
                         <x-badge :tone="$invoice->isOverdue() ? 'danger' : $invoice->status->tone()">{{ $invoice->isOverdue() ? 'Overdue' : $invoice->status->label() }}</x-badge>
                     </div>
-                    <div class="text-sm text-muted">{{ $invoice->period }} · {{ $invoice->students }} × {{ Money::format($invoice->unit_price) }} · {{ $invoice->status === \App\Enums\SchoolInvoiceStatus::Paid ? 'paid '.$invoice->paid_at?->format('j M Y').' ('.$invoice->payment_method.')' : 'due '.$invoice->due_on->format('j M Y') }}</div>
+                    <div class="text-sm text-muted">{{ $invoice->period }} · {{ $invoice->lines ? collect($invoice->lines)->pluck('description')->map(fn ($line) => \Illuminate\Support\Str::before($line, ' ·'))->join(', ') : $invoice->students.' × '.Money::format($invoice->unit_price) }} · {{ $invoice->status === \App\Enums\SchoolInvoiceStatus::Paid ? 'paid '.$invoice->paid_at?->format('j M Y').' ('.$invoice->payment_method.')' : 'due '.$invoice->due_on->format('j M Y') }}</div>
                 </div>
                 <span class="font-bold tabular-nums">{{ Money::format($invoice->amount) }}</span>
                 <div class="flex flex-wrap gap-1.5">

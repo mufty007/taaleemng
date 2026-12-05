@@ -493,6 +493,8 @@ Route::middleware('auth')->group(function () {
                 Route::delete('/books/{book}', [School\LibraryController::class, 'destroyBook'])->name('books.destroy');
                 Route::post('/loans', [School\LibraryController::class, 'lend'])->name('lend');
                 Route::post('/loans/{loan}/return', [School\LibraryController::class, 'return'])->name('loans.return');
+                Route::post('/loans/{loan}/renew', [School\LibraryController::class, 'renew'])->name('loans.renew');
+                Route::post('/loans/{loan}/lost', [School\LibraryController::class, 'lost'])->name('loans.lost');
                 Route::post('/remind', [School\LibraryController::class, 'remind'])->middleware('throttle:6,1')->name('remind');
             });
 
@@ -502,7 +504,12 @@ Route::middleware('auth')->group(function () {
                 Route::post('/', [School\HostelController::class, 'store'])->name('store');
                 Route::get('/{hostel}', [School\HostelController::class, 'show'])->name('show');
                 Route::get('/{hostel}/print', [School\HostelController::class, 'print'])->name('print');
+                Route::patch('/{hostel}', [School\HostelController::class, 'update'])->name('update');
+                Route::delete('/{hostel}', [School\HostelController::class, 'destroy'])->name('destroy');
+                Route::post('/{hostel}/bill', [School\HostelController::class, 'bill'])->name('bill');
                 Route::post('/{hostel}/rooms', [School\HostelController::class, 'addRoom'])->name('rooms.store');
+                Route::patch('/{hostel}/rooms/{room}', [School\HostelController::class, 'updateRoom'])->name('rooms.update');
+                Route::delete('/{hostel}/rooms/{room}', [School\HostelController::class, 'destroyRoom'])->name('rooms.destroy');
                 Route::post('/{hostel}/allocations', [School\HostelController::class, 'allocate'])->name('allocate');
                 Route::post('/{hostel}/allocations/{allocation}/vacate', [School\HostelController::class, 'vacate'])->name('vacate');
             });
@@ -513,6 +520,8 @@ Route::middleware('auth')->group(function () {
                 Route::post('/', [School\TransportController::class, 'store'])->name('store');
                 Route::get('/{route}', [School\TransportController::class, 'show'])->name('show');
                 Route::patch('/{route}', [School\TransportController::class, 'update'])->name('update');
+                Route::delete('/{route}', [School\TransportController::class, 'destroy'])->name('destroy');
+                Route::patch('/{route}/riders/{rider}', [School\TransportController::class, 'updateRider'])->name('riders.update');
                 Route::get('/{route}/print', [School\TransportController::class, 'print'])->name('print');
                 Route::post('/{route}/bill', [School\TransportController::class, 'bill'])->name('bill');
                 Route::post('/{route}/riders', [School\TransportController::class, 'addRider'])->name('riders.store');
@@ -524,6 +533,8 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('can:school.manage')->group(function () {
                 Route::post('/settings/subscription/checkout', [School\SubscriptionPaymentController::class, 'checkout'])->name('settings.subscription.checkout');
+                Route::post('/settings/subscription/addons', [School\SubscriptionPaymentController::class, 'addons'])->name('settings.subscription.addons');
+                Route::post('/settings/subscription/addons/{module}/renew', [School\SubscriptionPaymentController::class, 'renew'])->name('settings.subscription.renew');
                 Route::post('/settings/invoices/{invoice}/pay', [School\SubscriptionPaymentController::class, 'pay'])->name('settings.subscription.pay');
                 Route::get('/settings/subscription/callback', [School\SubscriptionPaymentController::class, 'callback'])->name('settings.subscription.callback');
                 Route::get('/school-information', [School\SchoolProfileController::class, 'edit'])->name('profile.edit');
@@ -579,6 +590,10 @@ Route::middleware('auth')->group(function () {
             Route::put('/billing/plans/{plan}', [Platform\BillingController::class, 'updatePlanDefinition'])->name('billing.plans.update');
             Route::put('/schools/{school:slug}/plan', [Platform\BillingController::class, 'updatePlan'])->name('schools.plan');
             Route::put('/schools/{school:slug}/modules', [Platform\BillingController::class, 'updateModules'])->name('schools.modules');
+            Route::put('/schools/{school:slug}/addons/{module}', [Platform\BillingController::class, 'updateAddon'])->name('schools.addons');
+            Route::get('/modules', [Platform\ModuleController::class, 'index'])->name('modules.index');
+            Route::put('/modules/addons', [Platform\ModuleController::class, 'updateAddons'])->name('modules.addons');
+            Route::post('/modules/{module}/switch', [Platform\ModuleController::class, 'switchEverywhere'])->name('modules.switch');
             Route::post('/schools/{school:slug}/invoices', [Platform\BillingController::class, 'storeInvoice'])->name('schools.invoices.store');
             Route::post('/school-invoices/{invoice}/send', [Platform\BillingController::class, 'send'])->name('school-invoices.send');
             Route::post('/school-invoices/{invoice}/paid', [Platform\BillingController::class, 'markPaid'])->name('school-invoices.paid');

@@ -17,6 +17,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
@@ -151,6 +152,47 @@ class LibraryController extends Controller
         ]);
 
         return back()->with('status', "“{$loan->book->title}” returned by {$loan->borrowerName()}.");
+    }
+
+    /**
+     * Lend the book for another LOAN_DAYS, from today or from the current due date if later.
+     */
+    public function renew(LibraryLoan $loan): RedirectResponse
+    {
+        abort_if($loan->returned_on !== null, 409, 'This book has already been returned.');
+
+        $from = $loan->due_on->isAfter(today()) ? $loan->due_on->copy() : today();
+        $loan->update(['due_on' => $from->addDays(self::LOAN_DAYS)]);
+
+        return back()->with('status', "“{$loan->book->title}” renewed for {$loan->borrowerName()}, now due ".$loan->due_on->format('l j F').'.');
+    }
+
+    /**
+     * The borrower lost the book: the loan ends with an optional charge, and the
+     * catalogue has one copy fewer.
+     */
+    public function lost(Request $request, LibraryLoan $loan): RedirectResponse
+    {
+        abort_if($loan->returned_on !== null, 409, 'This book has already been returned.');
+
+        $data = $request->validate([
+            'fine' => ['nullable', 'string', 'max:20', 'regex:/^[₦\s\d,]*(\.\d{1,2})?$/u'],
+        ]);
+
+        DB::transaction(function () use ($loan, $data, $request): void {
+            $loan->update([
+                'returned_on' => today(),
+                'lost' => true,
+                'fine' => filled($data['fine'] ?? null) ? Money::toKobo((string) $data['fine']) : 0,
+                'notes' => 'Lost',
+                'received_by' => $request->user()->id,
+            ]);
+            $loan->book()->where('copies', '>', 0)->decrement('copies');
+        });
+
+        activity('library')->performedOn($loan->book)->log("recorded “{$loan->book->title}” as lost by {$loan->borrowerName()}");
+
+        return back()->with('status', "“{$loan->book->title}” recorded as lost. The catalogue has one copy fewer.");
     }
 
     /**

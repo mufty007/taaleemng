@@ -10,10 +10,13 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Mark a Ta'aleem subscription invoice paid after Paystack verifies the charge.
+ * Mark a Ta'aleem subscription invoice paid after Paystack verifies the charge: the plan
+ * runs on (if the invoice is for the plan) and any add-ons on it switch on.
  */
 class ConfirmSchoolSubscriptionPayment
 {
+    public function __construct(private ActivateInvoiceAddons $activateAddons) {}
+
     /**
      * @param  array<string, mixed>  $transaction
      */
@@ -49,6 +52,18 @@ class ConfirmSchoolSubscriptionPayment
             ]);
 
             $school = $invoice->school;
+            $this->activateAddons->handle($invoice);
+
+            activity('platform')
+                ->performedOn($invoice)
+                ->tap(fn ($activity) => $activity->school_id = $school->id)
+                ->log('received '.Money::format($invoice->amount)." for subscription invoice {$invoice->number}");
+
+            // An invoice for add-ons only leaves the plan as it is.
+            if (! $invoice->coversPlan()) {
+                return $invoice;
+            }
+
             $cycle = $invoice->billing_cycle ?? $school->billing_cycle;
 
             // Paying early adds to the time already paid for, instead of losing it.
@@ -73,11 +88,6 @@ class ConfirmSchoolSubscriptionPayment
             }
 
             $school->update($changes);
-
-            activity('platform')
-                ->performedOn($invoice)
-                ->tap(fn ($activity) => $activity->school_id = $school->id)
-                ->log('received '.Money::format($invoice->amount)." for subscription invoice {$invoice->number}");
 
             return $invoice;
         });

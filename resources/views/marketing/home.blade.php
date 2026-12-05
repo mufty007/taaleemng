@@ -149,7 +149,12 @@
                         <span class="grid size-[34px] place-items-center rounded-[10px] {{ $tone['chip'] }}">
                             <x-dynamic-component :component="'lucide-'.$module['icon']" class="size-[18px]" aria-hidden="true" />
                         </span>
-                        <span class="text-xs font-semibold {{ $tone['text'] }}">{{ $module['group'] }}</span>
+                        <span class="flex items-center gap-1.5">
+                            @if ($module['addon'])
+                                <span class="rounded-full bg-gold-50 px-2 py-0.5 text-[11px] font-semibold text-gold">Add-on</span>
+                            @endif
+                            <span class="text-xs font-semibold {{ $tone['text'] }}">{{ $module['group'] }}</span>
+                        </span>
                     </div>
                     <h3 class="m-0 text-[19px] leading-tight font-semibold tracking-[-0.015em]">{{ $module['name'] }}</h3>
                     <p class="m-0 text-[15px] leading-[1.55] text-muted">{{ $module['description'] }}</p>
@@ -261,7 +266,7 @@
     <section id="pricing" class="mx-auto flex max-w-[1200px] flex-col gap-9 px-4 pt-14 pb-20 sm:px-6">
         <div class="flex flex-col items-center gap-3.5 text-center" data-reveal>
             <div class="kicker">Pricing</div>
-            <h2 class="display-2 max-w-[760px]">All features. Pick the seats you need.</h2>
+            <h2 class="display-2 max-w-[760px]">{{ $addons ? 'Every core module. Pick the seats you need.' : 'All features. Pick the seats you need.' }}</h2>
             <p class="m-0 max-w-[560px] text-[17px] leading-relaxed text-muted">Flat fee per term or year, or pay per student — your choice. Prices in Naira, changeable anytime.</p>
         </div>
         <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-stretch gap-[18px]">
@@ -308,6 +313,27 @@
                 </article>
             @endforeach
         </div>
+        @if ($addons)
+            <div class="flex flex-col gap-4 rounded-[26px] border border-line bg-white p-[26px]" data-reveal>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 class="m-0 text-xl font-semibold">Optional add-ons</h3>
+                    <p class="m-0 text-sm text-muted">Monthly, on top of any plan. Add or stop them from your school’s settings. Free during your trial.</p>
+                </div>
+                <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,240px),1fr))] gap-3">
+                    @foreach ($addons as $addon)
+                        <div class="flex items-start gap-3 rounded-[18px] bg-canvas p-4">
+                            <span class="grid size-[34px] flex-none place-items-center rounded-[10px] bg-brand-50 text-brand-600">
+                                <x-dynamic-component :component="'lucide-'.$addon['icon']" class="size-[18px]" aria-hidden="true" />
+                            </span>
+                            <div class="flex min-w-0 flex-col gap-1">
+                                <span class="flex flex-wrap items-baseline gap-x-2 font-semibold">{{ $addon['name'] }}<span class="text-sm font-medium text-muted">{{ $addon['price'] ? $addon['price'].' / month' : 'Ask us' }}</span></span>
+                                <span class="text-sm leading-snug text-muted">{{ $addon['pitch'] }}</span>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
     </section>
 
     {{-- FAQ --}}

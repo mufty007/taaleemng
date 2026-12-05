@@ -48,7 +48,7 @@
                 @else
                     <x-empty-state icon="calendar-days" title="No timetable for this class yet">
                         @can('timetable.manage')
-                            <x-button icon="calendar-days" :href="route('school.timetable.index', ['class' => $classArm->ulid])">Build it</x-button>
+                            @module('timetable')<x-button icon="calendar-days" :href="route('school.timetable.index', ['class' => $classArm->ulid])">Build it</x-button>@endmodule
                         @endcan
                     </x-empty-state>
                 @endif

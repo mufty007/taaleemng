@@ -3,6 +3,7 @@
 namespace App\Support\Platform;
 
 use App\Models\PlatformSetting;
+use App\Support\Billing\AddonCatalog;
 use App\Support\Billing\PlanCatalog;
 use Illuminate\Database\QueryException;
 use Throwable;
@@ -128,6 +129,9 @@ final class PlatformSettings
 
         // Subscription plan names, seats and prices edited in Billing → Plans.
         PlanCatalog::applySaved();
+
+        // Which modules are paid add-ons, and their monthly prices (Modules page).
+        AddonCatalog::applySaved();
     }
 
     /**

@@ -7,6 +7,7 @@ use App\Enums\ClassStructure;
 use App\Enums\Plan;
 use App\Enums\SchoolStatus;
 use App\Enums\SchoolType;
+use App\Support\Billing\AddonCatalog;
 use Database\Factories\SchoolFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -73,11 +74,52 @@ class School extends Model
     }
 
     /**
-     * Whether a module (see App\Support\Platform\Modules) is switched on for this school.
+     * Whether the school can use a module (see App\Support\Platform\Modules): Ta'aleem hasn't
+     * switched it off, and if it is a paid add-on, the school has it.
      */
     public function hasModule(string $module): bool
     {
-        return ! in_array($module, $this->disabled_modules ?? [], true);
+        return ! in_array($module, $this->modulesOff(), true);
+    }
+
+    /**
+     * Modules the school can't use: switched off by Ta'aleem, or paid add-ons it doesn't have.
+     *
+     * @return list<string>
+     */
+    public function modulesOff(): array
+    {
+        $off = $this->disabled_modules ?? [];
+
+        foreach (AddonCatalog::keys() as $module) {
+            if (! $this->hasAddon($module)) {
+                $off[] = $module;
+            }
+        }
+
+        return array_values(array_unique($off));
+    }
+
+    /**
+     * Whether the school may use a paid add-on today: it is paid up or free, or the
+     * school is on its free trial (which includes every add-on).
+     */
+    public function hasAddon(string $module): bool
+    {
+        return $this->status === SchoolStatus::Trial || ($this->addonFor($module)?->isActive() ?? false);
+    }
+
+    public function addonFor(string $module): ?SchoolAddon
+    {
+        return $this->loadMissing('addons')->addons->firstWhere('module', $module);
+    }
+
+    /**
+     * @return HasMany<SchoolAddon, $this>
+     */
+    public function addons(): HasMany
+    {
+        return $this->hasMany(SchoolAddon::class);
     }
 
     /**

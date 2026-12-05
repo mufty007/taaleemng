@@ -24,6 +24,7 @@ class MarketingController extends Controller
             'roles' => LandingContent::roles(),
             'steps' => LandingContent::steps(),
             'plans' => LandingContent::plans(),
+            'addons' => LandingContent::addons(),
             'faqs' => LandingContent::faqs(),
         ]);
     }

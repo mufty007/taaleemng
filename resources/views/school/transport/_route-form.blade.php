@@ -3,7 +3,8 @@
     @if ($route) @method('PATCH') @endif
     <x-field label="Route name" name="name" bag="route" :value="$route?->name" placeholder="e.g. Route A: Wuse – Maitama" required />
     <div class="grid grid-cols-2 gap-4">
-        <x-field label="Vehicle" name="vehicle" bag="route" :value="$route?->vehicle" placeholder="e.g. Toyota Hiace ABJ 123 XY" />
+        <div class="col-span-2"><x-field label="Vehicle" name="vehicle" bag="route" :value="$route?->vehicle" placeholder="e.g. Toyota Hiace ABJ 123 XY" /></div>
+        <x-field label="Seats" name="capacity" type="number" min="1" max="200" bag="route" :value="$route?->capacity" placeholder="e.g. 18" />
         <x-field label="Fee per term (₦)" name="fee" bag="route" :value="$route?->fee ? number_format($route->fee / 100) : null" inputmode="decimal" />
         <x-field label="Driver" name="driver_name" bag="route" :value="$route?->driver_name" />
         <x-field label="Driver’s phone" name="driver_phone" type="tel" bag="route" :value="$route?->driver_phone" />
@@ -14,4 +15,5 @@
         <label for="route-stops" class="text-sm font-semibold">Stops, in order</label>
         <textarea id="route-stops" name="stops" rows="5" class="field resize-y" placeholder="One per line">{{ old('stops', implode("\n", $route?->stops ?? [])) }}</textarea>
     </div>
+    <x-field label="Note" name="notes" bag="route" :value="$route?->notes" placeholder="e.g. Attendant: Mrs Okafor, 0803…" />
 </form>

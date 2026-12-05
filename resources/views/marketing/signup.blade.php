@@ -31,6 +31,9 @@
                         </label>
                     @endforeach
                 </div>
+                @if ($addons)
+                    <p class="m-0 mt-3 text-sm text-muted">{{ collect($addons)->pluck('name')->join(', ', ' and ') }} are optional monthly add-ons. Your free trial includes them all.</p>
+                @endif
                 @error('plan')<p class="m-0 mt-2 text-[13px] font-medium text-danger">{{ $message }}</p>@enderror
             </fieldset>
 

@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  *
  * @property HostelGender $gender
  */
-#[Fillable(['name', 'gender', 'warden_id', 'notes'])]
+#[Fillable(['name', 'gender', 'warden_id', 'fee', 'notes'])]
 class Hostel extends Model
 {
     use BelongsToSchool;
@@ -24,7 +24,7 @@ class Hostel extends Model
      */
     protected function casts(): array
     {
-        return ['gender' => HostelGender::class];
+        return ['gender' => HostelGender::class, 'fee' => 'integer'];
     }
 
     /**

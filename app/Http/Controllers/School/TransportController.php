@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers\School;
 
-use App\Actions\Fees\AllocatePayments;
-use App\Enums\InvoiceStatus;
+use App\Actions\Fees\AddChargeToInvoices;
 use App\Enums\RideDirection;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
-use App\Models\Invoice;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\TransportRider;
@@ -30,8 +28,16 @@ class TransportController extends Controller
 {
     public function index(): View
     {
+        $routes = TransportRoute::query()->withCount('riders')->orderBy('name')->get();
+
         return view('school.transport.index', [
-            'routes' => TransportRoute::query()->withCount('riders')->orderBy('name')->get(),
+            'routes' => $routes,
+            'stats' => [
+                'routes' => $routes->count(),
+                'riders' => $routes->sum('riders_count'),
+                'seats' => $routes->sum('capacity'),
+                'stops' => $routes->sum(fn (TransportRoute $route) => count($route->stops ?? [])),
+            ],
         ]);
     }
 
@@ -75,6 +81,10 @@ class TransportController extends Controller
         $student = Student::query()->where('ulid', $data['student'])->firstOrFail();
         $session = AcademicSession::current() ?? throw ValidationException::withMessages(['student' => 'Set up the current session first.'])->errorBag('rider');
 
+        if ($route->capacity && $route->riders()->count() >= $route->capacity) {
+            throw ValidationException::withMessages(['student' => "{$route->name} is full ({$route->capacity} seats)."])->errorBag('rider');
+        }
+
         DB::transaction(function () use ($student, $route, $session, $data): void {
             TransportRider::query()->where('student_id', $student->id)->whereNull('ended_on')->update(['ended_on' => today()]);
             TransportRider::query()->create([
@@ -102,7 +112,7 @@ class TransportController extends Controller
     /**
      * Add the route's fee to each rider's invoice for this term (once per invoice).
      */
-    public function bill(Request $request, TransportRoute $route, AllocatePayments $allocate): RedirectResponse
+    public function bill(Request $request, TransportRoute $route, AddChargeToInvoices $addCharge): RedirectResponse
     {
         abort_unless($request->user()->can('fees.manage'), 403);
         $term = Term::current();
@@ -111,30 +121,7 @@ class TransportController extends Controller
             return back()->with('status', $route->fee ? 'Make a term current first.' : 'Set the route’s fee per term first.');
         }
 
-        $line = "School bus: {$route->name}";
-        $billed = 0;
-        $noInvoice = 0;
-
-        foreach ($route->riders()->get() as $rider) {
-            $invoice = Invoice::query()->where('student_id', $rider->student_id)->where('term_id', $term->id)->where('status', '!=', InvoiceStatus::Void)->first();
-
-            if ($invoice === null) {
-                $noInvoice++;
-
-                continue;
-            }
-
-            if ($invoice->lines()->where('description', $line)->exists()) {
-                continue;
-            }
-
-            DB::transaction(function () use ($invoice, $line, $route): void {
-                $invoice->lines()->create(['description' => $line, 'amount' => $route->fee]);
-                $invoice->update(['total' => (int) $invoice->lines()->sum('amount')]);
-            });
-            $allocate->rebalance($invoice->fresh());
-            $billed++;
-        }
+        ['billed' => $billed, 'noInvoice' => $noInvoice] = $addCharge->handle($route->riders()->pluck('student_id'), $term, "School bus: {$route->name}", $route->fee);
 
         if ($billed > 0) {
             activity('fees')->log("added the {$route->name} bus fee (".Money::format($route->fee).") to {$billed} ".str('invoice')->plural($billed));
@@ -144,6 +131,36 @@ class TransportController extends Controller
             "Bus fee added to {$billed} ".str('invoice')->plural($billed).'.',
             $noInvoice > 0 ? "{$noInvoice} ".str('rider')->plural($noInvoice).' have no invoice this term yet.' : null,
         ])->filter()->join(' '));
+    }
+
+    /**
+     * Change a rider's stop or which way they ride.
+     */
+    public function updateRider(Request $request, TransportRoute $route, TransportRider $rider): RedirectResponse
+    {
+        abort_unless($rider->transport_route_id === $route->id && $rider->ended_on === null, 404);
+
+        $rider->update($request->validateWithBag('rider_'.$rider->id, [
+            'stop' => ['nullable', 'string', 'max:80'],
+            'direction' => ['required', Rule::enum(RideDirection::class)],
+        ]));
+
+        return back()->with('status', "{$rider->student->fullName()} saved.");
+    }
+
+    /**
+     * Remove a route nobody rides any more. Past riders' history goes with it.
+     */
+    public function destroy(TransportRoute $route): RedirectResponse
+    {
+        if ($route->riders()->exists()) {
+            return back()->with('status', "Students still ride {$route->name}. Remove them or move them to another route first.");
+        }
+
+        $route->delete();
+        activity('people')->log("removed the bus route {$route->name}");
+
+        return to_route('school.transport.index')->with('status', "{$route->name} removed.");
     }
 
     public function print(TransportRoute $route): View
@@ -157,13 +174,15 @@ class TransportController extends Controller
     }
 
     /**
-     * @return array{name: string, vehicle: ?string, driver_name: ?string, driver_phone: ?string, morning_time: ?string, afternoon_time: ?string, fee: ?int, stops: list<string>}
+     * @return array{name: string, vehicle: ?string, capacity: ?int, notes: ?string, driver_name: ?string, driver_phone: ?string, morning_time: ?string, afternoon_time: ?string, fee: ?int, stops: list<string>}
      */
     private function validateRoute(Request $request): array
     {
         $data = $request->validateWithBag('route', [
             'name' => ['required', 'string', 'max:80'],
             'vehicle' => ['nullable', 'string', 'max:60'],
+            'capacity' => ['nullable', 'integer', 'between:1,200'],
+            'notes' => ['nullable', 'string', 'max:255'],
             'driver_name' => ['nullable', 'string', 'max:80'],
             'driver_phone' => ['nullable', 'string', 'max:20'],
             'morning_time' => ['nullable', 'date_format:H:i'],

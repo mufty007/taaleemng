@@ -16,7 +16,7 @@
                 </select>
             </form>
             <x-button variant="ghost" icon="clipboard-check" :href="route('school.attendance.index')">Today’s registers</x-button>
-            <x-button variant="ghost" icon="briefcase" :href="route('school.attendance.staff')">Staff register</x-button>
+            @module('staff-attendance')<x-button variant="ghost" icon="briefcase" :href="route('school.attendance.staff')">Staff register</x-button>@endmodule
         </x-slot:actions>
     </x-page-header>
 

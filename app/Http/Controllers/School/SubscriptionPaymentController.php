@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\School;
 
+use App\Actions\Billing\BuyAddons;
 use App\Actions\Billing\ChooseSchoolPlan;
 use App\Actions\Billing\ConfirmSchoolSubscriptionPayment;
 use App\Actions\Billing\StartSchoolSubscriptionPayment;
@@ -9,6 +10,7 @@ use App\Enums\BillingModel;
 use App\Enums\Plan;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolInvoice;
+use App\Support\Billing\AddonCatalog;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
 use App\Support\Tenancy\CurrentSchool;
@@ -19,7 +21,8 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * School admins pay Ta'aleem subscription invoices online with Paystack.
+ * School admins pay Ta'aleem subscription invoices online with Paystack, choose a plan,
+ * and add paid add-ons (hostels, the school bus…) for a month, a term or a year.
  */
 class SubscriptionPaymentController extends Controller
 {
@@ -78,6 +81,53 @@ class SubscriptionPaymentController extends Controller
             return redirect()->to(route('school.settings.edit').'#subscription')
                 ->with('status', 'Paystack could not be reached. Your invoice '.$invoice->number.' is saved — try “Pay online” again shortly.');
         }
+    }
+
+    /**
+     * The school picks add-ons and how many months to pay for. With Paystack switched on it
+     * goes straight to checkout; otherwise the invoice waits for a transfer.
+     */
+    public function addons(
+        Request $request,
+        CurrentSchool $currentSchool,
+        BuyAddons $buyAddons,
+        StartSchoolSubscriptionPayment $start,
+        Paystack $paystack,
+    ): RedirectResponse {
+        $data = $request->validateWithBag('addons', [
+            'modules' => ['required', 'array', 'min:1'],
+            'modules.*' => [Rule::in(AddonCatalog::keys())],
+            'months' => ['required', 'integer', Rule::in(array_keys(AddonCatalog::PERIODS))],
+        ], ['modules.required' => 'Choose at least one add-on.']);
+
+        $invoice = $buyAddons->handle($currentSchool->getOrFail(), array_values(array_unique($data['modules'])), (int) $data['months'], $request->user());
+        $back = redirect()->to(route('school.settings.edit').'#subscription');
+
+        if (! $paystack->isConfigured()) {
+            return $back->with('status', "Invoice {$invoice->number} for ".Money::format($invoice->amount).' is ready. Pay by bank transfer and send the reference to '.config('taaleem.marketing.contact_email').'. The add-ons switch on as soon as the payment is recorded.');
+        }
+
+        try {
+            return redirect()->away($start->handle($invoice, $request->user()));
+        } catch (RequestException) {
+            return $back->with('status', 'Paystack could not be reached. Your invoice '.$invoice->number.' is saved. Try “Pay online” again shortly.');
+        }
+    }
+
+    /**
+     * Keep an add-on on the plan's invoices, or let it run out when its paid months end.
+     */
+    public function renew(Request $request, CurrentSchool $currentSchool, string $module): RedirectResponse
+    {
+        $addon = $currentSchool->getOrFail()->addonFor($module);
+        abort_if($addon === null || ! AddonCatalog::isAddon($module), 404);
+
+        $addon->update(['renews' => ! $addon->renews]);
+        activity('settings')->log(($addon->renews ? 'kept renewing ' : 'stopped renewing ').$addon->label());
+
+        return redirect()->to(route('school.settings.edit').'#subscription')->with('status', $addon->renews
+            ? "{$addon->label()} will be on your next plan invoice."
+            : "{$addon->label()} won’t renew. It stays on until ".($addon->active_until?->format('j M Y') ?? 'its paid time ends').'.');
     }
 
     public function callback(Request $request, Paystack $paystack, ConfirmSchoolSubscriptionPayment $confirm): RedirectResponse

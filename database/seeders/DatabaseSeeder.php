@@ -244,6 +244,7 @@ class DatabaseSeeder extends Seeder
                 'proprietor' => 'proprietor', 'principal' => 'principal', 'bursar' => 'bursar', 'teacher' => 'okonkwo', 'store' => 'store',
                 'boys_warden' => 'ekpo', 'girls_warden' => 'garba', 'others' => ['vice-principal', 'head-teacher', 'admin-officer', 'nwachukwu', 'sani', 'adeyemi'],
             ]);
+            $b->addons();
         });
 
         return $school;

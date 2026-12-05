@@ -101,7 +101,7 @@ return [
             'per_student' => env('TAALEEM_PRICE_BASIC') ?: '800',
             'description' => 'For small nursery and primary schools getting off paper and Excel.',
             'features' => [
-                'All modules included',
+                'All core modules included',
                 'Up to 150 students',
                 'Up to 15 staff logins',
                 'Email support',
@@ -116,7 +116,7 @@ return [
             'per_student' => env('TAALEEM_PRICE_STANDARD') ?: '600',
             'description' => 'For growing primary and secondary schools that want everything in one place.',
             'features' => [
-                'All modules included',
+                'All core modules included',
                 'Up to 500 students',
                 'Up to 40 staff logins',
                 'Phone & WhatsApp support',
@@ -131,7 +131,7 @@ return [
             'per_student' => env('TAALEEM_PRICE_PREMIUM') ?: '450',
             'description' => 'For larger campuses with full staff and accounts teams.',
             'features' => [
-                'All modules included',
+                'All core modules included',
                 'Up to 2,000 students',
                 'Up to 120 staff logins',
                 'Dedicated account manager',
@@ -147,6 +147,23 @@ return [
             'description' => 'Negotiated seats and pricing.',
             'features' => ['Custom seats', 'Custom pricing', 'Priority support'],
         ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Paid add-ons
+    |--------------------------------------------------------------------------
+    |
+    | Modules a school pays for each month on top of its plan (prices in Naira).
+    | Super admins can change these, or make other modules add-ons, in the
+    | platform console (Modules). Schools on a free trial get every add-on.
+    |
+    */
+
+    'addons' => [
+        'hostel' => ['monthly' => env('TAALEEM_ADDON_HOSTEL') ?: '5000', 'pitch' => 'Boarding houses, rooms and bed spaces, boarders’ lists and hostel fees.'],
+        'transport' => ['monthly' => env('TAALEEM_ADDON_TRANSPORT') ?: '5000', 'pitch' => 'Bus routes, stops and riders, drivers’ manifests and bus fees.'],
+        'library' => ['monthly' => env('TAALEEM_ADDON_LIBRARY') ?: '3000', 'pitch' => 'Book catalogue, loans and returns, fines and overdue reminders.'],
     ],
 
     /*

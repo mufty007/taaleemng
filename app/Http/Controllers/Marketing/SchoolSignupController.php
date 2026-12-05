@@ -10,6 +10,7 @@ use App\Enums\SchoolType;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\Billing\PlanCatalog;
+use App\Support\Marketing\LandingContent;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,7 @@ class SchoolSignupController extends Controller
     {
         return view('marketing.signup', [
             'plans' => PlanCatalog::publicPlans(),
+            'addons' => LandingContent::addons(),
             'schoolTypes' => collect(SchoolType::cases())->mapWithKeys(fn (SchoolType $type) => [$type->value => $type->label()])->all(),
             'billingModels' => BillingModel::options(),
             'classStructures' => ClassStructure::options(),

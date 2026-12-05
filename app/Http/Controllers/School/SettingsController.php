@@ -18,6 +18,7 @@ use App\Models\MessageLog;
 use App\Models\NumberSequence;
 use App\Models\SchoolInvoice;
 use App\Models\SchoolSetting;
+use App\Support\Billing\AddonCatalog;
 use App\Support\Billing\PlanCatalog;
 use App\Support\Billing\SeatLimits;
 use App\Support\Messaging\Sms\Sms;
@@ -100,6 +101,8 @@ class SettingsController extends Controller
                 ->whereIn('status', [SchoolInvoiceStatus::Sent, SchoolInvoiceStatus::Paid])
                 ->latest('issued_on')->limit(4)->get(),
             'plans' => PlanCatalog::publicPlans(),
+            'addons' => AddonCatalog::all(),
+            'addonPeriods' => AddonCatalog::PERIODS,
             'billingModels' => BillingModel::options(),
             'seats' => [
                 'students' => $seats->studentCount($school),

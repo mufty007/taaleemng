@@ -54,7 +54,7 @@
 
         @if ($fees)
             @include('school.dashboard._fees')
-            @include('school.dashboard._cashflow')
+            @module('expenses')@include('school.dashboard._cashflow')@endmodule
             @include('school.dashboard._payments')
         @endif
 

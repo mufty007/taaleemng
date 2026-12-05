@@ -8,6 +8,8 @@ use App\Actions\Academic\GenerateExamTimetable;
 use App\Actions\Academic\StartSession;
 use App\Actions\Admissions\AssignEntranceExam;
 use App\Actions\Admissions\SubmitApplication;
+use App\Actions\Billing\ActivateInvoiceAddons;
+use App\Actions\Billing\IssueSchoolInvoice;
 use App\Actions\Fees\AllocatePayments;
 use App\Actions\Fees\ApplyConcessions;
 use App\Actions\Fees\GenerateInvoices;
@@ -30,6 +32,7 @@ use App\Enums\PaymentMethod;
 use App\Enums\PayrollRunStatus;
 use App\Enums\QuestionType;
 use App\Enums\ReminderChannel;
+use App\Enums\SchoolInvoiceStatus;
 use App\Enums\SchoolRole;
 use App\Enums\SpecialExamKind;
 use App\Enums\StockMovementType;
@@ -50,6 +53,7 @@ use App\Models\FeeItem;
 use App\Models\FeeReminder;
 use App\Models\FeeStructure;
 use App\Models\Guardian;
+use App\Models\Hostel;
 use App\Models\InboxMessage;
 use App\Models\InboxThread;
 use App\Models\InventoryItem;
@@ -59,6 +63,7 @@ use App\Models\Period;
 use App\Models\ReportTrait;
 use App\Models\ResultPublication;
 use App\Models\School;
+use App\Models\SchoolAddon;
 use App\Models\SchoolSetting;
 use App\Models\SpecialExam;
 use App\Models\Staff;
@@ -66,6 +71,8 @@ use App\Models\Stream;
 use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Term;
+use App\Models\TransportRoute;
+use App\Support\Billing\InvoiceLines;
 use App\Support\Classwork\QuestionSet;
 use App\Support\Finance\CashflowPeriod;
 use App\Support\Results\CommentBank;
@@ -661,6 +668,37 @@ final class DemoSchoolBuilder
                 $thread->update(['last_message_at' => $answered, 'last_from_school' => true, 'family_read_at' => $index === 0 ? null : $answered]);
             }
         }
+    }
+
+    /**
+     * Paid add-ons: some bought for a year on a paid Ta'aleem invoice, some given free,
+     * with boarding fees on the hostels and seat counts on the buses.
+     *
+     * @param  list<string>  $paid
+     * @param  list<string>  $free
+     */
+    public function addons(array $paid = ['hostel', 'transport'], array $free = ['library']): void
+    {
+        $lines = InvoiceLines::addons($this->school, $paid, 12);
+
+        if ($lines !== []) {
+            $total = InvoiceLines::total($lines);
+            $invoice = app(IssueSchoolInvoice::class)->handle([
+                'school_id' => $this->school->id, 'period' => 'Add-ons · 12 months', 'billing_model' => 'flat', 'billing_cycle' => 'annual',
+                'students' => 0, 'unit_price' => $total, 'amount' => $total, 'lines' => $lines, 'status' => SchoolInvoiceStatus::Paid,
+                'due_on' => today(), 'paid_at' => now()->subDays(3), 'payment_method' => 'Bank transfer', 'payment_reference' => 'GTB-'.mt_rand(100000, 999999),
+                'notes' => 'Chosen by the proprietor (add-ons in Settings).',
+            ]);
+            app(ActivateInvoiceAddons::class)->handle($invoice);
+        }
+
+        foreach ($free as $module) {
+            SchoolAddon::query()->create(['school_id' => $this->school->id, 'module' => $module, 'complimentary' => true, 'renews' => false, 'notes' => 'Launch offer']);
+        }
+
+        $this->school->unsetRelation('addons');
+        Hostel::query()->update(['fee' => 85_000_00]);
+        TransportRoute::query()->update(['capacity' => 18]);
     }
 
     /**

@@ -5,7 +5,7 @@
             @include('school.dashboard._fees')
         @endif
         @include('school.dashboard._payments')
-        @include('school.dashboard._cashflow')
+        @module('expenses')@include('school.dashboard._cashflow')@endmodule
         @include('school.dashboard._activity')
     </div>
     <aside class="flex min-w-0 flex-col gap-6">

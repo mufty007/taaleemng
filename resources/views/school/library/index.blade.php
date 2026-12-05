@@ -30,13 +30,27 @@
             </form>
             <x-card :padding="false">
                 @forelse ($books as $book)
-                    <div class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-b-0">
+                    <div class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-b-0" x-data="{ editing: false }">
                         <span class="grid size-10 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600"><x-lucide-book-open class="size-5" aria-hidden="true" /></span>
                         <div class="min-w-0 flex-1">
                             <div class="font-semibold">{{ $book->title }}</div>
                             <div class="text-sm text-muted">{{ collect([$book->author, $book->category, $book->subject?->name, $book->shelf ? 'Shelf '.$book->shelf : null])->filter()->join(' · ') }}</div>
                         </div>
                         <x-badge :tone="$book->available() > 0 ? 'naija' : 'gold'">{{ $book->available() }} of {{ $book->copies }} in</x-badge>
+                        <button type="button" class="grid size-8 place-items-center rounded-lg text-muted hover:bg-chip hover:text-ink" x-on:click="editing = ! editing" aria-label="Edit {{ $book->title }}"><x-lucide-pencil class="size-4" aria-hidden="true" /></button>
+                        <form method="POST" action="{{ route('school.library.books.update', $book) }}" class="grid w-full grid-cols-2 gap-3 rounded-xl bg-canvas p-3 sm:grid-cols-4" x-show="editing" x-cloak>
+                            @csrf
+                            @method('PATCH')
+                            <div class="col-span-2"><x-field label="Title" name="title" :id="'title-'.$book->id" :value="$book->title" required /></div>
+                            <div class="col-span-2"><x-field label="Author" name="author" :id="'author-'.$book->id" :value="$book->author" /></div>
+                            <x-field label="Copies" name="copies" type="number" min="1" max="999" :id="'copies-'.$book->id" :value="$book->copies" required />
+                            <x-field label="Shelf" name="shelf" :id="'shelf-'.$book->id" :value="$book->shelf" />
+                            <x-field label="Category" name="category" :id="'category-'.$book->id" :value="$book->category" list="library-categories" />
+                            <x-select-field label="Subject" name="subject_id" :id="'subject-'.$book->id" :options="$subjects" :value="$book->subject_id" placeholder="None" />
+                            <x-field label="ISBN" name="isbn" :id="'isbn-'.$book->id" :value="$book->isbn" />
+                            <x-field label="Publisher" name="publisher" :id="'publisher-'.$book->id" :value="$book->publisher" />
+                            <div class="col-span-2 self-end"><x-button size="sm" variant="brand" icon="check">Save book</x-button></div>
+                        </form>
                         <form method="POST" action="{{ route('school.library.books.destroy', $book) }}" data-confirm="“{{ $book->title }}” will be removed from the catalogue." data-confirm-title="Remove this book?" data-confirm-action="Remove">
                             @csrf
                             @method('DELETE')
@@ -70,6 +84,17 @@
                             @endif
                             <x-button size="sm" variant="secondary" icon="book-down">Returned</x-button>
                         </form>
+                        <form method="POST" action="{{ route('school.library.loans.renew', $loan) }}">
+                            @csrf
+                            <x-button size="sm" variant="ghost" icon="repeat-2">Renew</x-button>
+                        </form>
+                        <x-button size="sm" variant="ghost" icon="book-x" type="button" x-on:click="open = ! open">Lost</x-button>
+                        <form method="POST" action="{{ route('school.library.loans.lost', $loan) }}" class="flex w-full flex-wrap items-center gap-2 rounded-xl bg-danger-50 p-3 text-sm" x-show="open" x-cloak>
+                            @csrf
+                            <span class="flex-1">Record “{{ $loan->book->title }}” as lost? The catalogue loses one copy.</span>
+                            <input type="text" name="fine" class="field w-32 bg-white py-1.5 text-sm" placeholder="Charge ₦" inputmode="decimal" aria-label="Replacement charge">
+                            <x-button size="sm" variant="secondary">Record as lost</x-button>
+                        </form>
                     </div>
                 @empty
                     <x-empty-state icon="book-up" title="No books out" />
@@ -83,7 +108,8 @@
                     <div class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 text-sm last:border-b-0">
                         <span class="min-w-0 flex-1"><span class="font-semibold">{{ $loan->book->title }}</span> <span class="text-muted">· {{ $loan->borrowerName() }}</span></span>
                         <span class="text-muted">{{ $loan->borrowed_on->format('j M') }} – {{ $loan->returned_on->format('j M') }}</span>
-                        @if ($loan->fine > 0)<x-badge tone="gold">Fine {{ \App\Support\Money::format($loan->fine) }}</x-badge>@endif
+                        @if ($loan->lost)<x-badge tone="danger">Lost</x-badge>@endif
+                        @if ($loan->fine > 0)<x-badge tone="gold">{{ $loan->lost ? 'Charge' : 'Fine' }} {{ \App\Support\Money::format($loan->fine) }}</x-badge>@endif
                     </div>
                 @empty
                     <x-empty-state icon="book-down" title="Nothing returned yet" />

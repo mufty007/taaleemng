@@ -45,18 +45,20 @@
             <thead>
                 <tr class="border-b border-line text-left text-xs tracking-wide text-muted uppercase">
                     <th class="py-2 font-semibold">Description</th>
-                    <th class="py-2 text-right font-semibold">Students</th>
+                    <th class="py-2 text-right font-semibold">Qty</th>
                     <th class="py-2 text-right font-semibold">Price</th>
                     <th class="py-2 text-right font-semibold">Amount</th>
                 </tr>
             </thead>
             <tbody>
-                <tr class="border-b border-line">
-                    <td class="py-3">Ta’aleem {{ $school->plan->label() }} plan · {{ $invoice->period }}</td>
-                    <td class="py-3 text-right tabular-nums">{{ number_format($invoice->students) }}</td>
-                    <td class="py-3 text-right tabular-nums">{{ Money::format($invoice->unit_price) }}</td>
-                    <td class="py-3 text-right font-semibold tabular-nums">{{ Money::format($invoice->amount) }}</td>
-                </tr>
+                @foreach ($invoice->items() as $line)
+                    <tr class="border-b border-line">
+                        <td class="py-3">{{ $line['description'] }}</td>
+                        <td class="py-3 text-right tabular-nums">{{ number_format($line['quantity']) }}{{ $line['months'] ? ' mo' : '' }}</td>
+                        <td class="py-3 text-right tabular-nums">{{ Money::format($line['unit_price']) }}</td>
+                        <td class="py-3 text-right font-semibold tabular-nums">{{ Money::format($line['amount']) }}</td>
+                    </tr>
+                @endforeach
             </tbody>
             <tfoot>
                 <tr>

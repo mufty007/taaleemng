@@ -15,7 +15,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $due_on
  * @property Carbon|null $returned_on
  */
-#[Fillable(['library_book_id', 'student_id', 'staff_id', 'borrowed_on', 'due_on', 'returned_on', 'fine', 'notes', 'issued_by', 'received_by'])]
+#[Fillable(['library_book_id', 'student_id', 'staff_id', 'borrowed_on', 'due_on', 'returned_on', 'fine', 'lost', 'notes', 'issued_by', 'received_by'])]
 class LibraryLoan extends Model
 {
     use BelongsToSchool;
@@ -30,6 +30,7 @@ class LibraryLoan extends Model
             'due_on' => 'date',
             'returned_on' => 'date',
             'fine' => 'integer',
+            'lost' => 'boolean',
         ];
     }
 

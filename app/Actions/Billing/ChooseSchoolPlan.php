@@ -9,13 +9,15 @@ use App\Models\School;
 use App\Models\SchoolInvoice;
 use App\Models\Term;
 use App\Models\User;
+use App\Support\Billing\InvoiceLines;
 use App\Support\Billing\PlanCatalog;
 use App\Support\Billing\SeatLimits;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * A school picks a plan and how it pays: the invoice to take to Paystack.
+ * A school picks a plan and how it pays: the invoice to take to Paystack. Add-ons the school
+ * keeps renewing go on the same invoice for the same stretch of time.
  * The school moves to the plan only once the payment is confirmed.
  */
 class ChooseSchoolPlan
@@ -43,6 +45,14 @@ class ChooseSchoolPlan
                 : 'This plan has no price set yet. Contact Ta’aleem to subscribe.']);
         }
 
+        $period = $this->period($school, $plan, $cycle);
+        $lines = [
+            InvoiceLines::plan($plan, $model, $students, $amount, $period),
+            ...InvoiceLines::addons($school, InvoiceLines::renewing($school), InvoiceLines::monthsFor($cycle)),
+        ];
+        $planAmount = $amount;
+        $amount = InvoiceLines::total($lines);
+
         $open = SchoolInvoice::query()
             ->where('school_id', $school->id)
             ->where('status', SchoolInvoiceStatus::Sent)
@@ -64,13 +74,14 @@ class ChooseSchoolPlan
 
         return $this->issueInvoice->handle([
             'school_id' => $school->id,
-            'period' => $this->period($school, $plan, $cycle),
+            'period' => $period,
             'plan' => $plan,
             'billing_model' => $model->value,
             'billing_cycle' => $cycle,
             'students' => $students,
-            'unit_price' => $model === BillingModel::PerStudent ? intdiv($amount, max(1, $students)) : $amount,
+            'unit_price' => $model === BillingModel::PerStudent ? intdiv($planAmount, max(1, $students)) : $planAmount,
             'amount' => $amount,
+            'lines' => $lines,
             'status' => SchoolInvoiceStatus::Sent,
             'due_on' => $this->dueOn($school),
             'notes' => 'Chosen by '.$chooser->name.' in Settings.',

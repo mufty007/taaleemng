@@ -2,7 +2,9 @@
 
 namespace App\Support\Marketing;
 
+use App\Support\Billing\AddonCatalog;
 use App\Support\Billing\PlanCatalog;
+use App\Support\Money;
 
 /**
  * Copy and demo data for the marketing landing page, kept out of the Blade view
@@ -26,9 +28,10 @@ final class LandingContent
     }
 
     /**
-     * The modules, in the order they appear on the page.
+     * The modules, in the order they appear on the page. The fifth value is the module's
+     * key in App\Support\Platform\Modules, so paid add-ons can be marked.
      *
-     * @return list<array{name: string, group: string, icon: string, description: string}>
+     * @return list<array{name: string, group: string, icon: string, description: string, addon: bool}>
      */
     public static function modules(): array
     {
@@ -37,27 +40,28 @@ final class LandingContent
             'group' => $module[1],
             'icon' => $module[2],
             'description' => $module[3],
+            'addon' => isset($module[4]) && AddonCatalog::isAddon($module[4]),
         ], [
-            ['Admissions & Enrolment', 'Students & staff', 'user-plus', 'Online applications, entrance exams and admission letters families accept online, then enrol straight into a class.'],
+            ['Admissions & Enrolment', 'Students & staff', 'user-plus', 'Online applications, entrance exams and admission letters families accept online, then enrol straight into a class.', 'admissions'],
             ['Student Management', 'Students & staff', 'graduation-cap', 'Every student’s profile, parents or guardians, medical notes and class history across sessions.'],
-            ['Staff & Payroll', 'Students & staff', 'briefcase', 'Staff records, salary structures, deductions and monthly payslips, all in one place.'],
+            ['Staff & Payroll', 'Students & staff', 'briefcase', 'Staff records, salary structures, deductions and monthly payslips, all in one place.', 'payroll'],
             ['School Fees Management', 'Money', 'receipt', 'Fee items per class and term, sibling discounts, part-payments and receipts in Naira.'],
-            ['Cashflow & Finance', 'Money', 'wallet', 'Income and expenses, bank and cash balances, and clear reports for the proprietor.'],
-            ['Inventory Management', 'Money', 'package', 'Uniforms, textbooks and store items, with stock levels and sales to students.'],
-            ['Exams & CBT', 'Academics', 'monitor-check', 'A shared question bank and timed computer-based tests that mark themselves, for classwork, entrance and WAEC/JAMB practice.'],
+            ['Cashflow & Finance', 'Money', 'wallet', 'Income and expenses, bank and cash balances, and clear reports for the proprietor.', 'expenses'],
+            ['Inventory Management', 'Money', 'package', 'Uniforms, textbooks and store items, with stock levels and sales to students.', 'inventory'],
+            ['Exams & CBT', 'Academics', 'monitor-check', 'A shared question bank and timed computer-based tests that mark themselves, for classwork, entrance and WAEC/JAMB practice.', 'classwork'],
             ['Results Processing', 'Academics', 'file-text', 'CA and exam scores become report cards with grades, positions and remarks.'],
-            ['Special Exams', 'Academics', 'award', 'Entrance, mock and WAEC, NECO or JAMB practice exams, kept apart from termly results.'],
+            ['Special Exams', 'Academics', 'award', 'Entrance, mock and WAEC, NECO or JAMB practice exams, kept apart from termly results.', 'special-exams'],
             ['Attendance (Staff & Students)', 'Academics', 'clipboard-check', 'Daily class registers for students and clock-in for staff, with absence reports.'],
             ['Classes & Subjects', 'Academics', 'layers', 'Nursery to SS 3, class arms like JSS 1A and 1B, and subjects linked to their teachers.'],
             ['Sessions & Terms', 'Academics', 'calendar-range', 'Set up each session with First, Second and Third Term, then promote students at the end.'],
-            ['Time Table Management', 'Academics', 'calendar-days', 'Build class and teacher timetables without clashes.'],
-            ['Lesson Notes & Schemes', 'Academics', 'notebook-text', 'Schemes of work for every subject and weekly lesson notes, reviewed and approved by the principal.'],
-            ['Behaviour & Discipline', 'Students & staff', 'shield-check', 'Merits and incidents, actions taken, and notes to parents when it matters.'],
-            ['Library', 'Students & staff', 'library', 'The book catalogue, loans and returns, with reminders for overdue books.'],
-            ['Hostels & Boarding', 'Students & staff', 'bed-double', 'Boarding houses, rooms and beds, and who sleeps where this session.'],
-            ['School Bus', 'Money', 'bus', 'Routes, stops and riders, driver manifests, and bus fees added to invoices.'],
+            ['Time Table Management', 'Academics', 'calendar-days', 'Build class and teacher timetables without clashes.', 'timetable'],
+            ['Lesson Notes & Schemes', 'Academics', 'notebook-text', 'Schemes of work for every subject and weekly lesson notes, reviewed and approved by the principal.', 'lesson-notes'],
+            ['Behaviour & Discipline', 'Students & staff', 'shield-check', 'Merits and incidents, actions taken, and notes to parents when it matters.', 'behaviour'],
+            ['Library', 'Students & staff', 'library', 'The book catalogue, loans and returns, with reminders for overdue books.', 'library'],
+            ['Hostels & Boarding', 'Students & staff', 'bed-double', 'Boarding houses, rooms and beds, and who sleeps where this session.', 'hostel'],
+            ['School Bus', 'Money', 'bus', 'Routes, stops and riders, driver manifests, and bus fees added to invoices.', 'transport'],
             ['Parent Messages (SMS & email)', 'Admin & control', 'send', 'Receipts, results and absence alerts by email and SMS, without lifting a finger.'],
-            ['Staff Chat', 'Admin & control', 'messages-square', 'Channels and direct messages for staff, with files, threads and @mentions.'],
+            ['Staff Chat', 'Admin & control', 'messages-square', 'Channels and direct messages for staff, with files, threads and @mentions.', 'chat'],
             ['School Information', 'Admin & control', 'school', 'Your school’s name, logo, address, motto and signatures on every report card and receipt.'],
             ['User & Admin Management', 'Admin & control', 'users-round', 'Logins and permissions for the proprietor, principal, bursar, teachers and parents.'],
             ['Activity Log Sessions', 'Admin & control', 'history', 'See who logged in and what they changed, so every score and payment is accountable.'],
@@ -224,6 +228,21 @@ final class LandingContent
                 'seats' => number_format((int) $plan['max_students']).' students · '.number_format((int) $plan['max_staff']).' staff',
             ];
         })->all();
+    }
+
+    /**
+     * Paid add-ons, priced per month on top of any plan.
+     *
+     * @return list<array{name: string, icon: string, pitch: string, price: ?string}>
+     */
+    public static function addons(): array
+    {
+        return collect(AddonCatalog::all())->map(fn (array $addon): array => [
+            'name' => $addon['label'],
+            'icon' => $addon['icon'],
+            'pitch' => $addon['pitch'],
+            'price' => $addon['monthly'] ? Money::format($addon['monthly']) : null,
+        ])->values()->all();
     }
 
     /**

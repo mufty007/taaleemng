@@ -9,15 +9,25 @@ it('shows the landing page with all 24 modules', function () {
     $response->assertSee('Your whole school, from admission to', false)
         ->assertSee('24 modules · one login')
         ->assertSee('Activity Log Sessions')
-        ->assertSee('Pay per student, per term, in Naira.');
+        ->assertSee('Flat fee per term or year, or pay per student');
 
     expect(substr_count($response->getContent(), '<article'))->toBeGreaterThanOrEqual(24);
 });
 
 it('shows plan prices once they are configured', function () {
-    config(['taaleem.marketing.prices.standard' => 1500]);
+    config(['taaleem.plans.standard.per_student' => '1500', 'taaleem.plans.premium.flat_termly' => null]);
 
     $this->get(route('home'))->assertSee('₦1,500')->assertSee('Get a quote');
+});
+
+it('lists the paid add-ons with their monthly prices', function () {
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('Every core module. Pick the seats you need.')
+        ->assertSeeInOrder(['Optional add-ons', 'Hostels', '₦5,000 / month', 'Library', '₦3,000 / month'])
+        ->assertSee('Add-on');
+
+    $this->get(route('signup'))->assertOk()->assertSee('are optional monthly add-ons', false);
 });
 
 it('shows the contact page with the chosen enquiry type', function () {

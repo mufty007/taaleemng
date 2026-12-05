@@ -2,7 +2,7 @@
     <x-page-header kicker="People" title="Staff" :description="number_format($counts['all']).' people on the staff list · '.number_format($counts['teaching']).' teaching, '.number_format($counts['support']).' support.'">
         @if ($canManage)
             <x-slot:actions>
-                <x-button variant="secondary" icon="id-card" :href="route('school.id-cards.index').'#staff'">Staff ID cards</x-button>
+                @module('id-cards')<x-button variant="secondary" icon="id-card" :href="route('school.id-cards.index').'#staff'">Staff ID cards</x-button>@endmodule
                 <x-button :href="route('school.staff.create')" icon="user-plus">Add staff</x-button>
             </x-slot:actions>
         @endif

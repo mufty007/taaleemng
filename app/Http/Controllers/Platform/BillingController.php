@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Actions\Billing\ActivateInvoiceAddons;
 use App\Actions\Billing\IssueSchoolInvoice;
 use App\Enums\BillingModel;
 use App\Enums\Plan;
@@ -10,9 +11,12 @@ use App\Enums\SchoolRole;
 use App\Enums\SchoolStatus;
 use App\Http\Controllers\Controller;
 use App\Models\School;
+use App\Models\SchoolAddon;
 use App\Models\SchoolInvoice;
 use App\Models\User;
 use App\Notifications\SchoolInvoiceNotification;
+use App\Support\Billing\AddonCatalog;
+use App\Support\Billing\InvoiceLines;
 use App\Support\Billing\PlanCatalog;
 use App\Support\Money;
 use App\Support\Platform\Modules;
@@ -141,10 +145,18 @@ class BillingController extends Controller
         return $this->backTo($school, 'billing', "{$school->name} is on the {$plan->label()} plan.");
     }
 
+    /**
+     * Switch the modules every plan includes on or off for one school. Paid add-ons are
+     * switched with updateAddon instead, so a manual switch on one of those is kept.
+     */
     public function updateModules(Request $request, School $school): RedirectResponse
     {
-        $on = array_values(array_intersect((array) $request->input('modules', []), array_keys(Modules::ALL)));
-        $off = array_values(array_diff(array_keys(Modules::ALL), $on));
+        $included = array_values(array_diff(array_keys(Modules::ALL), AddonCatalog::keys()));
+        $on = array_values(array_intersect((array) $request->input('modules', []), $included));
+        $off = array_values(array_merge(
+            array_diff($included, $on),
+            array_intersect($school->disabled_modules ?? [], AddonCatalog::keys()),
+        ));
 
         $school->update(['disabled_modules' => $off]);
         $this->log($school, 'changed the modules'.($off === [] ? ' (all on)' : ' (off: '.implode(', ', $off).')'));
@@ -153,7 +165,8 @@ class BillingController extends Controller
     }
 
     /**
-     * Bill a school for a term or year: flat plan fee, or students × price per student.
+     * Bill a school: the plan fee for a term or year (flat, or students × price per student),
+     * paid add-ons for a number of months, or both on one invoice.
      */
     public function storeInvoice(Request $request, School $school, IssueSchoolInvoice $issueInvoice): RedirectResponse
     {
@@ -161,33 +174,48 @@ class BillingController extends Controller
             'period' => ['required', 'string', 'max:80'],
             'due_on' => ['required', 'date', 'after_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:500'],
+            'plan_fee' => ['boolean'],
+            'addons' => ['array'],
+            'addons.*' => [Rule::in(AddonCatalog::keys())],
+            'months' => ['nullable', 'integer', 'between:1,24'],
         ]);
 
+        $model = $school->billing_model ?? BillingModel::Flat;
+        $cycle = $school->billing_cycle ?: 'termly';
         $students = (int) (SchoolDirectory::query()->whereKey($school->id)->value('students_count') ?? 0);
-        $amount = PlanCatalog::invoiceAmount(
-            $school->plan,
-            $school->billing_model ?? BillingModel::Flat,
-            $school->billing_cycle ?: 'termly',
-            $students,
-            $school->price_per_student,
-        );
+        $lines = [];
+        $unit = 0;
 
-        if ($amount === null) {
-            return $this->backTo($school, 'billing', 'Set a plan price (flat fee or per student) for this school first.');
+        if ($request->boolean('plan_fee', true)) {
+            $amount = PlanCatalog::invoiceAmount($school->plan, $model, $cycle, $students, $school->price_per_student);
+
+            if ($amount === null) {
+                return $this->backTo($school, 'billing', 'Set a plan price (flat fee or per student) for this school first.');
+            }
+
+            $unit = $model === BillingModel::PerStudent ? ($school->pricePerStudent() ?? 0) : $amount;
+            $lines[] = InvoiceLines::plan($school->plan, $model, $students, $amount, $data['period']);
         }
 
-        $unit = ($school->billing_model ?? BillingModel::Flat) === BillingModel::PerStudent
-            ? ($school->pricePerStudent() ?? 0)
-            : $amount;
+        $months = (int) ($data['months'] ?? InvoiceLines::monthsFor($cycle));
+        $lines = [...$lines, ...InvoiceLines::addons($school, $data['addons'] ?? [], $months)];
+
+        if ($lines === []) {
+            return $this->backTo($school, 'billing', 'Choose the plan fee or an add-on that has a price.');
+        }
+
+        $total = InvoiceLines::total($lines);
+        $planOnly = count($lines) === 1 && $lines[0]['type'] === 'plan';
 
         $invoice = $issueInvoice->handle([
             'school_id' => $school->id,
             'period' => $data['period'],
-            'billing_model' => ($school->billing_model ?? BillingModel::Flat)->value,
-            'billing_cycle' => $school->billing_cycle ?: 'termly',
-            'students' => $students,
-            'unit_price' => $unit,
-            'amount' => $amount,
+            'billing_model' => $model->value,
+            'billing_cycle' => $cycle,
+            'students' => $lines[0]['type'] === 'plan' ? $students : 0,
+            'unit_price' => $lines[0]['type'] === 'plan' ? $unit : $total,
+            'amount' => $total,
+            'lines' => $planOnly ? null : $lines,
             'status' => SchoolInvoiceStatus::Draft,
             'due_on' => $data['due_on'],
             'notes' => $data['notes'] ?? null,
@@ -220,7 +248,10 @@ class BillingController extends Controller
         return $this->backTo($school, 'billing', "Invoice {$invoice->number} sent to {$school->name}’s admins.");
     }
 
-    public function markPaid(Request $request, SchoolInvoice $invoice): RedirectResponse
+    /**
+     * Record a payment by transfer, cash or cheque. Add-ons on the invoice switch on.
+     */
+    public function markPaid(Request $request, SchoolInvoice $invoice, ActivateInvoiceAddons $activateAddons): RedirectResponse
     {
         abort_unless($invoice->status->isOpen(), 422, 'This invoice is already settled.');
 
@@ -236,6 +267,7 @@ class BillingController extends Controller
             'payment_method' => $data['payment_method'],
             'payment_reference' => $data['payment_reference'] ?? null,
         ]);
+        $activateAddons->handle($invoice);
         $this->log($invoice->school, "recorded payment of {$invoice->number} (".Money::format($invoice->amount).", {$data['payment_method']})");
 
         return $this->backTo($invoice->school, 'billing', "{$invoice->number} marked as paid.");
@@ -249,6 +281,48 @@ class BillingController extends Controller
         $this->log($invoice->school, "voided invoice {$invoice->number}");
 
         return $this->backTo($invoice->school, 'billing', "{$invoice->number} voided.");
+    }
+
+    /**
+     * Give one school a paid add-on: paid up to a date, free, or off. The school's own price
+     * replaces the catalogue's when set, and "renews" puts it on the next plan invoice.
+     */
+    public function updateAddon(Request $request, School $school, string $module): RedirectResponse
+    {
+        abort_unless(AddonCatalog::isAddon($module), 404);
+
+        $data = $request->validateWithBag('addon_'.$module, [
+            'access' => ['required', Rule::in(['off', 'paid', 'free'])],
+            'active_until' => ['nullable', 'required_if:access,paid', 'date'],
+            'monthly_price' => ['nullable', 'string', 'max:20', 'regex:/^[₦\s\d,]*(\.\d{1,2})?$/u'],
+            'renews' => ['boolean'],
+        ], ['active_until.required_if' => 'Pick the date it is paid up to.']);
+
+        $addon = SchoolAddon::query()->firstOrNew(['school_id' => $school->id, 'module' => $module]);
+        $endsNow = $addon->active_until !== null && $addon->active_until->isAfter(today()->subDay()) ? today()->subDay() : $addon->active_until;
+
+        $addon->fill([
+            'complimentary' => $data['access'] === 'free',
+            'active_until' => match ($data['access']) {
+                'paid' => $data['active_until'],
+                'off' => $endsNow,
+                default => $addon->active_until,
+            },
+            'monthly_price' => filled($data['monthly_price'] ?? null) ? Money::toKobo((string) $data['monthly_price']) : null,
+            'renews' => $data['access'] !== 'off' && $request->boolean('renews'),
+        ])->save();
+
+        // Paying, or Ta'aleem's say-so here, is what decides an add-on: drop any old manual switch.
+        $school->update(['disabled_modules' => array_values(array_diff($school->disabled_modules ?? [], [$module]))]);
+
+        $label = Modules::ALL[$module]['label'];
+        $this->log($school, match ($data['access']) {
+            'free' => "gave {$label} free",
+            'paid' => "set {$label} paid up to ".$addon->active_until->format('j M Y'),
+            default => "switched {$label} off",
+        });
+
+        return $this->backTo($school, 'modules', "{$label} saved for {$school->name}.");
     }
 
     public function print(SchoolInvoice $invoice): View

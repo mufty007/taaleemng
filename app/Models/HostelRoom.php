@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A room in a hostel and how many beds it has.
  */
-#[Fillable(['hostel_id', 'name', 'beds'])]
+#[Fillable(['hostel_id', 'name', 'beds', 'notes'])]
 class HostelRoom extends Model
 {
     use BelongsToSchool;

@@ -12,6 +12,7 @@ use App\Support\Reports\ReportCatalogue;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -59,6 +60,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Parent messages: the office sees them all, the bursary fees questions, form teachers their class's.
         Gate::define('inbox.access', fn (User $user): bool => Inbox::answers($user));
+
+        // @module('hostel') … @endmodule: show a link only if the school has that module.
+        Blade::if('module', fn (string $module): bool => $this->app->make(CurrentSchool::class)->get()?->hasModule($module) ?? true);
 
         // The Reports page is open to anyone allowed at least one report on it.
         Gate::define('view-reports', fn (User $user): bool => ReportCatalogue::visibleTo($user) !== []);

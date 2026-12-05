@@ -78,7 +78,7 @@
         <x-card :padding="false">
             <div class="flex items-center justify-between border-b border-line px-5 py-4">
                 <h2 class="m-0 text-base font-semibold">Today’s lessons</h2>
-                <a href="{{ route('school.timetable.index') }}" class="text-sm font-semibold text-brand-600 hover:text-ink">My timetable</a>
+                @module('timetable')<a href="{{ route('school.timetable.index') }}" class="text-sm font-semibold text-brand-600 hover:text-ink">My timetable</a>@endmodule
             </div>
             @forelse ($todayLessons as $lesson)
                 @php($now = $lesson->period->isNow())

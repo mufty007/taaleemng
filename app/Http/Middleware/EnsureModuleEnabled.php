@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Support\Billing\AddonCatalog;
 use App\Support\Platform\Modules;
 use App\Support\Tenancy\CurrentSchool;
 use Closure;
@@ -9,8 +10,8 @@ use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Pages of a module the school doesn't have (by plan, or switched off by a super admin)
- * explain that instead of opening.
+ * Pages of a module the school doesn't have (a paid add-on it hasn't added, or one a super
+ * admin switched off) explain that instead of opening.
  */
 class EnsureModuleEnabled
 {
@@ -31,6 +32,14 @@ class EnsureModuleEnabled
             return response()->json(['message' => "{$label} isn’t switched on for {$school->name}."], 403);
         }
 
-        return response()->view('school.module-off', ['label' => $label, 'school' => $school], 403);
+        return response()->view('school.module-off', [
+            'label' => $label,
+            'school' => $school,
+            'module' => $module,
+            // A paid add-on the school hasn't got (rather than one Ta'aleem switched off).
+            'addonPrice' => AddonCatalog::isAddon($module) && ! in_array($module, $school->disabled_modules ?? [], true)
+                ? ($school->addonFor($module)?->monthlyPrice() ?? AddonCatalog::monthlyPrice($module) ?? 0)
+                : null,
+        ], 403);
     }
 }

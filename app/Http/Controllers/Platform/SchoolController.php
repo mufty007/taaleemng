@@ -19,6 +19,7 @@ use App\Models\SchoolSetting;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
+use App\Support\Billing\AddonCatalog;
 use App\Support\Platform\Modules;
 use App\Support\Platform\SchoolDirectory;
 use App\Support\Schools\SetupChecklist;
@@ -105,6 +106,8 @@ class SchoolController extends Controller
             'invoices' => $school->invoices()->get(),
             'plans' => Plan::options(),
             'modules' => Modules::ALL,
+            'moduleGroups' => Modules::grouped(),
+            'addons' => AddonCatalog::all(),
             'statuses' => SchoolStatus::cases(),
             'schoolTypes' => SchoolType::cases(),
             'states' => config('nigeria.states'),
