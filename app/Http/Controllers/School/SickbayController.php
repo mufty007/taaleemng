@@ -5,10 +5,12 @@ namespace App\Http\Controllers\School;
 use App\Enums\SickbayOutcome;
 use App\Http\Controllers\Controller;
 use App\Models\SickbayVisit;
-use App\Support\People\QuickStudentPicker;
+use App\Models\Student;
+use App\Support\People\StudentPicker;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 
 /**
@@ -36,14 +38,14 @@ class SickbayController extends Controller
                 'fevers' => SickbayVisit::query()->where('visited_at', '>=', now()->startOfWeek())->where('temperature', '>=', 37.5)->count(),
             ],
             'outcomes' => SickbayOutcome::options(),
-            'studentOptions' => QuickStudentPicker::options(),
+            'studentOptions' => StudentPicker::options($request->user()),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validateWithBag('visit', [
-            'student' => ['required', 'string', 'max:200'],
+            'student' => ['required', 'string', 'size:26'],
             'visited_at' => ['required', 'date', 'before_or_equal:now'],
             'complaint' => ['required', 'string', 'max:160'],
             'temperature' => ['nullable', 'numeric', 'between:30,45'],
@@ -56,7 +58,8 @@ class SickbayController extends Controller
             'temperature.between' => 'Enter the temperature in °C, e.g. 37.8.',
         ]);
 
-        $student = QuickStudentPicker::resolve($data['student']);
+        $student = Student::query()->where('ulid', $data['student'])->firstOrFail();
+        Gate::authorize('view', $student);
         $visit = SickbayVisit::query()->create([
             ...collect($data)->except('student')->all(),
             'student_id' => $student->id,

@@ -245,6 +245,12 @@ class DatabaseSeeder extends Seeder
                 'boys_warden' => 'ekpo', 'girls_warden' => 'garba', 'others' => ['vice-principal', 'head-teacher', 'admin-officer', 'nwachukwu', 'sani', 'adeyemi'],
             ]);
             $b->addons();
+            $b->webPage([
+                'tagline' => 'A happy, disciplined school in the heart of Wuse 2',
+                'about' => "Greenfield Academy opened in 2009 with 40 pupils in two rented classrooms. Today we teach children from Nursery 1 to SSS 3 on one campus in Wuse 2.\n\nWe believe every child can do well with good teaching, firm and fair discipline, and close work with parents. Our teachers set and mark work every week, and parents see scores, attendance and fees on the Ta’aleem portal.\n\nOur senior students sit WAEC and NECO with us, and most go on to university in Nigeria and abroad.",
+                'highlights' => ['Small classes of no more than 30', 'Strong WAEC and NECO results every year', 'Boarding for senior boys and girls', 'School bus across Abuja', 'Science, ICT and music labs', 'Parents see results and fees online'],
+                'hours' => 'Mon to Fri, 7:30am to 3:30pm. Visits by appointment.',
+            ]);
         });
 
         return $school;
@@ -311,6 +317,12 @@ class DatabaseSeeder extends Seeder
 
             $b->fees(['nursery' => 60_000, 'primary' => 75_000, 'islamiyya' => 40_000]);
             $b->schoolLife(['proprietor' => 'proprietor', 'principal' => 'head', 'bursar' => 'bursar', 'teacher' => 'sani', 'store' => 'bursar', 'others' => ['quran']], boarding: false, bus: false);
+            $b->webPage([
+                'tagline' => 'Western education and Islamiyya, under one roof',
+                'about' => "Al-Noor Model School teaches Nursery and Primary pupils the national curriculum alongside Qur’an, Arabic, Hadith and Islamic Studies.\n\nOur pupils learn in small, caring classes, memorise the Qur’an with qualified teachers, and grow in good character.",
+                'highlights' => ['Qur’an memorisation with Tajweed', 'Arabic from Nursery 1', 'Separate classes for boys and girls from Primary 4', 'Results and fees on the parents’ portal'],
+                'hours' => 'Mon to Fri, 7:45am to 2:30pm',
+            ]);
         });
 
         return $school;

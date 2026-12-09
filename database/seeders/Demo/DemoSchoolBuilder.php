@@ -79,6 +79,7 @@ use App\Support\Payments\NigerianBanks;
 use App\Support\Results\CommentBank;
 use App\Support\Results\PromotionRules;
 use App\Support\Results\ResultCalculator;
+use App\Support\Schools\SchoolSite;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -1576,6 +1577,24 @@ final class DemoSchoolBuilder
     }
 
     /**
+     * The school's public web page, published, with the school's phone as its WhatsApp number.
+     *
+     * @param  array{tagline: string, about: string, highlights: list<string>, hours: string}  $content
+     */
+    public function webPage(array $content): void
+    {
+        (new SchoolSite(
+            published: true,
+            tagline: $content['tagline'],
+            about: $content['about'],
+            highlights: $content['highlights'],
+            hours: $content['hours'],
+            whatsapp: $this->school->phone,
+            showResults: true,
+        ))->store();
+    }
+
+    /**
      * Schemes of work, lesson notes, behaviour, library, hostels, school bus, staff chat and a
      * log of messages to parents (run last, once students, staff and fees exist).
      *
@@ -1596,6 +1615,13 @@ final class DemoSchoolBuilder
 
         if ($bus) {
             $life->transport();
+        }
+
+        $life->resultPins($user('bursar'), strtoupper($this->school->short_code ?: 'SCH'));
+        $life->sickbay($user('principal'));
+
+        if ($boarding) {
+            $life->exeats($user('principal'));
         }
 
         $life->chat(array_map(fn (string $key) => $this->staffMember($key)->user, array_filter([

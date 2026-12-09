@@ -6,17 +6,19 @@ use App\Support\Finance\Payroll\PayCalculator;
 use App\Support\Finance\Payroll\PayrollSettings;
 use App\Support\Money;
 
-it('shows the landing page with all 25 modules', function () {
+it('shows the landing page with all 27 modules', function () {
     $response = $this->get(route('home'))->assertOk();
 
     $response->assertSee('Your whole school, from admission to', false)
-        ->assertSee('25 modules · one login')
+        ->assertSee('27 modules · one login')
+        ->assertSee('Exeats & Sickbay')
+        ->assertSee('School Web Page')
         ->assertSee('ID Cards & Certificates')
         ->assertSee('Activity Log')
         ->assertDontSee('Activity Log Sessions')
         ->assertSee('Every core module in every plan.');
 
-    expect(substr_count($response->getContent(), '<article'))->toBeGreaterThanOrEqual(25);
+    expect(substr_count($response->getContent(), '<article'))->toBeGreaterThanOrEqual(27);
 });
 
 it('shows the annual price, the free trial and a per-student example in pricing', function () {

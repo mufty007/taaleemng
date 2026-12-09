@@ -47,6 +47,13 @@ class SchoolSetting extends Model
             'payroll_pension',
             'payroll_pension_employee_rate',
             'payroll_pension_employer_rate',
+            'site_published',
+            'site_tagline',
+            'site_about',
+            'site_highlights',
+            'site_hours',
+            'site_whatsapp',
+            'site_show_results',
         ];
     }
 

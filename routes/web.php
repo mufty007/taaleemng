@@ -18,6 +18,7 @@ use App\Http\Controllers\ReportCardLinkController;
 use App\Http\Controllers\ResultCheckController;
 use App\Http\Controllers\School;
 use App\Http\Controllers\SchoolPickerController;
+use App\Http\Controllers\SchoolSiteController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
 use App\Support\Reports\ReportCatalogue;
 use Illuminate\Support\Facades\Route;
@@ -74,6 +75,9 @@ Route::middleware(['school.public', 'throttle:60,1', 'signed'])
     ->get('/report/{school}/{student}/{term}', [ReportCardLinkController::class, 'show'])
     ->where(['student' => '[0-9a-z]{26}', 'term' => '[0-9]+'])
     ->name('report-card.show');
+
+// A school's public web page, once the school publishes it.
+Route::middleware(['school.public', 'throttle:60,1'])->get('/s/{school}', [SchoolSiteController::class, 'show'])->name('site.show');
 
 // The public result checker: admission number + scratch-card PIN opens a published report card.
 Route::middleware('school.public')->prefix('/results/{school}')->name('results.')->group(function () {
@@ -574,6 +578,8 @@ Route::middleware('auth')->group(function () {
                 Route::get('/settings/subscription/callback', [School\SubscriptionPaymentController::class, 'callback'])->name('settings.subscription.callback');
                 Route::get('/school-information', [School\SchoolProfileController::class, 'edit'])->name('profile.edit');
                 Route::put('/school-information', [School\SchoolProfileController::class, 'update'])->name('profile.update');
+                Route::get('/web-page', [School\WebPageController::class, 'edit'])->name('web-page.edit');
+                Route::put('/web-page', [School\WebPageController::class, 'update'])->name('web-page.update');
                 Route::get('/settings', [School\SettingsController::class, 'edit'])->name('settings.edit');
                 Route::put('/settings', [School\SettingsController::class, 'update'])->name('settings.update');
             });

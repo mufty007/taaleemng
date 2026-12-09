@@ -6,12 +6,14 @@ use App\Enums\BehaviourAction;
 use App\Enums\BehaviourCategory;
 use App\Enums\BehaviourKind;
 use App\Enums\EnrolmentStatus;
+use App\Enums\ExeatStatus;
 use App\Enums\HostelGender;
 use App\Enums\LessonNoteStatus;
 use App\Enums\MessageChannel;
 use App\Enums\MessageKind;
 use App\Enums\MessageStatus;
 use App\Enums\RideDirection;
+use App\Enums\SickbayOutcome;
 use App\Http\Controllers\School\LessonNoteController;
 use App\Models\AcademicSession;
 use App\Models\BehaviourRecord;
@@ -20,13 +22,16 @@ use App\Models\ChatMessage;
 use App\Models\ChatReaction;
 use App\Models\ClassLevel;
 use App\Models\ClassSubject;
+use App\Models\Exeat;
 use App\Models\Hostel;
 use App\Models\HostelAllocation;
 use App\Models\LessonNote;
 use App\Models\LibraryBook;
 use App\Models\LibraryLoan;
 use App\Models\MessageLog;
+use App\Models\ResultPin;
 use App\Models\SchemeEntry;
+use App\Models\SickbayVisit;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Subject;
@@ -389,6 +394,137 @@ final class DemoSchoolLife
             ]);
             $log->timestamps = false;
             $log->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
+        }
+    }
+
+    /**
+     * Result-checker PIN cards: last session's third-term batch, mostly sold and used, and a
+     * fresh batch for this term waiting for results to come out.
+     */
+    public function resultPins(User $bursar, string $shortCode): void
+    {
+        $current = Term::current();
+        $lastTerm = Term::query()->whereHas('academicSession', fn ($query) => $query->where('is_current', false))->orderByDesc('academic_session_id')->orderByDesc('sequence')->first();
+
+        if ($current === null || $lastTerm === null) {
+            return;
+        }
+
+        $serial = 0;
+        $make = function (int $count, Term $term, Carbon $madeAt, string $batch) use ($bursar, $shortCode, &$serial): Collection {
+            return collect(range(1, $count))->map(function () use ($term, $madeAt, $batch, $bursar, $shortCode, &$serial): ResultPin {
+                $pin = str_pad((string) random_int(0, 999_999_999_999), 12, '0', STR_PAD_LEFT);
+                $card = ResultPin::query()->create([
+                    'batch' => $batch, 'term_id' => $term->id, 'serial' => $shortCode.'-'.str_pad((string) ++$serial, 6, '0', STR_PAD_LEFT),
+                    'pin_hash' => ResultPin::hashOf($pin), 'pin' => $pin, 'max_uses' => 3, 'created_by' => $bursar->id,
+                ]);
+                $card->forceFill(['created_at' => $madeAt, 'updated_at' => $madeAt])->saveQuietly();
+
+                return $card;
+            });
+        };
+
+        $soldOn = ($lastTerm->ends_on ?? today()->subMonths(4))->copy()->subDays(10)->setTime(10, 0);
+        $sold = $make(40, $lastTerm, $soldOn, $soldOn->format('Y-m-d').' · 1');
+        $students = $this->onRoll()->shuffle()->values();
+
+        foreach ($sold->take(22) as $index => $card) {
+            $student = $students[$index] ?? null;
+            $firstUse = $soldOn->copy()->addDays($this->people->between(12, 30))->setTime($this->people->between(7, 21), $this->people->between(0, 59));
+            $uses = $this->people->pick([1, 1, 1, 2, 2, 3]);
+
+            $card->forceFill([
+                'student_id' => $student?->id, 'uses' => $student ? $uses : 0,
+                'first_used_at' => $student ? $firstUse : null, 'last_used_at' => $student ? $firstUse->copy()->addDays($uses - 1) : null,
+            ])->saveQuietly();
+        }
+        $sold->last()->forceFill(['voided_at' => $soldOn->copy()->addDays(20)])->saveQuietly();
+
+        $madeAt = today()->subWeek()->setTime(11, 30);
+        $make(60, $current, $madeAt, $madeAt->format('Y-m-d').' · 1');
+    }
+
+    /**
+     * Exeats for boarders: a couple out now (one late back), some approved for the weekend,
+     * and a history of returns and a cancellation.
+     */
+    public function exeats(User $by): void
+    {
+        $boarders = Student::query()->whereHas('hostelAllocations', fn ($query) => $query->whereNull('vacated_on'))->with('guardians')->get()->shuffle()->values();
+        $reasons = [
+            ['Sister’s wedding', null], ['Hospital appointment', 'Lagos University Teaching Hospital'], ['Family emergency', null], ['Grandmother’s burial', null],
+            ['Dental check-up', 'Smile Dental Clinic'], ['Mid-term visit home', null], ['Eye test and new glasses', null], ['Passport appointment', 'Immigration office, Ikoyi'],
+        ];
+        $plan = [
+            ['status' => ExeatStatus::Out, 'leaves' => now()->subDays(2)->setTime(15, 0), 'back' => now()->subHours(5)],
+            ['status' => ExeatStatus::Out, 'leaves' => now()->subDay()->setTime(14, 0), 'back' => now()->addDay()->setTime(17, 0)],
+            ['status' => ExeatStatus::Approved, 'leaves' => now()->next(Carbon::FRIDAY)->setTime(14, 0), 'back' => now()->next(Carbon::FRIDAY)->addDays(2)->setTime(17, 0)],
+            ['status' => ExeatStatus::Approved, 'leaves' => now()->addDays(3)->setTime(9, 0), 'back' => now()->addDays(3)->setTime(16, 0)],
+            ['status' => ExeatStatus::Returned, 'leaves' => now()->subDays(9)->setTime(14, 0), 'back' => now()->subDays(7)->setTime(17, 0)],
+            ['status' => ExeatStatus::Returned, 'leaves' => now()->subDays(16)->setTime(14, 0), 'back' => now()->subDays(14)->setTime(17, 0)],
+            ['status' => ExeatStatus::Returned, 'leaves' => now()->subDays(23)->setTime(8, 0), 'back' => now()->subDays(23)->setTime(15, 0)],
+            ['status' => ExeatStatus::Cancelled, 'leaves' => now()->subDays(5)->setTime(14, 0), 'back' => now()->subDays(3)->setTime(17, 0)],
+        ];
+
+        foreach ($plan as $index => $exeat) {
+            $student = $boarders[$index] ?? null;
+
+            if ($student === null) {
+                return;
+            }
+
+            $guardian = $student->guardians->first();
+            [$reason, $destination] = $reasons[$index % count($reasons)];
+            $approvedAt = $exeat['leaves']->copy()->subDays($this->people->between(1, 3))->setTime(10, 15);
+            $record = Exeat::query()->create([
+                'student_id' => $student->id, 'reason' => $reason, 'destination' => $destination ?? 'Home',
+                'collected_by' => $guardian?->fullName() ?? 'Parent', 'collector_relationship' => $guardian?->relationship->label(), 'collector_phone' => $guardian?->phone,
+                'leaves_at' => $exeat['leaves'], 'returns_by' => $exeat['back'], 'status' => $exeat['status'], 'approved_by' => $by->id,
+                'departed_at' => in_array($exeat['status'], [ExeatStatus::Out, ExeatStatus::Returned], true) ? $exeat['leaves']->copy()->addMinutes(20) : null,
+                'returned_at' => $exeat['status'] === ExeatStatus::Returned ? $exeat['back']->copy()->subMinutes($this->people->between(10, 90)) : null,
+                'cancelled_at' => $exeat['status'] === ExeatStatus::Cancelled ? $exeat['leaves']->copy()->subDay() : null,
+            ]);
+            $record->forceFill(['created_at' => $approvedAt, 'updated_at' => $exeat['status'] === ExeatStatus::Returned ? $exeat['back'] : $approvedAt])->saveQuietly();
+        }
+    }
+
+    /**
+     * Five weeks of sickbay visits: headaches, malaria, stomach aches and sports knocks.
+     */
+    public function sickbay(User $nurse): void
+    {
+        $complaints = [
+            ['Headache', null, 'Rested in the sickbay', 'Paracetamol 500mg', SickbayOutcome::BackToClass],
+            ['Fever and body aches', [37.8, 39.2], 'Tepid sponging, fluids', 'Paracetamol 500mg', SickbayOutcome::SentHome],
+            ['Suspected malaria', [38.0, 39.5], 'Rapid test positive, fluids', 'Artemether-lumefantrine (first dose)', SickbayOutcome::SentHome],
+            ['Stomach ache', null, 'Rested, warm water', null, SickbayOutcome::Rested],
+            ['Cut on the knee from football', null, 'Cleaned and dressed', 'Antiseptic', SickbayOutcome::BackToClass],
+            ['Menstrual cramps', null, 'Hot water bottle, rest', 'Ibuprofen 200mg', SickbayOutcome::Rested],
+            ['Cough and catarrh', [37.2, 37.9], 'Steam inhalation', 'Vitamin C', SickbayOutcome::BackToClass],
+            ['Asthma attack during PE', null, 'Own inhaler, sat upright, observed', 'Salbutamol inhaler', SickbayOutcome::Referred],
+            ['Toothache', null, 'Salt-water rinse', 'Paracetamol 500mg', SickbayOutcome::BackToClass],
+            ['Felt faint at assembly', null, 'Lay down, given water and biscuits', null, SickbayOutcome::Rested],
+        ];
+        $students = $this->onRoll()->shuffle()->values();
+
+        foreach (range(0, 27) as $index) {
+            $student = $students[$index % max(1, $students->count())] ?? null;
+            $visitedAt = now()->subDays($this->people->between(0, 34))->setTime($this->people->between(8, 14), $this->people->pick([5, 15, 20, 35, 40, 50]));
+
+            if ($student === null || $visitedAt->isFuture() || $visitedAt->isWeekend()) {
+                continue;
+            }
+
+            [$complaint, $fever, $treatment, $medication, $outcome] = $complaints[$this->people->between(0, count($complaints) - 1)];
+            $sentHome = in_array($outcome, [SickbayOutcome::SentHome, SickbayOutcome::Referred], true);
+
+            SickbayVisit::query()->create([
+                'student_id' => $student->id, 'visited_at' => $visitedAt, 'complaint' => $complaint,
+                'temperature' => $fever ? round($fever[0] + ($fever[1] - $fever[0]) * $this->people->between(0, 10) / 10, 1) : ($this->people->chance(50) ? $this->people->pick([36.5, 36.7, 36.8, 37.0]) : null),
+                'treatment' => $treatment, 'medication' => $medication, 'outcome' => $outcome,
+                'parent_notified' => $sentHome || $this->people->chance(20), 'attended_by' => $nurse->id,
+                'notes' => $sentHome ? 'Collected by a parent.' : null,
+            ]);
         }
     }
 

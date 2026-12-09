@@ -83,6 +83,7 @@ final class SchoolNavigation
             ],
             'System' => [
                 ['School information', 'school', 'school.profile.edit', 'school.manage', 'school.profile.*'],
+                ['Web page', 'globe', 'school.web-page.edit', 'school.manage', 'school.web-page.*'],
                 ['Reports', 'bar-chart-3', 'school.reports.index', 'view-reports', 'school.reports.*'],
 
                 ['Users & roles', 'users-round', 'school.members.index', 'users.manage', 'school.members.*'],

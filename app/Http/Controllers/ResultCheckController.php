@@ -63,6 +63,12 @@ class ResultCheckController extends Controller
         }
 
         DB::transaction(function () use ($pin, $student): void {
+            // Check again under a lock, so two quick submits can't both spend the last use or claim the PIN.
+            $pin = ResultPin::query()->lockForUpdate()->findOrFail($pin->id);
+            if ($pin->usesLeft() === 0 || ($pin->student_id !== null && $pin->student_id !== $student->id)) {
+                throw ValidationException::withMessages(['pin' => 'This PIN has just been used. Check with the school.']);
+            }
+
             $pin->forceFill([
                 'student_id' => $student->id,
                 'uses' => $pin->uses + 1,

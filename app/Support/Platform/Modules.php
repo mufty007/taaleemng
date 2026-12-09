@@ -35,6 +35,7 @@ final class Modules
         'id-cards' => ['label' => 'ID cards', 'description' => 'Printable student and staff ID cards.', 'group' => 'people', 'icon' => 'id-card', 'routes' => ['school.id-cards*']],
         'staff-attendance' => ['label' => 'Staff attendance', 'description' => 'Daily sign-in register for staff.', 'group' => 'people', 'icon' => 'clock', 'routes' => ['school.attendance.staff*']],
         'chat' => ['label' => 'Staff chat', 'description' => 'Channels and direct messages for staff.', 'group' => 'communication', 'icon' => 'messages-square', 'routes' => ['school.chat*']],
+        'web-page' => ['label' => 'School web page', 'description' => 'A public page about the school, with admissions, results and contacts.', 'group' => 'communication', 'icon' => 'globe', 'routes' => ['school.web-page*']],
         'inbox' => ['label' => 'Parent messages', 'description' => 'Parents write to the school from the portal; staff reply.', 'group' => 'communication', 'icon' => 'inbox', 'routes' => ['school.inbox*', 'school.portal.messages*']],
         'payroll' => ['label' => 'Payroll', 'description' => 'Monthly payroll and payslips.', 'group' => 'finance', 'icon' => 'banknote', 'routes' => ['school.payroll*', 'school.my-payslips*']],
         'online-payments' => ['label' => 'Online fee payment', 'description' => 'Parents pay fees by card, transfer or USSD.', 'group' => 'finance', 'icon' => 'credit-card', 'routes' => ['school.portal.invoices.pay', 'school.portal.children.pay']],

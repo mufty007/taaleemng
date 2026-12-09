@@ -5,14 +5,16 @@ namespace App\Http\Controllers\School;
 use App\Enums\ExeatStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Exeat;
+use App\Models\Student;
 use App\Models\User;
-use App\Support\People\QuickStudentPicker;
+use App\Support\People\StudentPicker;
 use App\Support\Tenancy\CurrentSchool;
 use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Exeats: permission for a student to leave school (mostly boarders). Staff give one, print
@@ -39,14 +41,14 @@ class ExeatController extends Controller
             'exeats' => Exeat::query()->tap($filters[$show])->with(['student.currentEnrolment.classArm.level', 'approver'])
                 ->orderBy($show === 'history' ? 'updated_at' : 'returns_by', $show === 'history' ? 'desc' : 'asc')
                 ->paginate(30)->withQueryString(),
-            'studentOptions' => QuickStudentPicker::options(),
+            'studentOptions' => StudentPicker::options($request->user()),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validateWithBag('exeat', [
-            'student' => ['required', 'string', 'max:200'],
+            'student' => ['required', 'string', 'size:26'],
             'reason' => ['required', 'string', 'max:160'],
             'destination' => ['nullable', 'string', 'max:160'],
             'collected_by' => ['required', 'string', 'max:120'],
@@ -62,7 +64,8 @@ class ExeatController extends Controller
             'returns_by.after' => 'The return time must be after they leave.',
         ]);
 
-        $student = QuickStudentPicker::resolve($data['student']);
+        $student = Student::query()->where('ulid', $data['student'])->firstOrFail();
+        Gate::authorize('view', $student);
         $exeat = Exeat::query()->create([
             ...collect($data)->except('student')->all(),
             'student_id' => $student->id,

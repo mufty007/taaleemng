@@ -63,6 +63,14 @@ return [
         'payroll_pension' => true,
         'payroll_pension_employee_rate' => 8,
         'payroll_pension_employer_rate' => 10,
+        // The school's public web page (see App\Http\Controllers\SchoolSiteController).
+        'site_published' => false,
+        'site_tagline' => null,
+        'site_about' => null,
+        'site_highlights' => [],
+        'site_hours' => null,
+        'site_whatsapp' => null,
+        'site_show_results' => true,
     ],
 
     /*
