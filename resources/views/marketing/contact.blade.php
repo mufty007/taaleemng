@@ -1,11 +1,16 @@
 <x-layouts.marketing title="Contact">
     @php
         $sent = session('demo_sent') === 'contact';
-        $whatsapp = config('taaleem.marketing.whatsapp_number');
+        $email = \App\Support\Marketing\CompanyDetails::email();
+        $phone = \App\Support\Marketing\CompanyDetails::phone();
+        $whatsapp = \App\Support\Marketing\CompanyDetails::whatsApp();
+        $address = \App\Support\Marketing\CompanyDetails::address();
+        $defaultSize = $studentCounts[1] ?? $studentCounts[0];
         $channels = array_values(array_filter([
-            ['icon' => 'mail', 'title' => 'Email us', 'sub' => config('taaleem.marketing.contact_email'), 'href' => 'mailto:'.config('taaleem.marketing.contact_email')],
-            $whatsapp ? ['icon' => 'message-circle', 'title' => 'WhatsApp', 'sub' => 'Quick questions, quick answers', 'href' => 'https://wa.me/'.preg_replace('/\D+/', '', $whatsapp)] : null,
-            ['icon' => 'calendar-days', 'title' => 'Book a 30-min demo', 'sub' => 'See Ta’aleem with your own classes', 'href' => '#form'],
+            $whatsapp ? ['icon' => 'message-circle', 'title' => 'WhatsApp', 'sub' => $whatsapp['display'].' · quick questions, quick answers', 'href' => $whatsapp['href'], 'external' => true] : null,
+            $phone ? ['icon' => 'phone', 'title' => 'Call us', 'sub' => $phone['display'], 'href' => $phone['href'], 'external' => false] : null,
+            ['icon' => 'mail', 'title' => 'Email us', 'sub' => $email, 'href' => 'mailto:'.$email, 'external' => false],
+            ['icon' => 'calendar-days', 'title' => 'Book a 30-min demo', 'sub' => 'See Ta’aleem with your own classes', 'href' => '#form', 'external' => false],
         ]));
         $kindOptions = collect($kinds)->mapWithKeys(fn ($kind) => [$kind->value => [
             'label' => $kind->label(),
@@ -22,7 +27,7 @@
 
             <div class="mt-2 flex flex-col gap-3">
                 @foreach ($channels as $channel)
-                    <a href="{{ $channel['href'] }}" class="flex items-center gap-4 rounded-[18px] border border-line bg-white px-5 py-[18px] text-ink transition hover:border-brand">
+                    <a href="{{ $channel['href'] }}" @if ($channel['external']) target="_blank" rel="noopener" @endif class="flex items-center gap-4 rounded-[18px] border border-line bg-white px-5 py-[18px] text-ink transition hover:border-brand">
                         <span class="grid size-11 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600">
                             <x-dynamic-component :component="'lucide-'.$channel['icon']" class="size-5" aria-hidden="true" />
                         </span>
@@ -34,6 +39,13 @@
                     </a>
                 @endforeach
             </div>
+
+            @if ($address)
+                <p class="m-0 flex items-start gap-2.5 text-[15px] text-muted">
+                    <x-lucide-map-pin class="mt-0.5 size-4 flex-none text-brand-600" aria-hidden="true" />
+                    <span>{{ $address }}</span>
+                </p>
+            @endif
 
             <div class="flex items-center gap-2.5 text-sm text-muted">
                 <span class="size-2 rounded-full bg-[#2EB67D]" aria-hidden="true"></span>
@@ -48,20 +60,20 @@
                         <x-lucide-check class="size-8" stroke-width="3" aria-hidden="true" />
                     </span>
                     <h2 class="m-0 text-[32px] font-bold tracking-[-0.03em]">JazākAllāhu khayran!</h2>
-                    <p class="m-0 max-w-[360px] text-[17px] leading-relaxed text-muted">Your message is with our team. We’ll reply by email within one working day.</p>
+                    <p class="m-0 max-w-[360px] text-[17px] leading-relaxed text-muted">Your message is with our team. We’ll call or email you within one working day.</p>
                     <x-button variant="secondary" :href="route('contact')">Send another message</x-button>
                 </div>
             @else
                 <form
                     method="POST"
                     action="{{ route('demo-requests.store') }}"
-                    x-data="{ kind: @js($selectedKind), size: @js(old('student_count', '50–150')), kinds: @js($kindOptions) }"
+                    x-data="{ kind: @js($selectedKind), size: @js(old('student_count', $defaultSize)), kinds: @js($kindOptions) }"
                     class="flex flex-col gap-[18px]"
                 >
                     @csrf
                     <input type="hidden" name="source" value="contact">
                     <input type="hidden" name="kind" :value="kind" value="{{ $selectedKind }}">
-                    <input type="hidden" name="student_count" :value="size" value="{{ old('student_count', '50–150') }}">
+                    <input type="hidden" name="student_count" :value="size" value="{{ old('student_count', $defaultSize) }}">
                     <div class="absolute -left-[9999px]" aria-hidden="true">
                         <label for="contact-website">Leave this empty</label>
                         <input id="contact-website" type="text" name="website" tabindex="-1" autocomplete="off">
@@ -79,10 +91,12 @@
                         @endforeach
                     </div>
 
+                    <x-field label="Your name" name="name" bag="contact" placeholder="Fatima Ahmed" autocomplete="name" required />
                     <div class="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
-                        <x-field label="Your name" name="name" bag="contact" placeholder="Fatima Ahmed" autocomplete="name" required />
-                        <x-field label="Email" name="email" type="email" bag="contact" placeholder="you@yourschool.org" autocomplete="email" required />
+                        <x-field label="Phone or WhatsApp" name="phone" type="tel" bag="contact" placeholder="0803 123 4567" autocomplete="tel" />
+                        <x-field label="Email" name="email" type="email" bag="contact" placeholder="you@yourschool.org" autocomplete="email" />
                     </div>
+                    <p class="m-0 -mt-2 text-[13px] text-muted">Give us a phone number, an email address, or both.</p>
                     <x-field label="School or masjid name" name="school_name" bag="contact" placeholder="Al-Noor Model School" autocomplete="organization" />
 
                     <fieldset class="m-0 flex flex-col gap-2.5 border-0 p-0">
@@ -117,7 +131,7 @@
                     <button type="submit" class="rounded-[14px] bg-brand-600 p-[15px] text-[17px] font-semibold text-white transition hover:bg-ink" x-text="kinds[kind].submit">
                         {{ $kindOptions[$selectedKind]['submit'] ?? 'Send message' }}
                     </button>
-                    <p class="m-0 text-center text-[13px] text-muted">We’ll never share your details.</p>
+                    <p class="m-0 text-center text-[13px] text-muted">We’ll never share your details. See our <a href="{{ route('privacy') }}" class="font-medium text-brand-600 hover:text-ink">privacy policy</a>.</p>
                 </form>
             @endif
         </div>

@@ -6,10 +6,12 @@ use App\Enums\MessageChannel;
 use App\Enums\MessageStatus;
 use App\Http\Controllers\Controller;
 use App\Mail\SmtpTestMail;
+use App\Models\User;
 use App\Support\Messaging\Sms\Sms;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
 use App\Support\Platform\PlatformSettings;
+use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,8 +24,8 @@ use Throwable;
 
 /**
  * Platform-wide settings for the super admin: the Paystack account schools collect
- * fees through, and the one SMTP account every school's email goes out from.
- * SMS is not available yet.
+ * fees through, the one SMTP account every school's email goes out from, the SMS
+ * account, and the company details the public website shows.
  */
 class SettingsController extends Controller
 {
@@ -69,6 +71,15 @@ class SettingsController extends Controller
                     ->where('created_at', '>=', now()->startOfMonth())
                     ->selectRaw('count(*) as messages, coalesce(sum(units), 0) as pages')
                     ->first(),
+            ],
+            'company' => [
+                'name' => config('taaleem.marketing.company_name'),
+                'rcNumber' => config('taaleem.marketing.rc_number'),
+                'address' => config('taaleem.marketing.address'),
+                'email' => config('taaleem.marketing.contact_email'),
+                'phone' => User::displayPhone(config('taaleem.marketing.phone')),
+                'whatsapp' => User::displayPhone(config('taaleem.marketing.whatsapp_number')),
+                'socials' => (array) config('taaleem.marketing.socials'),
             ],
             'webhookUrl' => route('webhooks.paystack'),
             'testRecipient' => $request->user()->email,
@@ -199,6 +210,53 @@ class SettingsController extends Controller
         activity('platform')->log('updated the SMS settings ('.Sms::PROVIDERS[$data['provider']].')');
 
         return redirect()->to(route('platform.settings.edit').'#sms')->with('status', 'SMS settings saved. Send a test message to check them.');
+    }
+
+    /**
+     * The company name, RC number, address, phone, WhatsApp and social links in the
+     * website's footer, on the contact page and in the legal pages. A blank field
+     * falls back to the server's .env.
+     */
+    public function updateCompany(Request $request): RedirectResponse
+    {
+        $nigerianPhone = function (string $attribute, mixed $value, Closure $fail): void {
+            if (filled($value) && User::normalisePhone((string) $value) === null) {
+                $fail('Enter a Nigerian phone number, e.g. 0803 123 4567.');
+            }
+        };
+
+        $data = $request->validateWithBag('company', [
+            'company_name' => ['nullable', 'string', 'max:120'],
+            'company_rc_number' => ['nullable', 'string', 'max:30'],
+            'company_address' => ['nullable', 'string', 'max:300'],
+            'contact_email' => ['required', 'email', 'max:190'],
+            'contact_phone' => ['nullable', 'string', 'max:20', $nigerianPhone],
+            'contact_whatsapp' => ['nullable', 'string', 'max:20', $nigerianPhone],
+            'social_facebook' => ['nullable', 'url:https', 'max:190'],
+            'social_instagram' => ['nullable', 'url:https', 'max:190'],
+            'social_x' => ['nullable', 'url:https', 'max:190'],
+            'social_linkedin' => ['nullable', 'url:https', 'max:190'],
+        ], [
+            'url' => 'Paste the full link, starting with https://',
+        ]);
+
+        $values = [];
+
+        foreach (array_keys(PlatformSettings::COMPANY) as $key) {
+            $value = filled($data[$key] ?? null) ? trim((string) $data[$key]) : null;
+
+            $values[$key] = match (true) {
+                $value === null => null,
+                in_array($key, ['contact_phone', 'contact_whatsapp'], true) => User::normalisePhone($value),
+                $key === 'contact_email' => Str::lower($value),
+                default => $value,
+            };
+        }
+
+        PlatformSettings::put($values);
+        activity('platform')->log('updated the company and contact details');
+
+        return redirect()->to(route('platform.settings.edit').'#company')->with('status', 'Company details saved. The website shows them straight away.');
     }
 
     public function testSms(Request $request): RedirectResponse

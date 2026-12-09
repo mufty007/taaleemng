@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\DemoRequestKind;
 use App\Models\User;
+use App\Support\Marketing\LandingContent;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -53,9 +54,19 @@ class StoreDemoRequestRequest extends FormRequest
                 },
             ],
             'name' => [Rule::requiredIf($isContactPage), 'nullable', 'string', 'max:120'],
-            'email' => [Rule::requiredIf($isContactPage), 'nullable', 'email', 'max:160'],
+            'email' => [Rule::requiredIf($isContactPage && blank($this->input('phone'))), 'nullable', 'email', 'max:160'],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                function (string $attribute, mixed $value, Closure $fail): void {
+                    if (filled($value) && User::normalisePhone((string) $value) === null) {
+                        $fail('Enter a Nigerian phone number, e.g. 0803 123 4567.');
+                    }
+                },
+            ],
             'school_name' => ['nullable', 'string', 'max:160'],
-            'student_count' => ['nullable', Rule::in(['Under 50', '50–150', '150–400', '400+'])],
+            'student_count' => ['nullable', Rule::in(LandingContent::studentBands())],
             'message' => ['nullable', 'string', 'max:2000'],
         ];
     }
@@ -67,6 +78,7 @@ class StoreDemoRequestRequest extends FormRequest
     {
         return [
             'contact.required' => 'Enter your school email or phone number.',
+            'email.required' => 'Enter your email address, or a phone number we can call.',
         ];
     }
 }

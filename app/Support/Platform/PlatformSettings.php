@@ -10,8 +10,8 @@ use Throwable;
 
 /**
  * Platform-wide settings the super admin manages in the platform console: the Paystack
- * keys, the central SMTP account all schools' email goes out through, and the SMS account
- * parents' text messages go out through.
+ * keys, the central SMTP account all schools' email goes out through, the SMS account
+ * parents' text messages go out through, and the company details the public site shows.
  *
  * Saved values override the server's .env; anything not saved here falls back to .env.
  */
@@ -25,6 +25,24 @@ final class PlatformSettings
 
     /** @var list<string> */
     public const SMS = ['sms_provider', 'sms_api_key', 'sms_sender_id', 'sms_username'];
+
+    /**
+     * Who runs Ta'aleem and how to reach them, for the public site: setting key => config key.
+     *
+     * @var array<string, string>
+     */
+    public const COMPANY = [
+        'company_name' => 'taaleem.marketing.company_name',
+        'company_rc_number' => 'taaleem.marketing.rc_number',
+        'company_address' => 'taaleem.marketing.address',
+        'contact_email' => 'taaleem.marketing.contact_email',
+        'contact_phone' => 'taaleem.marketing.phone',
+        'contact_whatsapp' => 'taaleem.marketing.whatsapp_number',
+        'social_facebook' => 'taaleem.marketing.socials.facebook',
+        'social_instagram' => 'taaleem.marketing.socials.instagram',
+        'social_x' => 'taaleem.marketing.socials.x',
+        'social_linkedin' => 'taaleem.marketing.socials.linkedin',
+    ];
 
     /** @var list<string> Never shown back on screen. */
     public const SECRETS = ['paystack_secret_key', 'mail_password', 'sms_api_key'];
@@ -125,6 +143,12 @@ final class PlatformSettings
                 'sender_id' => $settings['sms_sender_id'] ?? null,
                 'username' => $settings['sms_username'] ?? null,
             ]]);
+        }
+
+        foreach (self::COMPANY as $key => $configKey) {
+            if (filled($settings[$key] ?? null)) {
+                config([$configKey => $settings[$key]]);
+            }
         }
 
         // Subscription plan names, seats and prices edited in Billing → Plans.

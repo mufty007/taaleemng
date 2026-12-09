@@ -178,6 +178,20 @@ return [
     'marketing' => [
         'contact_email' => env('TAALEEM_CONTACT_EMAIL', 'hello@taaleem.ng'),
         'whatsapp_number' => env('TAALEEM_WHATSAPP_NUMBER'),
+        // Who runs Ta'aleem, shown in the footer, on the contact page and in the legal pages.
+        // The super admin can change these in Platform console > Settings > Company.
+        'phone' => env('TAALEEM_PHONE'),
+        'company_name' => env('TAALEEM_COMPANY_NAME'),
+        'rc_number' => env('TAALEEM_RC_NUMBER'),
+        'address' => env('TAALEEM_ADDRESS'),
+        'socials' => [
+            'facebook' => env('TAALEEM_FACEBOOK_URL'),
+            'instagram' => env('TAALEEM_INSTAGRAM_URL'),
+            'x' => env('TAALEEM_X_URL'),
+            'linkedin' => env('TAALEEM_LINKEDIN_URL'),
+        ],
+        // The date the privacy policy and terms of service last changed (Y-m-d).
+        'legal_updated' => env('TAALEEM_LEGAL_UPDATED', '2026-12-08'),
         'prices' => [
             'basic' => env('TAALEEM_PRICE_BASIC') ?: '800',
             'standard' => env('TAALEEM_PRICE_STANDARD') ?: '600',

@@ -20,7 +20,7 @@
             <x-marketing.lead-form source="hero" />
 
             <ul class="m-0 flex list-none flex-wrap gap-5 p-0 text-sm text-muted">
-                @foreach (['Set up before resumption', 'We move your records for you', 'Fees in Naira'] as $promise)
+                @foreach (['Set up before resumption', 'We move your records for you', 'Parents pay fees online'] as $promise)
                     <li class="flex items-center gap-2"><span class="size-2 rounded-full bg-naija" aria-hidden="true"></span>{{ $promise }}</li>
                 @endforeach
             </ul>
@@ -70,8 +70,8 @@
                         <template x-for="row in rows" :key="row.name">
                             <div role="row" class="grid grid-cols-[minmax(0,2.2fr)_repeat(3,minmax(0,1fr))_minmax(0,1.1fr)_minmax(0,0.9fr)] items-center gap-1.5 border-t border-line px-2.5 py-[9px] text-sm">
                                 <span role="cell" class="flex min-w-0 items-center gap-2">
-                                    <span class="grid size-7 flex-none place-items-center rounded-full text-[11px] font-semibold" :style="{ background: row.tint }" x-text="row.initials" aria-hidden="true"></span>
-                                    <span class="truncate font-medium" x-text="row.name"></span>
+                                    <span class="hidden size-7 flex-none place-items-center rounded-full text-[11px] font-semibold sm:grid" :style="{ background: row.tint }" x-text="row.initials" aria-hidden="true"></span>
+                                    <span class="min-w-0 leading-tight font-medium break-words" x-text="row.name"></span>
                                 </span>
                                 <span role="cell" x-text="row.ca"></span>
                                 <span role="cell" x-text="row.exam"></span>
@@ -89,7 +89,7 @@
                 <span class="grid size-9 place-items-center rounded-[10px] bg-naija-50 font-bold text-naija">₦</span>
                 <div>
                     <div class="text-sm font-semibold">First Term fees received</div>
-                    <div class="text-xs text-muted">Chinedu’s parent · ₦185,000 · transfer</div>
+                    <div class="text-xs text-muted">Chinedu’s parent · ₦185,000 · paid online</div>
                 </div>
             </div>
             <div data-float class="absolute top-0 -right-1 hidden max-w-[230px] rotate-2 rounded-2xl rounded-br-[4px] bg-ink px-4 py-3 text-white shadow-float sm:block" aria-hidden="true">
@@ -164,13 +164,28 @@
     </section>
 
     {{-- SPOTLIGHT --}}
-    <section id="spotlight" x-data="{ spot: 0, answer: null }" class="mx-auto flex max-w-[1200px] flex-col gap-9 px-4 pt-10 pb-20 sm:px-6">
+    <section
+        id="spotlight"
+        x-data="{
+            spot: 0,
+            answer: null,
+            keys: @js(array_column($spotlight, 'key')),
+            fromHash() {
+                const index = this.keys.indexOf(window.location.hash.replace('#spot-tab-', ''));
+                if (window.location.hash.startsWith('#spot-tab-') && index >= 0) {
+                    this.spot = index;
+                }
+            },
+        }"
+        x-init="fromHash()"
+        @hashchange.window="fromHash()"
+        class="mx-auto flex max-w-[1200px] flex-col gap-9 px-4 pt-10 pb-20 sm:px-6">
         <div class="flex flex-col items-center gap-3.5 text-center" data-reveal>
             <div class="kicker">A closer look</div>
             <h2 class="display-2 max-w-[760px]">The jobs that take up your term, done in minutes.</h2>
         </div>
 
-        <div class="flex flex-wrap justify-center gap-2 self-center rounded-[18px] border border-line bg-white p-1.5" role="tablist" aria-label="Features">
+        <div class="flex max-w-full gap-1.5 self-center overflow-x-auto rounded-[18px] border border-line bg-white p-1.5 [scrollbar-width:none] sm:flex-wrap sm:justify-center sm:gap-2" role="tablist" aria-label="Features">
             @foreach ($spotlight as $index => $spot)
                 <button
                     type="button"
@@ -181,7 +196,7 @@
                     :aria-selected="(spot === {{ $index }}).toString()"
                     :tabindex="spot === {{ $index }} ? 0 : -1"
                     :class="spot === {{ $index }} ? 'bg-ink text-white' : 'text-muted hover:text-ink'"
-                    class="rounded-xl px-[18px] py-[11px] text-[15px] font-semibold transition"
+                    class="shrink-0 scroll-mt-28 rounded-xl px-3.5 py-2.5 text-sm font-semibold whitespace-nowrap transition sm:px-[18px] sm:py-[11px] sm:text-[15px]"
                 >{{ $spot['label'] }}</button>
             @endforeach
         </div>
@@ -263,15 +278,37 @@
     </section>
 
     {{-- PRICING --}}
-    <section id="pricing" class="mx-auto flex max-w-[1200px] flex-col gap-9 px-4 pt-14 pb-20 sm:px-6">
+    @php($hasAnnual = collect($plans)->contains(fn ($plan) => $plan['annual'] !== null))
+    <section id="pricing" x-data="{ cycle: 'termly' }" class="mx-auto flex max-w-[1200px] scroll-mt-20 flex-col gap-9 px-4 pt-14 pb-20 sm:px-6">
         <div class="flex flex-col items-center gap-3.5 text-center" data-reveal>
             <div class="kicker">Pricing</div>
-            <h2 class="display-2 max-w-[760px]">{{ $addons ? 'Every core module. Pick the seats you need.' : 'All features. Pick the seats you need.' }}</h2>
-            <p class="m-0 max-w-[560px] text-[17px] leading-relaxed text-muted">Flat fee per term or year, or pay per student — your choice. Prices in Naira, changeable anytime.</p>
+            <h2 class="display-2 max-w-[760px]">Every core module in every plan. <span class="text-brand-600">Choose by school size.</span></h2>
+            <p class="m-0 max-w-[600px] text-[17px] leading-relaxed text-muted">Start with a {{ $trialDays }}-day free trial with every module switched on. No card needed. Then pay each term, once a year, or per student. Prices are in Naira.</p>
         </div>
+
+        @if ($hasAnnual)
+            <div class="flex gap-1 self-center rounded-[14px] border border-line bg-white p-[5px]" role="group" aria-label="Billing cycle">
+                @foreach (['termly' => 'Pay each term', 'annual' => 'Pay once a year'] as $cycle => $cycleLabel)
+                    <button
+                        type="button"
+                        @click="cycle = @js($cycle)"
+                        :aria-pressed="(cycle === @js($cycle)).toString()"
+                        :class="cycle === @js($cycle) ? 'bg-ink text-white' : 'text-muted hover:text-ink'"
+                        class="flex items-center gap-2 rounded-[10px] px-4 py-2.5 text-[15px] font-semibold transition"
+                    >
+                        {{ $cycleLabel }}
+                        @if ($cycle === 'annual')
+                            <span :class="cycle === 'annual' ? 'bg-white/20 text-white' : 'bg-naija-50 text-naija'" class="rounded-full px-2 py-0.5 text-xs">Save</span>
+                        @endif
+                    </button>
+                @endforeach
+            </div>
+        @endif
+
         <div class="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] items-stretch gap-[18px]">
             @foreach ($plans as $plan)
                 @php($featured = $plan['popular'])
+                @php($talkToUs = $plan['cta'] === 'Talk to us')
                 <article @class([
                     'flex flex-col gap-5 rounded-[26px] border p-[30px]',
                     'border-ink bg-ink text-white' => $featured,
@@ -283,23 +320,35 @@
                             <span class="rounded-full bg-brand-600 px-2.5 py-[5px] text-xs font-semibold text-white">Most popular</span>
                         @endif
                     </div>
-                    <div class="flex flex-wrap items-baseline gap-1.5">
+                    <div class="flex flex-col gap-1">
                         @if ($plan['price'])
-                            <span class="text-[40px] font-bold tracking-tightest">{{ $plan['price'] }}</span>
-                            <span class="text-sm">/ term</span>
+                            <div class="flex flex-wrap items-baseline gap-1.5" x-show="cycle === 'termly' || {{ $plan['annual'] ? 'false' : 'true' }}">
+                                <span class="text-[40px] font-bold tracking-tightest">{{ $plan['price'] }}</span>
+                                <span class="text-sm">/ term</span>
+                            </div>
+                            @if ($plan['annual'])
+                                <div class="flex flex-wrap items-baseline gap-1.5" x-show="cycle === 'annual'" x-cloak>
+                                    <span class="text-[40px] font-bold tracking-tightest">{{ $plan['annual'] }}</span>
+                                    <span class="text-sm">/ year</span>
+                                </div>
+                                <p @class(['m-0 text-sm font-medium', 'text-brand-200' => $featured, 'text-naija' => ! $featured])>
+                                    <span x-show="cycle === 'termly'">or {{ $plan['annual'] }} once a year</span>
+                                    <span x-show="cycle === 'annual'" x-cloak>{{ $plan['annualSaving'] ? 'You save '.$plan['annualSaving'].' on three terms' : 'Covers all three terms' }}</span>
+                                </p>
+                            @endif
                         @else
                             <span class="text-[34px] font-bold tracking-[-0.03em]">Get a quote</span>
                         @endif
                     </div>
-                    <p class="m-0 text-sm {{ $featured ? 'text-ink-300' : 'text-muted' }}">{{ $plan['seats'] }}@if ($plan['per_student']) · or {{ $plan['per_student'] }}/student @endif</p>
+                    <p class="m-0 text-sm {{ $featured ? 'text-ink-300' : 'text-muted' }}">{{ $plan['seats'] }}@if ($plan['per_student']) · or {{ $plan['per_student'] }} per student, per term @endif</p>
                     <p class="m-0 text-[15px] leading-[1.55]">{{ $plan['description'] }}</p>
                     <a
-                        href="{{ $plan['cta'] === 'Contact sales' ? route('contact', ['kind' => 'question']) : route('signup') }}"
+                        href="{{ $talkToUs ? route('contact', ['kind' => 'question']) : route('signup') }}"
                         @class([
                             'rounded-xl p-[13px] text-center text-[15px] font-semibold transition',
                             'bg-brand-600 text-white hover:bg-brand-700' => $featured,
-                            'bg-brand-50 text-brand-600 hover:bg-brand-100' => ! $featured && $plan['cta'] !== 'Contact sales',
-                            'bg-ink text-white hover:bg-brand-600' => ! $featured && $plan['cta'] === 'Contact sales',
+                            'bg-brand-50 text-brand-600 hover:bg-brand-100' => ! $featured && ! $talkToUs,
+                            'bg-ink text-white hover:bg-brand-600' => ! $featured && $talkToUs,
                         ])
                     >{{ $plan['cta'] }}</a>
                     <ul class="m-0 flex list-none flex-col gap-2.5 p-0 text-[15px]">
@@ -313,6 +362,29 @@
                 </article>
             @endforeach
         </div>
+
+        <div class="grid grid-cols-1 gap-[18px] lg:grid-cols-2">
+            <div class="flex flex-col gap-3 rounded-[26px] border border-line bg-white p-[26px]" data-reveal>
+                <h3 class="m-0 text-xl font-semibold">What’s in every plan</h3>
+                <ul class="m-0 grid list-none grid-cols-1 gap-2.5 p-0 text-[15px] sm:grid-cols-2">
+                    @foreach (['Every core module, CBT and payroll included', 'Free data migration from Excel or old software', 'Online fee payment for parents', 'Staff training before resumption', 'Nightly backups and role-based access', $trialDays.'-day free trial, no card needed'] as $included)
+                        <li class="flex items-start gap-2.5">
+                            <span class="mt-0.5 grid size-5 flex-none place-items-center rounded-md bg-naija-50 text-naija" aria-hidden="true"><x-lucide-check class="size-3" stroke-width="3" /></span>
+                            {{ $included }}
+                        </li>
+                    @endforeach
+                </ul>
+            </div>
+            @if ($perStudentExample)
+                <div class="flex flex-col gap-3 rounded-[26px] border border-line bg-white p-[26px]" data-reveal>
+                    <h3 class="m-0 text-xl font-semibold">Paying per student</h3>
+                    <p class="m-0 text-[15px] leading-relaxed text-muted">Each term, you pay only for the students on your roll. For example, on {{ $perStudentExample['plan'] }}, a school of {{ $perStudentExample['students'] }} students pays</p>
+                    <p class="m-0 text-2xl font-bold tracking-[-0.02em]">{{ $perStudentExample['students'] }} × {{ $perStudentExample['unit'] }} = {{ $perStudentExample['total'] }} <span class="text-base font-medium text-muted">a term</span></p>
+                    <p class="m-0 text-[15px] leading-relaxed text-muted">From {{ number_format($perStudentExample['breakEven']) }} students, the flat fee costs less.</p>
+                </div>
+            @endif
+        </div>
+
         @if ($addons)
             <div class="flex flex-col gap-4 rounded-[26px] border border-line bg-white p-[26px]" data-reveal>
                 <div class="flex flex-wrap items-baseline justify-between gap-2">

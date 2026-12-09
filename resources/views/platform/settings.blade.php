@@ -1,5 +1,5 @@
 <x-layouts.app title="Platform settings">
-    <x-page-header kicker="Platform console" title="Settings" description="Accounts every school on Ta’aleem shares: Paystack for school fees, and one email account for invitations, password resets and fee reminders." />
+    <x-page-header kicker="Platform console" title="Settings" description="Accounts every school on Ta’aleem shares: Paystack for school fees, one email account for invitations, password resets and fee reminders, and the company details on the public website." />
 
     @php
         $sourceLabel = fn (string $source): string => match ($source) {
@@ -10,6 +10,7 @@
         $settingsTab = match (true) {
             $errors->mail->isNotEmpty() || $errors->mailTest->isNotEmpty() => 'email',
             $errors->paystack->isNotEmpty() => 'paystack',
+            $errors->company->isNotEmpty() => 'company',
             default => 'paystack',
         };
     @endphp
@@ -21,7 +22,7 @@
         <input type="hidden" name="forget" value="1">
     </form>
 
-    <x-tabs :tabs="['paystack' => 'Paystack', 'email' => 'Email', 'sms' => 'SMS', 'about' => 'About']" :default="$settingsTab" label="Platform settings">
+    <x-tabs :tabs="['paystack' => 'Paystack', 'email' => 'Email', 'sms' => 'SMS', 'company' => 'Company', 'about' => 'About']" :default="$settingsTab" label="Platform settings">
         <x-tab name="paystack">
             <x-card :padding="false" class="overflow-hidden">
                 <div class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
@@ -172,6 +173,39 @@
                 </form>
 
                 <p class="m-0 border-t border-line px-5 py-3 text-sm text-muted sm:px-6">This month: {{ number_format((int) ($sms['thisMonth']->messages ?? 0)) }} SMS sent across all schools, {{ number_format((int) ($sms['thisMonth']->pages ?? 0)) }} pages.</p>
+            </x-card>
+        </x-tab>
+
+        <x-tab name="company">
+            <x-card :padding="false" class="overflow-hidden">
+                <div class="flex items-start gap-3 border-b border-line px-5 py-4 sm:px-6">
+                    <span class="grid size-10 flex-none place-items-center rounded-xl bg-brand-50 text-brand-600"><x-lucide-building-2 class="size-5" aria-hidden="true" /></span>
+                    <div>
+                        <h2 class="m-0 text-lg font-semibold">Company &amp; contact</h2>
+                        <p class="m-0 text-sm text-muted">Shown in the website footer, on the contact page and in the privacy policy and terms. Schools trust a site that says who runs it.</p>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ route('platform.settings.company') }}" class="grid grid-cols-1 gap-4 p-5 sm:grid-cols-6 sm:p-6">
+                    @csrf
+                    @method('PUT')
+                    <div class="sm:col-span-4"><x-field label="Registered company name" name="company_name" bag="company" :value="old('company_name', $company['name'])" placeholder="Example Technologies Ltd" autocomplete="organization" /></div>
+                    <div class="sm:col-span-2"><x-field label="RC number" name="company_rc_number" bag="company" :value="old('company_rc_number', $company['rcNumber'])" placeholder="RC 1234567" hint="From your CAC certificate." /></div>
+                    <div class="sm:col-span-6"><x-field label="Office address" name="company_address" bag="company" :value="old('company_address', $company['address'])" placeholder="12 Example Street, Wuse 2, Abuja" autocomplete="street-address" /></div>
+                    <div class="sm:col-span-2"><x-field label="Email" name="contact_email" type="email" bag="company" :value="old('contact_email', $company['email'])" required /></div>
+                    <div class="sm:col-span-2"><x-field label="Phone" name="contact_phone" type="tel" bag="company" :value="old('contact_phone', $company['phone'])" placeholder="0803 123 4567" /></div>
+                    <div class="sm:col-span-2"><x-field label="WhatsApp" name="contact_whatsapp" type="tel" bag="company" :value="old('contact_whatsapp', $company['whatsapp'])" placeholder="0803 123 4567" /></div>
+                    <fieldset class="m-0 grid grid-cols-1 gap-4 border-0 p-0 sm:col-span-6 sm:grid-cols-2">
+                        <legend class="mb-3 text-sm font-semibold">Social media links (optional)</legend>
+                        @foreach (['facebook' => 'Facebook', 'instagram' => 'Instagram', 'x' => 'X (Twitter)', 'linkedin' => 'LinkedIn'] as $network => $networkLabel)
+                            <x-field :label="$networkLabel" :name="'social_'.$network" type="url" bag="company" :value="old('social_'.$network, $company['socials'][$network] ?? null)" placeholder="https://" />
+                        @endforeach
+                    </fieldset>
+                    <div class="flex flex-wrap items-center gap-3 sm:col-span-6">
+                        <x-button variant="brand" icon="check">Save company details</x-button>
+                        <span class="text-sm text-muted">Leave a field blank to use the server’s .env value.</span>
+                    </div>
+                </form>
             </x-card>
         </x-tab>
 

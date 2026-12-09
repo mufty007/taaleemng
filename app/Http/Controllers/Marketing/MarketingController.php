@@ -20,10 +20,12 @@ class MarketingController extends Controller
             'reportRows' => LandingContent::reportRows(),
             'invoices' => LandingContent::invoices(),
             'payroll' => LandingContent::payroll(),
-            'attendanceWeek' => LandingContent::attendanceWeek(),
+            'attendance' => LandingContent::attendance(),
             'roles' => LandingContent::roles(),
             'steps' => LandingContent::steps(),
             'plans' => LandingContent::plans(),
+            'perStudentExample' => LandingContent::perStudentExample(),
+            'trialDays' => (int) config('taaleem.trial_days'),
             'addons' => LandingContent::addons(),
             'faqs' => LandingContent::faqs(),
         ]);
@@ -36,7 +38,7 @@ class MarketingController extends Controller
         return view('marketing.contact', [
             'kinds' => DemoRequestKind::cases(),
             'selectedKind' => old('kind', $kind->value),
-            'studentCounts' => ['Under 50', '50–150', '150–400', '400+'],
+            'studentCounts' => LandingContent::studentBands(),
         ]);
     }
 

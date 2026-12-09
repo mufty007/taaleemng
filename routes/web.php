@@ -31,6 +31,13 @@ Route::get('/', [MarketingController::class, 'home'])->name('home');
 Route::get('/contact', [MarketingController::class, 'contact'])->name('contact');
 Route::get('/privacy', [MarketingController::class, 'legal'])->defaults('page', 'privacy')->name('privacy');
 Route::get('/terms', [MarketingController::class, 'legal'])->defaults('page', 'terms')->name('terms');
+
+// Addresses people type or share for sections of the home page.
+Route::redirect('/pricing', '/#pricing')->name('pricing');
+Route::redirect('/features', '/#spotlight');
+Route::redirect('/modules', '/#modules');
+Route::redirect('/faq', '/#faq');
+Route::redirect('/register', '/signup');
 Route::get('/signup', [SchoolSignupController::class, 'create'])->middleware('guest')->name('signup');
 Route::post('/signup', [SchoolSignupController::class, 'store'])->middleware(['guest', 'throttle:10,1'])->name('signup.store');
 Route::post('/demo-requests', [DemoRequestController::class, 'store'])
@@ -619,5 +626,6 @@ Route::middleware('auth')->group(function () {
             Route::post('/settings/mail/test', [Platform\SettingsController::class, 'testMail'])->middleware('throttle:6,1')->name('settings.mail.test');
             Route::put('/settings/sms', [Platform\SettingsController::class, 'updateSms'])->name('settings.sms');
             Route::post('/settings/sms/test', [Platform\SettingsController::class, 'testSms'])->middleware('throttle:6,1')->name('settings.sms.test');
+            Route::put('/settings/company', [Platform\SettingsController::class, 'updateCompany'])->name('settings.company');
         });
 });

@@ -12,6 +12,15 @@
         ['label' => 'FAQ', 'href' => $section('faq')],
         ['label' => 'Contact', 'href' => route('contact'), 'active' => request()->routeIs('contact')],
     ];
+    $company = [
+        'legalName' => \App\Support\Marketing\CompanyDetails::legalName(),
+        'rcNumber' => \App\Support\Marketing\CompanyDetails::rcNumber(),
+        'email' => \App\Support\Marketing\CompanyDetails::email(),
+        'phone' => \App\Support\Marketing\CompanyDetails::phone(),
+        'whatsapp' => \App\Support\Marketing\CompanyDetails::whatsApp(),
+        'address' => \App\Support\Marketing\CompanyDetails::address(),
+        'socials' => \App\Support\Marketing\CompanyDetails::socials(),
+    ];
 @endphp
 
 <x-layouts.base :title="$title" :description="$description ?? 'Enrolment, school fees, CBT exams, results, payroll and attendance in one system, built for Nigerian schools.'">
@@ -73,28 +82,51 @@
 
         <footer class="mx-auto flex max-w-[1200px] flex-col gap-10 px-4 pt-12 pb-10 sm:px-6">
             <div class="grid grid-cols-2 gap-8 md:grid-cols-4">
-                <div class="col-span-2 flex flex-col gap-3">
+                <div class="col-span-2 flex flex-col gap-4">
                     <x-logo class="h-[30px] self-start" />
                     <p class="m-0 max-w-[320px] text-[15px] leading-relaxed text-muted">School management for Nigerian nursery, primary, secondary and Islamiyya schools.</p>
+                    <ul class="m-0 flex list-none flex-col gap-2 p-0 text-[15px]">
+                        <li><a href="mailto:{{ $company['email'] }}" class="inline-flex items-center gap-2 text-muted hover:text-ink"><x-lucide-mail class="size-4 flex-none" aria-hidden="true" />{{ $company['email'] }}</a></li>
+                        @if ($company['phone'])
+                            <li><a href="{{ $company['phone']['href'] }}" class="inline-flex items-center gap-2 text-muted hover:text-ink"><x-lucide-phone class="size-4 flex-none" aria-hidden="true" />{{ $company['phone']['display'] }}</a></li>
+                        @endif
+                        @if ($company['whatsapp'])
+                            <li><a href="{{ $company['whatsapp']['href'] }}" class="inline-flex items-center gap-2 text-muted hover:text-ink" rel="noopener" target="_blank"><x-lucide-message-circle class="size-4 flex-none" aria-hidden="true" />WhatsApp {{ $company['whatsapp']['display'] }}</a></li>
+                        @endif
+                        @if ($company['address'])
+                            <li class="flex items-start gap-2 text-muted"><x-lucide-map-pin class="mt-1 size-4 flex-none" aria-hidden="true" /><span class="max-w-[300px]">{{ $company['address'] }}</span></li>
+                        @endif
+                    </ul>
+                    @if ($company['socials'])
+                        <div class="flex gap-2">
+                            @foreach ($company['socials'] as $social)
+                                <a href="{{ $social['href'] }}" rel="noopener" target="_blank" class="grid size-9 place-items-center rounded-[10px] border border-line bg-white text-muted transition hover:border-brand hover:text-ink" aria-label="{{ config('app.name') }} on {{ $social['label'] }}">
+                                    <x-dynamic-component :component="'lucide-'.$social['icon']" class="size-4" aria-hidden="true" />
+                                </a>
+                            @endforeach
+                        </div>
+                    @endif
                 </div>
                 <div class="flex flex-col gap-2.5 text-[15px]">
                     <span class="font-semibold">Product</span>
                     <a href="{{ $section('modules') }}" class="text-muted hover:text-ink">All modules</a>
-                    <a href="{{ $section('spotlight') }}" class="text-muted hover:text-ink">Results processing</a>
-                    <a href="{{ $section('spotlight') }}" class="text-muted hover:text-ink">Exams &amp; CBT</a>
-                    <a href="{{ $section('spotlight') }}" class="text-muted hover:text-ink">School fees</a>
-                    <a href="{{ $section('spotlight') }}" class="text-muted hover:text-ink">Staff &amp; payroll</a>
+                    <a href="{{ $section('spot-tab-results') }}" class="text-muted hover:text-ink">Results processing</a>
+                    <a href="{{ $section('spot-tab-cbt') }}" class="text-muted hover:text-ink">Exams &amp; CBT</a>
+                    <a href="{{ $section('spot-tab-fees') }}" class="text-muted hover:text-ink">School fees</a>
+                    <a href="{{ $section('spot-tab-payroll') }}" class="text-muted hover:text-ink">Staff &amp; payroll</a>
+                    <a href="{{ $section('pricing') }}" class="text-muted hover:text-ink">Pricing</a>
                 </div>
                 <div class="flex flex-col gap-2.5 text-[15px]">
                     <span class="font-semibold">Company</span>
                     <a href="{{ route('contact') }}" class="text-muted hover:text-ink">Contact</a>
-                    <a href="{{ route('privacy') }}" class="text-muted hover:text-ink">Privacy</a>
-                    <a href="{{ route('terms') }}" class="text-muted hover:text-ink">Terms</a>
+                    <a href="{{ route('privacy') }}" class="text-muted hover:text-ink">Privacy policy</a>
+                    <a href="{{ route('terms') }}" class="text-muted hover:text-ink">Terms of service</a>
+                    <a href="{{ route('signup') }}" class="text-muted hover:text-ink">Start free trial</a>
                     <a href="{{ route('login') }}" class="text-muted hover:text-ink">Log in</a>
                 </div>
             </div>
             <div class="flex flex-wrap justify-between gap-3 border-t border-line pt-6 text-sm text-muted">
-                <span>© {{ now()->year }} Ta’aleem. All rights reserved.</span>
+                <span>© {{ now()->year }} {{ $company['legalName'] }}@if ($company['rcNumber']) · {{ $company['rcNumber'] }}@endif. All rights reserved.</span>
                 <span>Made for Nigerian schools, with care.</span>
             </div>
         </footer>

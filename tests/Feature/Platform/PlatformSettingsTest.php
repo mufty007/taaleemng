@@ -104,3 +104,36 @@ it('sends a test email so the admin knows the settings work', function () {
 
     Mail::assertSent(SmtpTestMail::class, fn (SmtpTestMail $mail) => $mail->hasTo('check@example.test'));
 });
+
+it('saves the company details the public website shows', function () {
+    $this->actingAs($this->admin)->get(route('platform.settings.edit'))->assertOk()->assertSee('data-tab="company"', false);
+
+    $this->actingAs($this->admin)->put(route('platform.settings.company'), [
+        'company_name' => 'Example Edtech Ltd',
+        'company_rc_number' => 'RC 1234567',
+        'company_address' => '12 Example Street, Wuse 2, Abuja',
+        'contact_email' => 'Hello@Example.ng',
+        'contact_phone' => '0803 123 4567',
+        'contact_whatsapp' => '0809 123 4567',
+        'social_instagram' => 'https://instagram.com/example',
+    ])->assertRedirect(route('platform.settings.edit').'#company');
+
+    expect(PlatformSettings::get('contact_phone'))->toBe('+2348031234567')
+        ->and(PlatformSettings::get('contact_email'))->toBe('hello@example.ng');
+
+    PlatformSettings::apply();
+
+    $this->get(route('contact'))
+        ->assertOk()
+        ->assertSee('Example Edtech Ltd · RC 1234567', false)
+        ->assertSee('https://wa.me/2348091234567', false)
+        ->assertSee('hello@example.ng');
+});
+
+it('rejects a company phone number that is not Nigerian, and keeps schools out', function () {
+    $this->actingAs($this->admin)->put(route('platform.settings.company'), ['contact_email' => 'hello@example.ng', 'contact_whatsapp' => '12345'])
+        ->assertSessionHasErrorsIn('company', ['contact_whatsapp']);
+
+    $schoolAdmin = memberOf(schoolWithRoles(), SchoolRole::SchoolAdmin);
+    $this->actingAs($schoolAdmin)->put(route('platform.settings.company'), ['contact_email' => 'x@y.ng'])->assertNotFound();
+});

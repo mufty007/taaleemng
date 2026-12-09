@@ -32,13 +32,7 @@
                     <label for="staff-password" class="text-sm font-semibold">Password</label>
                     <a href="{{ route('password.request') }}" class="text-sm font-medium text-brand-600 hover:text-ink">Forgot password?</a>
                 </div>
-                <div x-data="{ show: false }" class="relative">
-                    <input id="staff-password" name="password" :type="show ? 'text' : 'password'" type="password" autocomplete="current-password" required class="field pr-12">
-                    <button type="button" @click="show = ! show" class="absolute top-1/2 right-2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-muted hover:text-ink" :aria-label="show ? 'Hide password' : 'Show password'" aria-label="Show password">
-                        <x-lucide-eye class="size-[18px]" x-show="! show" aria-hidden="true" />
-                        <x-lucide-eye-off class="size-[18px]" x-show="show" x-cloak aria-hidden="true" />
-                    </button>
-                </div>
+                <x-password-input id="staff-password" required />
             </div>
 
             <label class="flex items-center gap-2.5 text-[15px] text-muted">
@@ -58,7 +52,7 @@
             </div>
             <div class="flex flex-col gap-1.5">
                 <label for="student-password" class="text-sm font-semibold">Password</label>
-                <input id="student-password" name="password" type="password" autocomplete="current-password" required class="field">
+                <x-password-input id="student-password" required />
                 <p class="text-[13px] text-muted">Your school gave you this password. Forgot it? Ask your form teacher or the school office.</p>
             </div>
             <x-button variant="brand" size="lg" class="w-full">Log in</x-button>

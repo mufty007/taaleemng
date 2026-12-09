@@ -29,7 +29,7 @@ class DemoRequestController extends Controller
             'source' => $source,
             'name' => $data['name'] ?? null,
             'email' => $data['email'] ?? $email,
-            'phone' => $phone,
+            'phone' => filled($data['phone'] ?? null) ? User::normalisePhone($data['phone']) : $phone,
             'school_name' => $data['school_name'] ?? null,
             'student_count' => $data['student_count'] ?? null,
             'message' => $data['message'] ?? null,

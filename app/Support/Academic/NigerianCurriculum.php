@@ -24,7 +24,7 @@ final class NigerianCurriculum
         return match ($type) {
             SchoolType::NurseryPrimary, SchoolType::Islamiyya => [ClassSection::Nursery, ClassSection::Primary],
             SchoolType::Secondary => [ClassSection::Junior, ClassSection::Senior],
-            SchoolType::Combined => [ClassSection::Nursery, ClassSection::Primary, ClassSection::Junior, ClassSection::Senior],
+            SchoolType::Combined, SchoolType::IntegratedIslamiyya => [ClassSection::Nursery, ClassSection::Primary, ClassSection::Junior, ClassSection::Senior],
         };
     }
 
@@ -55,7 +55,7 @@ final class NigerianCurriculum
 
     /**
      * The subject catalogue. 'streams' limits a senior subject to those streams (null = all).
-     * 'islamiyya' subjects are only added for Islamiyya schools; 'language' picks the one Nigerian
+     * 'islamiyya' subjects are only added for schools that teach Islamiyya; 'language' picks the one Nigerian
      * language a school teaches by default.
      *
      * @return list<array{name: string, code: string, category: SubjectCategory, sections: list<ClassSection>, streams?: list<string>, islamiyya?: bool}>
@@ -116,11 +116,11 @@ final class NigerianCurriculum
         $sections = self::sectionsFor($type);
 
         return array_values(array_filter(self::subjects(), function (array $subject) use ($type, $sections): bool {
-            if (($subject['islamiyya'] ?? false) && $type !== SchoolType::Islamiyya) {
+            if (($subject['islamiyya'] ?? false) && ! $type->teachesIslamiyya()) {
                 return false;
             }
 
-            if ($type === SchoolType::Islamiyya && $subject['code'] === 'CRS') {
+            if ($type->teachesIslamiyya() && $subject['code'] === 'CRS') {
                 return false;
             }
 

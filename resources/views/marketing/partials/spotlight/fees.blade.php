@@ -5,9 +5,13 @@
             <div class="h-full w-[77%] rounded-full bg-naija"></div>
         </div>
         <div class="flex justify-between text-[13px] text-muted">
-            <span>Collected <b class="text-ink">₦14,120,000</b></span>
-            <span>Owing <b class="text-ink">₦4,330,000</b></span>
+            <span>Collected <b class="text-ink">₦52,730,000</b></span>
+            <span>Owing <b class="text-ink">₦15,750,000</b></span>
         </div>
+    </div>
+    <div class="flex items-center justify-between px-4 pt-1 text-[11px] font-semibold tracking-[0.05em] text-muted" aria-hidden="true">
+        <span>JSS 2A · FIRST TERM</span>
+        <span>PAID · OWING</span>
     </div>
     @foreach ($invoices as $invoice)
         @php($statusTone = ['Paid' => 'naija', 'Owing' => 'danger'][$invoice['status']] ?? 'gold')
@@ -16,7 +20,10 @@
                 <div class="text-[15px] font-semibold">{{ $invoice['name'] }}</div>
                 <div class="text-xs text-muted">{{ $invoice['detail'] }}</div>
             </div>
-            <span class="font-semibold">{{ $invoice['amount'] }}</span>
+            <div class="text-right">
+                <div class="font-semibold"><span class="sr-only">Paid </span>{{ $invoice['paid'] }}</div>
+                <div @class(['text-xs', 'font-semibold text-danger' => $invoice['owing'], 'text-muted' => ! $invoice['owing']])>{{ $invoice['owing'] ? $invoice['owing'].' owing' : 'Nothing owing' }}</div>
+            </div>
             <x-badge :tone="$statusTone">{{ $invoice['status'] }}</x-badge>
         </div>
     @endforeach

@@ -3,7 +3,7 @@
         <div class="mb-10 flex flex-col gap-3 text-center" data-enter>
             <div class="kicker">Start free trial</div>
             <h1 class="m-0 text-[clamp(36px,5vw,56px)] leading-[1.05] font-bold tracking-[-0.04em]">Create your school on Ta’aleem</h1>
-            <p class="m-0 text-[17px] text-muted">{{ config('taaleem.trial_days') }} days free. Every plan includes all features — pick seats that fit your school, then choose flat fee or per-student billing.</p>
+            <p class="m-0 text-[17px] text-muted">{{ $trialDays }} days free with every module switched on, and no card needed. Choose the plan that fits your school’s size; you only pay once the trial ends.</p>
         </div>
 
         <form method="POST" action="{{ route('signup.store') }}" class="flex flex-col gap-6 rounded-[28px] border border-line bg-white p-6 sm:p-8" data-enter>
@@ -12,7 +12,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-field label="School name" name="school_name" :value="old('school_name')" required placeholder="Greenfield Academy" />
                 <x-select-field label="School type" name="school_type" :options="$schoolTypes" :value="old('school_type')" placeholder="Choose type" required />
-                <x-field label="State" name="state" :value="old('state')" placeholder="FCT" />
+                <x-select-field label="State" name="state" :options="$states" :value="old('state')" placeholder="Choose state" />
                 <x-select-field label="Class structure" name="class_structure" :options="$classStructures" :value="old('class_structure', 'arms')" required />
             </div>
 
@@ -27,7 +27,10 @@
                             </span>
                             <span class="text-sm text-muted">{{ number_format($plan['max_students']) }} students · {{ number_format($plan['max_staff']) }} staff</span>
                             <span class="text-sm font-semibold">{{ $plan['flat_termly'] ?? '—' }} / term</span>
-                            <span class="text-xs text-muted">or {{ $plan['per_student'] ?? '—' }} / student</span>
+                            @if ($plan['flat_annual'])
+                                <span class="text-xs text-muted">or {{ $plan['flat_annual'] }} / year</span>
+                            @endif
+                            <span class="text-xs text-muted">or {{ $plan['per_student'] ?? '—' }} per student, per term</span>
                         </label>
                     @endforeach
                 </div>
@@ -44,13 +47,23 @@
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-field label="Your name" name="admin_name" :value="old('admin_name')" required />
-                <x-field label="Work email" name="admin_email" type="email" :value="old('admin_email')" required />
+                <x-field label="Work email" name="admin_email" type="email" :value="old('admin_email')" autocomplete="email" required />
+                <x-field label="Phone or WhatsApp" name="phone" type="tel" :value="old('phone')" placeholder="0803 123 4567" autocomplete="tel" hint="Optional. We’ll call to help you set up." />
+                <div class="hidden sm:block" aria-hidden="true"></div>
                 <x-field label="Password" name="password" type="password" required autocomplete="new-password" />
                 <x-field label="Confirm password" name="password_confirmation" type="password" required autocomplete="new-password" />
             </div>
 
+            <div class="flex flex-col gap-1.5">
+                <label class="flex items-start gap-2.5 text-[15px] text-muted">
+                    <input type="checkbox" name="terms" value="1" class="mt-1 size-4 flex-none rounded accent-brand-600" @checked(old('terms')) required @error('terms') aria-invalid="true" aria-describedby="terms-error" @enderror>
+                    <span>I agree to the <a href="{{ route('terms') }}" target="_blank" class="font-semibold text-brand-600 hover:text-ink">terms of service</a> and the <a href="{{ route('privacy') }}" target="_blank" class="font-semibold text-brand-600 hover:text-ink">privacy policy</a>, and I may sign up for this school.</span>
+                </label>
+                @error('terms')<p id="terms-error" class="m-0 text-[13px] font-medium text-danger">{{ $message }}</p>@enderror
+            </div>
+
             <x-button variant="brand" size="lg" icon="arrow-right" class="self-start">Start free trial</x-button>
-            <p class="m-0 text-sm text-muted">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-brand-600 hover:text-ink">Sign in</a>.</p>
+            <p class="m-0 text-sm text-muted">Already have an account? <a href="{{ route('login') }}" class="font-semibold text-brand-600 hover:text-ink">Log in</a>.</p>
         </form>
     </section>
 </x-layouts.marketing>
