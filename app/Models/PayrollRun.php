@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'year', 'month', 'term_id', 'status', 'gross_total', 'deductions_total', 'net_total',
+    'paye_total', 'pension_employee_total', 'pension_employer_total', 'nhf_total',
     'headcount', 'prepared_by', 'paid_at', 'voided_at', 'void_reason',
 ])]
 class PayrollRun extends Model
@@ -53,6 +54,10 @@ class PayrollRun extends Model
             'gross_total' => 'integer',
             'deductions_total' => 'integer',
             'net_total' => 'integer',
+            'paye_total' => 'integer',
+            'pension_employee_total' => 'integer',
+            'pension_employer_total' => 'integer',
+            'nhf_total' => 'integer',
             'headcount' => 'integer',
             'paid_at' => 'datetime',
             'voided_at' => 'datetime',
@@ -86,6 +91,22 @@ class PayrollRun extends Model
     public function label(): string
     {
         return Carbon::createFromDate($this->year, $this->month, 1)->format('F Y');
+    }
+
+    /**
+     * Employee and school pension together: what goes to the pension administrators.
+     */
+    public function pensionTotal(): int
+    {
+        return $this->pension_employee_total + $this->pension_employer_total;
+    }
+
+    /**
+     * What the month costs the school: gross pay plus its pension share.
+     */
+    public function employerCost(): int
+    {
+        return $this->gross_total + $this->pension_employer_total;
     }
 
     public function isVoid(): bool

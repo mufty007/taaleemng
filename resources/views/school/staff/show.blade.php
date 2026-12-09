@@ -83,19 +83,68 @@
         @if ($canSeePay)
             <x-tab name="pay" class="max-w-2xl">
                 <x-card>
-                    <h2 class="m-0 mb-4 text-lg font-semibold">Pay</h2>
-                    <dl class="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 text-[15px]">
-                        <dt class="text-muted">Basic salary</dt>
-                        <dd class="m-0 font-medium">{{ $staff->basic_salary ? \App\Support\Money::format($staff->basic_salary).'/month' : 'Not set' }}</dd>
-                        @if ($staff->basic_salary)
-                            <dt class="text-muted">Allowances</dt>
-                            <dd class="m-0 font-medium">{{ \App\Support\Money::format($staff->allowances) }}</dd>
-                            <dt class="text-muted">Deductions</dt>
-                            <dd class="m-0 font-medium">{{ \App\Support\Money::format($staff->deductions) }}</dd>
+                    <div class="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+                        <h2 class="m-0 text-lg font-semibold">Pay each month</h2>
+                        @if ($pay)
+                            <span class="text-sm text-muted">From the figures on file today</span>
+                        @endif
+                    </div>
+                    @if (! $pay)
+                        <p class="m-0 text-[15px] text-muted">No basic salary is set, so payroll skips them.</p>
+                    @else
+                        <dl class="m-0 grid grid-cols-[minmax(0,1fr)_auto] gap-x-6 gap-y-2.5 text-[15px]">
+                            <dt class="text-muted">Basic salary</dt>
+                            <dd class="m-0 text-right font-mono">{{ \App\Support\Money::format($pay->basic) }}</dd>
+                            @if ($pay->housing > 0)
+                                <dt class="text-muted">Housing allowance</dt>
+                                <dd class="m-0 text-right font-mono">{{ \App\Support\Money::format($pay->housing) }}</dd>
+                            @endif
+                            @if ($pay->transport > 0)
+                                <dt class="text-muted">Transport allowance</dt>
+                                <dd class="m-0 text-right font-mono">{{ \App\Support\Money::format($pay->transport) }}</dd>
+                            @endif
+                            @if ($pay->otherAllowances > 0)
+                                <dt class="text-muted">Other allowances</dt>
+                                <dd class="m-0 text-right font-mono">{{ \App\Support\Money::format($pay->otherAllowances) }}</dd>
+                            @endif
+                            <dt class="border-t border-line pt-2.5 font-semibold">Gross pay</dt>
+                            <dd class="m-0 border-t border-line pt-2.5 text-right font-mono font-semibold">{{ \App\Support\Money::format($pay->gross()) }}</dd>
+                            <dt class="text-muted">PAYE tax</dt>
+                            <dd class="m-0 text-right font-mono text-danger">−{{ \App\Support\Money::format($pay->paye) }}</dd>
+                            @if ($pay->pensionEmployee > 0)
+                                <dt class="text-muted">Pension ({{ \App\Support\Finance\Payroll\PayrollSettings::percent($payrollSettings->pensionEmployeeRate) }})</dt>
+                                <dd class="m-0 text-right font-mono text-danger">−{{ \App\Support\Money::format($pay->pensionEmployee) }}</dd>
+                            @endif
+                            @if ($pay->nhf > 0)
+                                <dt class="text-muted">National Housing Fund</dt>
+                                <dd class="m-0 text-right font-mono text-danger">−{{ \App\Support\Money::format($pay->nhf) }}</dd>
+                            @endif
+                            @if ($pay->otherDeductions > 0)
+                                <dt class="text-muted">Other deductions</dt>
+                                <dd class="m-0 text-right font-mono text-danger">−{{ \App\Support\Money::format($pay->otherDeductions) }}</dd>
+                            @endif
+                            <dt class="border-t border-line pt-2.5 text-base font-bold">Net pay</dt>
+                            <dd class="m-0 border-t border-line pt-2.5 text-right font-mono text-base font-bold text-brand-700">{{ \App\Support\Money::format($pay->net()) }}</dd>
+                        </dl>
+                        @if ($pay->pensionEmployer > 0)
+                            <p class="m-0 mt-4 rounded-xl bg-brand-50 px-4 py-3 text-sm">The school adds {{ \App\Support\Money::format($pay->pensionEmployer) }} to their pension, so they cost {{ \App\Support\Money::format($pay->employerCost()) }} a month.</p>
+                        @endif
+
+                        <dl class="m-0 mt-5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-3 border-t border-line pt-5 text-[15px]">
+                            <dt class="text-muted">Tax ID</dt>
+                            <dd class="m-0 font-medium">{{ $staff->tax_id ?? 'Not recorded' }}</dd>
+                            <dt class="text-muted">Pension</dt>
+                            <dd class="m-0 font-medium">{{ $staff->pays_pension ? (($staff->pension_pin ?? 'No RSA PIN yet').($staff->pension_administrator ? ' · '.$staff->pension_administrator : '')) : 'Not on the pension scheme' }}</dd>
+                            <dt class="text-muted">NHF</dt>
+                            <dd class="m-0 font-medium">{{ $staff->pays_nhf ? ($staff->nhf_number ?? 'Contributes · no NHF number yet') : 'Does not contribute' }}</dd>
+                            @if ($staff->annual_rent > 0)
+                                <dt class="text-muted">Rent declared</dt>
+                                <dd class="m-0 font-medium">{{ \App\Support\Money::format($staff->annual_rent) }} a year</dd>
+                            @endif
                             <dt class="text-muted">Bank</dt>
                             <dd class="m-0 font-medium">{{ $staff->bank_name ? $staff->bank_name.($staff->bank_account_number ? ' · '.$staff->bank_account_number : '') : '—' }}</dd>
-                        @endif
-                    </dl>
+                        </dl>
+                    @endif
                 </x-card>
             </x-tab>
         @endif

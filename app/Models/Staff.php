@@ -5,6 +5,9 @@ namespace App\Models;
 use App\Enums\EmploymentType;
 use App\Enums\Gender;
 use App\Enums\StaffStatus;
+use App\Support\Finance\Payroll\PayBreakdown;
+use App\Support\Finance\Payroll\PayCalculator;
+use App\Support\Finance\Payroll\PayrollSettings;
 use App\Support\Tenancy\BelongsToSchool;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -25,13 +28,20 @@ use Illuminate\Support\Str;
  * @property EmploymentType $employment_type
  * @property Carbon|null $date_employed
  * @property int|null $basic_salary
- * @property int $allowances
- * @property int $deductions
+ * @property int $housing_allowance
+ * @property int $transport_allowance
+ * @property int $allowances Other allowances (not housing or transport).
+ * @property int $deductions Other deductions: loans, cooperative, salary advances.
+ * @property int $annual_rent Rent paid in a year, declared for rent relief.
+ * @property bool $pays_pension
+ * @property bool $pays_nhf
  */
 #[Fillable([
     'user_id', 'staff_no', 'title', 'first_name', 'last_name', 'other_names', 'gender', 'phone',
     'email', 'designation', 'department', 'employment_type', 'date_employed', 'qualification', 'photo_path', 'status',
-    'basic_salary', 'allowances', 'deductions', 'bank_name', 'bank_account_name', 'bank_account_number',
+    'basic_salary', 'housing_allowance', 'transport_allowance', 'allowances', 'deductions', 'annual_rent',
+    'tax_id', 'pays_pension', 'pension_pin', 'pension_administrator', 'pays_nhf', 'nhf_number',
+    'bank_name', 'bank_code', 'bank_account_name', 'bank_account_number',
 ])]
 class Staff extends Model
 {
@@ -50,8 +60,13 @@ class Staff extends Model
             'employment_type' => EmploymentType::class,
             'date_employed' => 'date',
             'basic_salary' => 'integer',
+            'housing_allowance' => 'integer',
+            'transport_allowance' => 'integer',
             'allowances' => 'integer',
             'deductions' => 'integer',
+            'annual_rent' => 'integer',
+            'pays_pension' => 'boolean',
+            'pays_nhf' => 'boolean',
         ];
     }
 
@@ -128,15 +143,20 @@ class Staff extends Model
     }
 
     /**
+     * This month's pay from the figures on file, with PAYE, pension and NHF worked out,
+     * or null when no basic salary is set.
+     */
+    public function payBreakdown(?PayrollSettings $settings = null): ?PayBreakdown
+    {
+        return PayCalculator::forStaff($this, $settings ?? PayrollSettings::current());
+    }
+
+    /**
      * Net monthly pay from the salary fields on file (kobo).
      */
-    public function netMonthlyPay(): ?int
+    public function netMonthlyPay(?PayrollSettings $settings = null): ?int
     {
-        if ($this->basic_salary === null || $this->basic_salary <= 0) {
-            return null;
-        }
-
-        return max(0, (int) $this->basic_salary + (int) $this->allowances - (int) $this->deductions);
+        return $this->payBreakdown($settings)?->net();
     }
 
     public function initials(): string

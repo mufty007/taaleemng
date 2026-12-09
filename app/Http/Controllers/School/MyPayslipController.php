@@ -34,6 +34,8 @@ class MyPayslipController extends Controller
                 'net' => Money::format((int) $thisYear->sum('net_pay')),
                 'gross' => Money::format((int) $thisYear->sum(fn (PayrollLine $line) => $line->gross())),
                 'deductions' => Money::format((int) $thisYear->sum('deductions')),
+                'paye' => Money::format((int) $thisYear->sum('paye')),
+                'pension' => Money::format((int) $thisYear->sum(fn (PayrollLine $line) => $line->pension_employee + $line->pension_employer)),
             ],
         ]);
     }

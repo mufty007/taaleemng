@@ -8,7 +8,7 @@
     <section class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
         <x-stat-card label="Net pay this year" :value="$yearToDate['net']" icon="banknote" tone="naija" />
         <x-stat-card label="Gross this year" :value="$yearToDate['gross']" icon="arrow-up-right" tone="brand" />
-        <x-stat-card label="Deductions this year" :value="$yearToDate['deductions']" icon="minus" tone="gold" />
+        <x-stat-card label="Deductions this year" :value="$yearToDate['deductions']" icon="minus" tone="gold" :hint="'PAYE '.$yearToDate['paye'].' · into your pension '.$yearToDate['pension']" />
     </section>
 
     <x-card :padding="false">

@@ -28,24 +28,39 @@
             <div class="text-sm text-muted">Account name</div>
             <div class="font-semibold">{{ $line->bank_account_name ?? '—' }}</div>
         </div>
+        @if ($line->tax_id || $line->pension_pin)
+            <div>
+                <div class="text-sm text-muted">Tax ID</div>
+                <div class="font-semibold">{{ $line->tax_id ?? '—' }}</div>
+            </div>
+            <div>
+                <div class="text-sm text-muted">RSA PIN</div>
+                <div class="font-semibold">{{ $line->pension_pin ? $line->pension_pin.($line->pension_administrator ? ' · '.$line->pension_administrator : '') : '—' }}</div>
+            </div>
+        @endif
     </section>
 
+    @php($rows = $line->payslipRows())
     <table class="w-full border-collapse text-left text-[15px]">
         <tbody>
+            @foreach ($rows['earnings'] as $label => $amount)
+                <tr class="border-b border-line">
+                    <td class="py-2.5 text-muted">{{ $label }}</td>
+                    <td class="py-2.5 text-right font-mono font-semibold">{{ Money::format($amount) }}</td>
+                </tr>
+            @endforeach
             <tr class="border-b border-line">
-                <td class="py-2.5 text-muted">Basic salary</td>
-                <td class="py-2.5 text-right font-mono font-semibold">{{ Money::format($line->basic_salary) }}</td>
-            </tr>
-            <tr class="border-b border-line">
-                <td class="py-2.5 text-muted">Allowances</td>
-                <td class="py-2.5 text-right font-mono font-semibold">{{ Money::format($line->allowances) }}</td>
-            </tr>
-            <tr class="border-b border-line">
-                <td class="py-2.5 font-medium">Gross</td>
+                <td class="py-2.5 font-medium">Gross pay</td>
                 <td class="py-2.5 text-right font-mono font-semibold">{{ Money::format($line->gross()) }}</td>
             </tr>
+            @foreach ($rows['deductions'] as $label => $amount)
+                <tr class="border-b border-line">
+                    <td class="py-2.5 text-muted">{{ $label }}</td>
+                    <td class="py-2.5 text-right font-mono font-semibold">−{{ Money::format($amount) }}</td>
+                </tr>
+            @endforeach
             <tr class="border-b border-line">
-                <td class="py-2.5 text-muted">Deductions</td>
+                <td class="py-2.5 font-medium">Total deductions</td>
                 <td class="py-2.5 text-right font-mono font-semibold">{{ Money::format($line->deductions) }}</td>
             </tr>
             <tr>
@@ -54,6 +69,10 @@
             </tr>
         </tbody>
     </table>
+
+    @if ($line->pension_employer > 0)
+        <p class="m-0 mt-3 text-sm text-muted">The school also paid {{ Money::format($line->pension_employer) }} into your pension this month ({{ Money::format($line->pension_employee + $line->pension_employer) }} in all).</p>
+    @endif
 
     <div class="mt-4 rounded-xl bg-brand-50 px-4 py-3 text-[15px]">
         <span class="text-sm text-muted">The sum of</span>

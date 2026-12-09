@@ -15,9 +15,11 @@
                 <th scope="col" class="py-2 pr-2">Staff</th>
                 <th scope="col" class="py-2 pr-2">Designation</th>
                 <th scope="col" class="py-2 pr-2">Bank</th>
-                <th scope="col" class="py-2 pr-2 text-right">Basic</th>
-                <th scope="col" class="py-2 pr-2 text-right">Allow.</th>
-                <th scope="col" class="py-2 pr-2 text-right">Deduct.</th>
+                <th scope="col" class="py-2 pr-2 text-right">Gross</th>
+                <th scope="col" class="py-2 pr-2 text-right">PAYE</th>
+                <th scope="col" class="py-2 pr-2 text-right">Pension</th>
+                <th scope="col" class="py-2 pr-2 text-right">NHF</th>
+                <th scope="col" class="py-2 pr-2 text-right">Other</th>
                 <th scope="col" class="py-2 text-right">Net</th>
             </tr>
         </thead>
@@ -28,9 +30,11 @@
                     <td class="py-2 pr-2 font-medium">{{ $line->staff_name }} <span class="font-mono text-xs text-muted">{{ $line->staff_no }}</span></td>
                     <td class="py-2 pr-2">{{ $line->designation }}</td>
                     <td class="py-2 pr-2 text-xs">{{ $line->bank_account_number ? ($line->bank_name.' '.$line->bank_account_number) : '—' }}</td>
-                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->basic_salary) }}</td>
-                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->allowances) }}</td>
-                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->deductions) }}</td>
+                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->gross()) }}</td>
+                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->paye) }}</td>
+                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->pension_employee) }}</td>
+                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->nhf) }}</td>
+                    <td class="py-2 pr-2 text-right font-mono">{{ Money::format($line->other_deductions) }}</td>
                     <td class="py-2 text-right font-mono font-semibold">{{ Money::format($line->net_pay) }}</td>
                 </tr>
             @endforeach
@@ -38,13 +42,19 @@
         <tfoot>
             <tr class="border-t-2 border-brand-200 font-semibold">
                 <td class="py-3" colspan="4">Totals</td>
-                <td class="py-3 text-right font-mono">{{ Money::format($run->lines->sum('basic_salary')) }}</td>
-                <td class="py-3 text-right font-mono">{{ Money::format($run->lines->sum('allowances')) }}</td>
-                <td class="py-3 text-right font-mono">{{ Money::format($run->deductions_total) }}</td>
+                <td class="py-3 text-right font-mono">{{ Money::format($run->gross_total) }}</td>
+                <td class="py-3 text-right font-mono">{{ Money::format($run->paye_total) }}</td>
+                <td class="py-3 text-right font-mono">{{ Money::format($run->pension_employee_total) }}</td>
+                <td class="py-3 text-right font-mono">{{ Money::format($run->nhf_total) }}</td>
+                <td class="py-3 text-right font-mono">{{ Money::format((int) $run->lines->sum('other_deductions')) }}</td>
                 <td class="py-3 text-right font-mono text-brand-700">{{ Money::format($run->net_total) }}</td>
             </tr>
         </tfoot>
     </table>
+
+    @if ($run->pension_employer_total > 0)
+        <p class="mt-3 text-sm text-muted">School pension contribution on top of gross pay: {{ Money::format($run->pension_employer_total) }}. Cost to the school: {{ Money::format($run->employerCost()) }}.</p>
+    @endif
 
     <x-slot:footer>
         Status: {{ $run->status->label() }}{{ $run->paid_at ? ' · '.$run->paid_at->format('j M Y') : '' }}

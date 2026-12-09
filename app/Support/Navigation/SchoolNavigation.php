@@ -61,6 +61,7 @@ final class SchoolNavigation
                 ['Classwork & CBT', 'monitor-check', 'school.classwork.index', 'classwork.access', 'school.classwork.*'],
                 ['Question bank', 'library-big', 'school.question-bank.index', 'cbt.manage', 'school.question-bank.*'],
                 ['Special exams', 'award', 'school.special-exams.index', 'academics.manage', 'school.special-exams.*'],
+                ['Result checker PINs', 'ticket', 'school.result-pins.index', 'result-pins.manage', 'school.result-pins.*'],
             ],
             'Finance' => [
                 ['Invoices', 'receipt', 'school.invoices.index', 'finance.view', 'school.invoices.*'],
@@ -77,6 +78,8 @@ final class SchoolNavigation
                 ['Library', 'library', 'school.library.index', 'library.manage', 'school.library.*'],
                 ['Hostels', 'bed-double', 'school.hostels.index', 'hostel.manage', 'school.hostels.*'],
                 ['School bus', 'bus', 'school.transport.index', 'transport.manage', 'school.transport.*'],
+                ['Exeats', 'door-open', 'school.exeats.index', 'exeat.manage', 'school.exeats.*'],
+                ['Sickbay', 'stethoscope', 'school.sickbay.index', 'sickbay.manage', 'school.sickbay.*'],
             ],
             'System' => [
                 ['School information', 'school', 'school.profile.edit', 'school.manage', 'school.profile.*'],

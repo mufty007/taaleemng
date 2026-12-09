@@ -75,6 +75,7 @@ use App\Models\TransportRoute;
 use App\Support\Billing\InvoiceLines;
 use App\Support\Classwork\QuestionSet;
 use App\Support\Finance\CashflowPeriod;
+use App\Support\Payments\NigerianBanks;
 use App\Support\Results\CommentBank;
 use App\Support\Results\PromotionRules;
 use App\Support\Results\ResultCalculator;
@@ -176,11 +177,9 @@ final class DemoSchoolBuilder
             'employment_type' => 'full_time',
             'date_employed' => $person['joined'] ?? Carbon::create($this->people->between(2012, 2025), $this->people->between(1, 9), 1)->toDateString(),
             'qualification' => $person['qualification'] ?? $this->people->pick(['B.Ed', 'B.Sc (Ed)', 'NCE', 'M.Ed', 'B.A (Ed)', 'PGDE']),
-            'basic_salary' => $pay['basic'],
-            'allowances' => $pay['allowances'],
-            'deductions' => $pay['deductions'],
-            'bank_name' => $this->people->pick(['Access Bank', 'GTBank', 'Zenith Bank', 'UBA', 'First Bank', 'Stanbic IBTC']),
-            'bank_account_name' => trim($person['title'].' '.$person['first'].' '.$person['last']),
+            ...$pay,
+            ...$this->statutoryDetails(),
+            'bank_account_name' => trim($person['first'].' '.$person['last']),
             'bank_account_number' => (string) $this->people->between(1000000000, 1999999999),
         ], $role, self::PASSWORD);
 
@@ -188,27 +187,64 @@ final class DemoSchoolBuilder
     }
 
     /**
-     * Monthly pay in kobo, by role. Overrides in $person win.
+     * Monthly pay in kobo, by role, split the way Nigerian schools usually structure it:
+     * about 55% basic, 25% housing, 12% transport and the rest as other allowances. Some
+     * staff repay a cooperative or a salary advance. Overrides in $person win.
      *
      * @param  array{basic_salary?: int, allowances?: int, deductions?: int}  $person
-     * @return array{basic: int, allowances: int, deductions: int}
+     * @return array{basic_salary: int, housing_allowance: int, transport_allowance: int, allowances: int, deductions: int, annual_rent: int}
      */
     private function salaryFor(SchoolRole $role, array $person): array
     {
-        [$basic, $allowances] = match ($role) {
-            SchoolRole::SchoolAdmin => [450_000_00, 50_000_00],
-            SchoolRole::Principal => [380_000_00, 40_000_00],
-            SchoolRole::HeadTeacher => [320_000_00, 35_000_00],
-            SchoolRole::Bursar => [200_000_00, 25_000_00],
-            SchoolRole::StoreKeeper => [120_000_00, 10_000_00],
-            default => [$this->people->between(140, 190) * 1_000_00, $this->people->between(10, 30) * 1_000_00],
+        $gross = match ($role) {
+            SchoolRole::SchoolAdmin => 500_000_00,
+            SchoolRole::Principal => 420_000_00,
+            SchoolRole::HeadTeacher => 355_000_00,
+            SchoolRole::Bursar => 225_000_00,
+            SchoolRole::StoreKeeper => 130_000_00,
+            default => $this->people->between(150, 220) * 1_000_00,
         };
+        $roundToThousand = fn (float $amount): int => (int) (round($amount / 1_000_00) * 1_000_00);
 
-        $basic = $person['basic_salary'] ?? $basic;
-        $allowances = $person['allowances'] ?? $allowances;
-        $deductions = $person['deductions'] ?? (int) round(($basic + $allowances) * 0.12);
+        $basic = $person['basic_salary'] ?? $roundToThousand($gross * 0.55);
+        $housing = $roundToThousand($gross * 0.25);
+        $transport = $roundToThousand($gross * 0.12);
+        $other = $person['allowances'] ?? max(0, $gross - $basic - $housing - $transport);
+        $deductions = $person['deductions'] ?? $this->people->pick([0, 0, 0, 5_000_00, 10_000_00, 15_000_00, 20_000_00]);
 
-        return compact('basic', 'allowances', 'deductions');
+        return [
+            'basic_salary' => $basic,
+            'housing_allowance' => $housing,
+            'transport_allowance' => $transport,
+            'allowances' => $other,
+            'deductions' => $deductions,
+            // About half rent their home and have declared it for rent relief.
+            'annual_rent' => $this->people->between(1, 2) === 1 ? $this->people->between(4, 15) * 100_000_00 : 0,
+        ];
+    }
+
+    /**
+     * Tax ID, pension and NHF details, and a salary bank. A few staff are not yet on the
+     * pension scheme or have not handed in their RSA PIN, so the bursar sees what to chase.
+     *
+     * @return array<string, mixed>
+     */
+    private function statutoryDetails(): array
+    {
+        $bankCode = $this->people->pick(['044', '058', '057', '033', '011', '221', '070', '232', '50515', '999992']);
+        $onPension = $this->people->between(1, 10) > 1;
+        $nhf = $this->people->between(1, 4) === 1;
+
+        return [
+            'tax_id' => $this->people->between(1, 8) > 1 ? (string) $this->people->between(10000000000, 99999999999) : null,
+            'pays_pension' => $onPension,
+            'pension_pin' => $onPension && $this->people->between(1, 8) > 1 ? 'PEN'.$this->people->between(100000000000, 299999999999) : null,
+            'pension_administrator' => $onPension ? $this->people->pick(config('nigeria.pension_administrators')) : null,
+            'pays_nhf' => $nhf,
+            'nhf_number' => $nhf ? 'NHF'.$this->people->between(10000000, 99999999) : null,
+            'bank_code' => $bankCode,
+            'bank_name' => NigerianBanks::name($bankCode),
+        ];
     }
 
     public function staffMember(string $key): Staff

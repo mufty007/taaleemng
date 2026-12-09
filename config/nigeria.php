@@ -16,4 +16,18 @@ return [
         'Yobe', 'Zamfara',
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Pension fund administrators (suggestions on the staff form)
+    |--------------------------------------------------------------------------
+    */
+
+    'pension_administrators' => [
+        'Access ARM Pensions', 'Crusader Sterling Pensions', 'FCMB Pensions', 'Fidelity Pension Managers',
+        'Guaranty Trust Pension Managers', 'Leadway Pensure PFA', 'NLPC Pension Fund Administrators',
+        'Norrenberger Pensions', 'NPF Pensions', 'Oak Pensions', 'PAL Pensions', 'Premium Pension',
+        'Radix Pension Managers', 'Stanbic IBTC Pension Managers', 'Tangerine APT Pensions',
+        'Trustfund Pensions', 'Veritas Glanvills Pensions',
+    ],
+
 ];

@@ -97,12 +97,13 @@ it('shows the staff report without pay to people who do not run payroll', functi
         ->assertOk()
         ->assertSee('Average service')
         ->assertDontSee('Monthly wage bill')
-        ->assertDontSee('₦100,000');
+        ->assertDontSee('₦100,000')
+        ->assertDontSee('₦110,000');
     expect($this->actingAs($this->principal)->get(route('school.reports.show', [$this->school, 'staff', 'export' => 'csv']))->streamedContent())
         ->toContain('"Usman Lawal"')
         ->not->toContain('Net monthly pay');
 
-    $this->actingAs($this->admin)->get(route('school.reports.show', [$this->school, 'staff']))->assertSee('Monthly wage bill')->assertSee('₦100,000');
+    $this->actingAs($this->admin)->get(route('school.reports.show', [$this->school, 'staff']))->assertSee('Monthly wage bill')->assertSee('₦110,000');
 });
 
 it('refuses unknown reports and periods that belong to another school', function () {
@@ -326,10 +327,10 @@ it('adds up the wage bill, teaching load and subjects nobody teaches', function 
     $figures = ($this->figures)('staff');
     $unassigned = inSchool($this->school, fn () => ClassSubject::query()->whereNull('teacher_id')->count());
 
-    expect($figures['stats'])->toMatchArray(['active' => 2, 'teaching' => 1, 'non_teaching' => 1, 'men' => 1, 'women' => 1, 'wage_bill' => 110_000_00, 'unsalaried' => 1])
+    expect($figures['stats'])->toMatchArray(['active' => 2, 'teaching' => 1, 'non_teaching' => 1, 'men' => 1, 'women' => 1, 'wage_bill' => 130_000_00, 'unsalaried' => 1])
         ->and($figures['load']->sole())->toMatchArray(['subjects' => 1, 'classes' => 1, 'periods' => 2])
         ->and($figures['unassigned'])->toHaveCount($unassigned)
         ->and($figures['service'])->toMatchArray(['3–5 years' => 1, 'Not recorded' => 1]);
 
-    expect(($this->csv)('staff'))->toContain('"Usman Lawal"')->toContain('110000');
+    expect(($this->csv)('staff'))->toContain('"Usman Lawal"')->toContain('95200');
 });

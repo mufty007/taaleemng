@@ -10,13 +10,14 @@ use App\Models\Staff;
 use App\Models\Term;
 use App\Models\TimetableEntry;
 use App\Support\Attendance\AttendanceReport;
+use App\Support\Finance\Payroll\PayrollSettings;
 use App\Support\Money;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The staff room as of today: headcount by department, gender and contract, the monthly
- * wage bill from salaries on file, who teaches what (and how many periods a week), the
+ * wage bill from salaries on file (gross pay plus the school's pension share), who teaches what (and how many periods a week), the
  * subjects nobody is assigned to, length of service and qualifications.
  *
  * Pay is only shown to people who run payroll; a principal sees the same report without it.
@@ -28,6 +29,8 @@ final class StaffReport implements SchoolReport
 
     /** @var array<int, array{subjects: int, classes: int, assignments: int, periods: int, form_class: ?string}>|null by staff id */
     private ?array $loads = null;
+
+    private ?PayrollSettings $payrollSettings = null;
 
     public function __construct(public readonly bool $showPay = true) {}
 
@@ -55,8 +58,8 @@ final class StaffReport implements SchoolReport
                 'non_teaching' => $active->count() - $teaching->count(),
                 'men' => $active->where('gender', Gender::Male)->count(),
                 'women' => $active->where('gender', Gender::Female)->count(),
-                'wage_bill' => (int) $active->sum(fn (Staff $member) => $member->netMonthlyPay() ?? 0),
-                'unsalaried' => $active->filter(fn (Staff $member) => $member->netMonthlyPay() === null)->count(),
+                'wage_bill' => (int) $active->sum(fn (Staff $member) => $this->monthlyCost($member)),
+                'unsalaried' => $active->filter(fn (Staff $member) => $member->basic_salary === null || $member->basic_salary <= 0)->count(),
                 'average_service' => $served->isEmpty() ? null : round((float) $served->avg(fn (Staff $member) => $member->date_employed->diffInYears(today())), 1),
                 'presence' => $term ? AttendanceReport::staff($term, limit: 0)['summary']['rate'] : null,
             ],
@@ -93,7 +96,7 @@ final class StaffReport implements SchoolReport
                 $load['assignments'] ?? 0,
                 $load['periods'] ?? 0,
                 $load['form_class'] ?? null,
-                ...($this->showPay ? [$member->netMonthlyPay() !== null ? Money::toNaira($member->netMonthlyPay()) : null] : []),
+                ...($this->showPay ? [$member->netMonthlyPay($this->payrollSettings()) !== null ? Money::toNaira($member->netMonthlyPay($this->payrollSettings())) : null] : []),
             ];
         });
 
@@ -164,7 +167,7 @@ final class StaffReport implements SchoolReport
                 'staff' => $group->count(),
                 'men' => $group->where('gender', Gender::Male)->count(),
                 'women' => $group->where('gender', Gender::Female)->count(),
-                'wage_bill' => (int) $group->sum(fn (Staff $member) => $member->netMonthlyPay() ?? 0),
+                'wage_bill' => (int) $group->sum(fn (Staff $member) => $this->monthlyCost($member)),
             ])
             ->sortByDesc('staff')
             ->values()
@@ -225,5 +228,18 @@ final class StaffReport implements SchoolReport
             ->map(fn (Staff $member) => ['staff' => $member, ...$this->loads()[$member->id]])
             ->sortBy([['periods', 'desc'], ['assignments', 'desc']])
             ->values();
+    }
+
+    /**
+     * What a person costs the school a month: gross pay plus its pension share.
+     */
+    private function monthlyCost(Staff $member): int
+    {
+        return $member->payBreakdown($this->payrollSettings())?->employerCost() ?? 0;
+    }
+
+    private function payrollSettings(): PayrollSettings
+    {
+        return $this->payrollSettings ??= PayrollSettings::current();
     }
 }

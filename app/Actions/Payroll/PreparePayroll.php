@@ -8,13 +8,16 @@ use App\Models\PayrollRun;
 use App\Models\Staff;
 use App\Models\User;
 use App\Support\Finance\CashflowPeriod;
+use App\Support\Finance\Payroll\PayCalculator;
+use App\Support\Finance\Payroll\PayrollSettings;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Build a month’s payroll from active staff who have a basic salary set.
+ * Build a month’s payroll from active staff who have a basic salary set, with PAYE,
+ * pension and NHF worked out from each person’s record and the school’s payroll settings.
  */
 class PreparePayroll
 {
@@ -54,7 +57,9 @@ class PreparePayroll
         $periodDay = Carbon::createFromDate($year, $month, 15)->startOfDay();
         $skipped = Staff::query()->active()->where(fn ($query) => $query->whereNull('basic_salary')->orWhere('basic_salary', '<=', 0))->count();
 
-        return DB::transaction(function () use ($year, $month, $preparer, $staff, $periodDay, $skipped): array {
+        $settings = PayrollSettings::current();
+
+        return DB::transaction(function () use ($year, $month, $preparer, $staff, $periodDay, $skipped, $settings): array {
             $run = PayrollRun::query()->create([
                 'year' => $year,
                 'month' => $month,
@@ -63,15 +68,10 @@ class PreparePayroll
                 'prepared_by' => $preparer->id,
             ]);
 
-            $gross = 0;
-            $deductions = 0;
-            $net = 0;
+            $totals = ['gross_total' => 0, 'deductions_total' => 0, 'net_total' => 0, 'paye_total' => 0, 'pension_employee_total' => 0, 'pension_employer_total' => 0, 'nhf_total' => 0];
 
             foreach ($staff as $member) {
-                $basic = (int) $member->basic_salary;
-                $allowances = (int) $member->allowances;
-                $lineDeductions = (int) $member->deductions;
-                $lineNet = max(0, $basic + $allowances - $lineDeductions);
+                $pay = PayCalculator::forStaff($member, $settings);
 
                 PayrollLine::query()->create([
                     'payroll_run_id' => $run->id,
@@ -79,29 +79,30 @@ class PreparePayroll
                     'staff_name' => $member->fullName(),
                     'staff_no' => $member->staff_no,
                     'designation' => $member->designation,
-                    'basic_salary' => $basic,
-                    'allowances' => $allowances,
-                    'deductions' => $lineDeductions,
-                    'net_pay' => $lineNet,
+                    ...$pay->toLineAttributes(),
+                    'tax_id' => $member->tax_id,
+                    'pension_pin' => $pay->pensionEmployee > 0 ? $member->pension_pin : null,
+                    'pension_administrator' => $pay->pensionEmployee > 0 ? $member->pension_administrator : null,
+                    'nhf_number' => $pay->nhf > 0 ? $member->nhf_number : null,
                     'bank_name' => $member->bank_name,
+                    'bank_code' => $member->bank_code,
                     'bank_account_name' => $member->bank_account_name,
                     'bank_account_number' => $member->bank_account_number,
                 ]);
 
-                $gross += $basic + $allowances;
-                $deductions += $lineDeductions;
-                $net += $lineNet;
+                $totals['gross_total'] += $pay->gross();
+                $totals['deductions_total'] += $pay->deductions();
+                $totals['net_total'] += $pay->net();
+                $totals['paye_total'] += $pay->paye;
+                $totals['pension_employee_total'] += $pay->pensionEmployee;
+                $totals['pension_employer_total'] += $pay->pensionEmployer;
+                $totals['nhf_total'] += $pay->nhf;
             }
 
-            $run->update([
-                'gross_total' => $gross,
-                'deductions_total' => $deductions,
-                'net_total' => $net,
-                'headcount' => $staff->count(),
-            ]);
+            $run->update($totals + ['headcount' => $staff->count()]);
 
             activity('finance')->performedOn($run)->log(
-                'prepared payroll for '.$run->label().': '.$staff->count().' staff, '.Money::format($net).' net'
+                'prepared payroll for '.$run->label().': '.$staff->count().' staff, '.Money::format($totals['net_total']).' net'
             );
 
             return ['run' => $run->refresh(), 'skipped' => $skipped];

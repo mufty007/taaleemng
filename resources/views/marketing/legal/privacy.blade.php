@@ -13,7 +13,7 @@
 <ul>
     <li><strong>Students:</strong> name, date of birth, gender, photo, class, admission number, state of origin, parents or guardians, medical notes, attendance, scores, results, behaviour records, fees and payments, and answers to tests.</li>
     <li><strong>Parents and guardians:</strong> name, phone number, email address, relationship to the student, messages to the school, and fee payments.</li>
-    <li><strong>Staff:</strong> name, contact details, role, attendance, and, for payroll, salary, deductions and bank account details.</li>
+    <li><strong>Staff:</strong> name, contact details, role, attendance, and, for payroll, salary, deductions, tax ID, pension and National Housing Fund numbers and bank account details.</li>
     <li><strong>Applicants:</strong> what families fill in on the school’s admission form, and entrance exam answers and scores.</li>
 </ul>
 <h3>Information we collect for ourselves</h3>

@@ -46,6 +46,7 @@ final class PermissionCatalogue
                 'results.view' => 'View results and broadsheets',
                 'results.approve' => 'Approve submitted results',
                 'results.publish' => 'Publish results to parents and students',
+                'result-pins.manage' => 'Make and print result-checker PINs',
             ],
             'Exams & CBT' => [
                 'cbt.manage' => 'Set questions and schedule CBT exams',
@@ -64,6 +65,8 @@ final class PermissionCatalogue
                 'library.manage' => 'Run the library: books, loans and returns',
                 'hostel.manage' => 'Manage hostels, rooms and boarders',
                 'transport.manage' => 'Manage school bus routes and riders',
+                'exeat.manage' => 'Give exeats and sign students out and back in',
+                'sickbay.manage' => 'Record sickbay visits and see students’ health notes',
             ],
             'Parent messages' => [
                 'inbox.manage' => 'Read and answer every message parents send the school',
@@ -104,16 +107,18 @@ final class PermissionCatalogue
                 'cbt.manage', 'finance.view', 'fees.remind', 'activity.view',
                 'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage',
                 'hostel.manage', 'transport.manage', 'chat.use', 'chat.manage', 'inbox.manage',
+                'result-pins.manage', 'exeat.manage', 'sickbay.manage',
             ],
             SchoolRole::HeadTeacher => [
                 'academics.manage', 'timetable.manage', 'attendance.take', 'attendance.view',
                 'admissions.manage', 'students.view', 'students.view-all',
                 'scores.enter', 'results.view', 'results.approve', 'cbt.manage',
                 'lessons.write', 'lessons.review', 'behaviour.record', 'behaviour.manage', 'chat.use', 'inbox.manage',
+                'exeat.manage', 'sickbay.manage',
             ],
             SchoolRole::Bursar => [
                 'students.view', 'students.view-all', 'fees.manage', 'payments.record', 'fees.remind', 'finance.view',
-                'expenses.manage', 'payroll.manage', 'transport.manage', 'chat.use',
+                'expenses.manage', 'payroll.manage', 'transport.manage', 'chat.use', 'result-pins.manage',
             ],
             SchoolRole::Teacher => [
                 'attendance.take', 'students.view', 'scores.enter', 'results.view', 'cbt.manage',

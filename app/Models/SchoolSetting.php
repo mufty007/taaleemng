@@ -43,6 +43,10 @@ class SchoolSetting extends Model
             'notify_behaviour',
             'notify_email',
             'notify_sms',
+            'payroll_paye',
+            'payroll_pension',
+            'payroll_pension_employee_rate',
+            'payroll_pension_employer_rate',
         ];
     }
 

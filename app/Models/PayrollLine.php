@@ -11,14 +11,17 @@ use Illuminate\Support\Carbon;
 
 /**
  * One person’s pay on a payroll run. Amounts are in kobo, snapped when prepared.
+ * `allowances` and `deductions` are totals; the parts sit beside them.
  *
  * @property Carbon|null $paid_at
  * @property Carbon|null $emailed_at
  */
 #[Fillable([
     'payroll_run_id', 'staff_id', 'staff_name', 'staff_no', 'designation',
-    'basic_salary', 'allowances', 'deductions', 'net_pay',
-    'bank_name', 'bank_account_name', 'bank_account_number', 'paid_at', 'emailed_at',
+    'basic_salary', 'housing_allowance', 'transport_allowance', 'allowances', 'deductions',
+    'paye', 'taxable_pay', 'rent_relief', 'pension_employee', 'pension_employer', 'nhf', 'other_deductions', 'net_pay',
+    'tax_id', 'pension_pin', 'pension_administrator', 'nhf_number',
+    'bank_name', 'bank_code', 'bank_account_name', 'bank_account_number', 'paid_at', 'emailed_at',
 ])]
 class PayrollLine extends Model
 {
@@ -44,8 +47,17 @@ class PayrollLine extends Model
     {
         return [
             'basic_salary' => 'integer',
+            'housing_allowance' => 'integer',
+            'transport_allowance' => 'integer',
             'allowances' => 'integer',
             'deductions' => 'integer',
+            'paye' => 'integer',
+            'taxable_pay' => 'integer',
+            'rent_relief' => 'integer',
+            'pension_employee' => 'integer',
+            'pension_employer' => 'integer',
+            'nhf' => 'integer',
+            'other_deductions' => 'integer',
             'net_pay' => 'integer',
             'paid_at' => 'datetime',
             'emailed_at' => 'datetime',
@@ -71,6 +83,42 @@ class PayrollLine extends Model
     public function gross(): int
     {
         return $this->basic_salary + $this->allowances;
+    }
+
+    /**
+     * Allowances other than housing and transport.
+     */
+    public function otherAllowances(): int
+    {
+        return max(0, $this->allowances - $this->housing_allowance - $this->transport_allowance);
+    }
+
+    public function pensionable(): int
+    {
+        return $this->basic_salary + $this->housing_allowance + $this->transport_allowance;
+    }
+
+    /**
+     * Earnings and deductions as labelled rows, for payslips. Empty rows are left out.
+     *
+     * @return array{earnings: array<string, int>, deductions: array<string, int>}
+     */
+    public function payslipRows(): array
+    {
+        return [
+            'earnings' => array_filter([
+                'Basic salary' => $this->basic_salary,
+                'Housing allowance' => $this->housing_allowance,
+                'Transport allowance' => $this->transport_allowance,
+                'Other allowances' => $this->otherAllowances(),
+            ], fn (int $amount, string $label) => $amount > 0 || $label === 'Basic salary', ARRAY_FILTER_USE_BOTH),
+            'deductions' => array_filter([
+                'PAYE tax' => $this->paye,
+                'Pension (employee)' => $this->pension_employee,
+                'National Housing Fund' => $this->nhf,
+                'Other deductions' => $this->other_deductions,
+            ], fn (int $amount) => $amount > 0),
+        ];
     }
 
     public function isPaid(): bool

@@ -14,6 +14,9 @@
             <x-badge :tone="$run->status->tone()">{{ $run->status->label() }}</x-badge>
             <x-button variant="secondary" icon="printer" :href="route('school.payroll.sheet', $run)" target="_blank">Print sheet</x-button>
             <x-button variant="secondary" icon="file-down" :href="route('school.payroll.pdf', $run)" download>All payslips (PDF)</x-button>
+            @if (! $run->isVoid())
+                <x-button variant="secondary" icon="landmark" :href="route('school.payroll.bank-file', $run)" download>Bank payment file</x-button>
+            @endif
             @if ($canManage && ! $run->isVoid() && $withEmail > 0)
                 <form method="POST" action="{{ route('school.payroll.email', $run) }}" data-confirm="Email {{ $withEmail }} {{ str('payslip')->plural($withEmail) }} to staff as PDFs?">
                     @csrf
@@ -30,24 +33,73 @@
         </x-slot:actions>
     </x-page-header>
 
-    <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 [&>*:first-child]:col-span-2 sm:[&>*:first-child]:col-span-1">
-        <x-stat-card label="Gross" :value="Money::format($run->gross_total)" icon="arrow-up-right" tone="brand" />
+    <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+        <x-stat-card label="Gross pay" :value="Money::format($run->gross_total)" icon="arrow-up-right" tone="brand" />
         <x-stat-card label="Deductions" :value="Money::format($run->deductions_total)" icon="minus" tone="gold" />
         <x-stat-card label="Net to pay" :value="Money::format($run->net_total)" icon="banknote" tone="naija" />
+        <x-stat-card label="Cost to the school" :value="Money::format($run->employerCost())" icon="building-2" tone="brand" :hint="$run->pension_employer_total > 0 ? 'Gross pay plus '.Money::format($run->pension_employer_total).' school pension' : 'Gross pay'" />
     </div>
+
+    @php
+        $gapNotes = array_filter([
+            $gaps['bank'] > 0 ? $gaps['bank'].' '.str('person')->plural($gaps['bank']).' with no bank or account number (left out of the bank file)' : null,
+            $gaps['tax_id'] > 0 ? $gaps['tax_id'].' with PAYE but no tax ID' : null,
+            $gaps['pension_pin'] > 0 ? $gaps['pension_pin'].' with pension but no RSA PIN' : null,
+            $gaps['nhf_number'] > 0 ? $gaps['nhf_number'].' with NHF but no NHF number' : null,
+        ]);
+    @endphp
+    @if (! $run->isVoid() && $gapNotes !== [])
+        <div class="flex items-start gap-3 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-[15px]" role="status">
+            <x-lucide-triangle-alert class="mt-0.5 size-5 shrink-0 text-gold" aria-hidden="true" />
+            <div>
+                <span class="font-semibold">Some staff records are missing details:</span>
+                {{ implode('; ', $gapNotes) }}. Add them on each staff record; the files pick them up when you prepare the next payroll.
+            </div>
+        </div>
+    @endif
+
+    @if (! $run->isVoid() && ($run->paye_total + $run->pensionTotal() + $run->nhf_total) > 0)
+        <x-card :padding="false">
+            <div class="border-b border-line px-5 py-3">
+                <h2 class="m-0 text-base font-semibold">Remittances</h2>
+                <p class="m-0 mt-0.5 text-sm text-muted">What to pay over after salaries, with the schedule each one needs.</p>
+            </div>
+            <ul class="m-0 list-none divide-y divide-line p-0">
+                @foreach ([
+                    ['key' => 'paye', 'title' => 'PAYE tax', 'amount' => $run->paye_total, 'to' => 'To '.$taxOffice.', usually by the 10th of next month.'],
+                    ['key' => 'pension', 'title' => 'Pension', 'amount' => $run->pensionTotal(), 'to' => Money::format($run->pension_employee_total).' from staff and '.Money::format($run->pension_employer_total).' from the school, to each person’s pension administrator within 7 working days of paying salaries.'],
+                    ['key' => 'nhf', 'title' => 'National Housing Fund', 'amount' => $run->nhf_total, 'to' => 'To the Federal Mortgage Bank of Nigeria within a month.'],
+                ] as $remittance)
+                    @continue($remittance['amount'] <= 0)
+                    <li class="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                        <div class="min-w-0">
+                            <div class="flex flex-wrap items-baseline gap-x-3">
+                                <span class="font-semibold">{{ $remittance['title'] }}</span>
+                                <span class="font-mono font-semibold">{{ Money::format($remittance['amount']) }}</span>
+                            </div>
+                            <p class="m-0 text-sm text-muted">{{ $remittance['to'] }}</p>
+                        </div>
+                        <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, $remittance['key']])" download>Schedule (CSV)</x-button>
+                    </li>
+                @endforeach
+            </ul>
+        </x-card>
+    @endif
 
     <x-card :padding="false">
         <div class="border-b border-line px-5 py-3">
             <h2 class="m-0 text-base font-semibold">Payslips</h2>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[860px] border-collapse text-left text-[15px]">
+            <table class="w-full min-w-[980px] border-collapse text-left text-[15px]">
                 <thead>
                     <tr class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
                         <th scope="col" class="px-5 py-3">Staff</th>
-                        <th scope="col" class="px-3 py-3 text-right">Basic</th>
-                        <th scope="col" class="px-3 py-3 text-right">Allowances</th>
-                        <th scope="col" class="px-3 py-3 text-right">Deductions</th>
+                        <th scope="col" class="px-3 py-3 text-right">Gross</th>
+                        <th scope="col" class="px-3 py-3 text-right">PAYE</th>
+                        <th scope="col" class="px-3 py-3 text-right">Pension</th>
+                        <th scope="col" class="px-3 py-3 text-right">NHF</th>
+                        <th scope="col" class="px-3 py-3 text-right">Other</th>
                         <th scope="col" class="px-3 py-3 text-right">Net</th>
                         <th scope="col" class="px-5 py-3 text-right">Pay</th>
                     </tr>
@@ -59,9 +111,11 @@
                                 <span class="block font-semibold">{{ $line->staff_name }}</span>
                                 <span class="block text-xs text-muted">{{ $line->designation }} · {{ $line->staff_no }}{{ $line->bank_account_number ? ' · '.$line->bank_name.' '.$line->bank_account_number : '' }}</span>
                             </td>
-                            <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($line->basic_salary) }}</td>
-                            <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($line->allowances) }}</td>
-                            <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($line->deductions) }}</td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($line->gross()) }}</td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">{{ $line->paye ? Money::format($line->paye) : '—' }}</td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">{{ $line->pension_employee ? Money::format($line->pension_employee) : '—' }}</td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">{{ $line->nhf ? Money::format($line->nhf) : '—' }}</td>
+                            <td class="px-3 py-3 text-right font-mono text-sm">{{ $line->other_deductions ? Money::format($line->other_deductions) : '—' }}</td>
                             <td class="px-3 py-3 text-right font-mono font-semibold">{{ Money::format($line->net_pay) }}</td>
                             <td class="px-5 py-3">
                                 <div class="flex justify-end gap-1">
@@ -83,6 +137,18 @@
                         </tr>
                     @endforeach
                 </tbody>
+                <tfoot>
+                    <tr class="border-t-2 border-line font-semibold">
+                        <td class="px-5 py-3">Totals</td>
+                        <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($run->gross_total) }}</td>
+                        <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($run->paye_total) }}</td>
+                        <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($run->pension_employee_total) }}</td>
+                        <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format($run->nhf_total) }}</td>
+                        <td class="px-3 py-3 text-right font-mono text-sm">{{ Money::format((int) $run->lines->sum('other_deductions')) }}</td>
+                        <td class="px-3 py-3 text-right font-mono">{{ Money::format($run->net_total) }}</td>
+                        <td></td>
+                    </tr>
+                </tfoot>
             </table>
         </div>
     </x-card>

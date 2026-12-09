@@ -9,6 +9,9 @@ use App\Jobs\EmailPayslip;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Models\Staff;
+use App\Support\Finance\Payroll\PayCalculator;
+use App\Support\Finance\Payroll\PayrollExports;
+use App\Support\Finance\Payroll\PayrollSettings;
 use App\Support\Finance\Payslips;
 use App\Support\Money;
 use App\Support\Tenancy\CurrentSchool;
@@ -17,10 +20,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Monthly staff payroll: prepare a run from salaries on file, mark paid, print payslips,
- * download them as PDFs and email them to staff.
+ * Monthly staff payroll: prepare a run from salaries on file (PAYE, pension and NHF worked
+ * out), mark paid, print payslips, download them as PDFs and email them to staff, and
+ * download the bank payment file and the remittance schedules.
  */
 class PayrollController extends Controller
 {
@@ -42,7 +47,42 @@ class PayrollController extends Controller
                 fn (int $month) => [$month => Carbon::createFromDate($year, $month, 1)->format('F')]
             )->all(),
             'canManage' => $request->user()->can('payroll.manage'),
+            'settings' => PayrollSettings::current(),
+            'taxBands' => PayCalculator::bandLabels(),
         ]);
+    }
+
+    /**
+     * Payroll > Deductions: whether to deduct PAYE and pension, and the pension rates.
+     */
+    public function updateSettings(Request $request): RedirectResponse
+    {
+        $data = $request->validateWithBag('payrollSettings', [
+            'deduct_paye' => ['sometimes', 'boolean'],
+            'deduct_pension' => ['sometimes', 'boolean'],
+            'pension_employee_rate' => ['required', 'numeric', 'min:'.PayrollSettings::MINIMUM_EMPLOYEE_RATE, 'max:30'],
+            'pension_employer_rate' => ['required', 'numeric', 'min:'.PayrollSettings::MINIMUM_EMPLOYER_RATE, 'max:30'],
+        ], [
+            'pension_employee_rate.min' => 'The law sets the employee’s share at 8% or more.',
+            'pension_employer_rate.min' => 'The law sets the school’s share at 10% or more.',
+        ]);
+
+        $settings = new PayrollSettings(
+            deductPaye: $request->boolean('deduct_paye'),
+            deductPension: $request->boolean('deduct_pension'),
+            pensionEmployeeRate: round((float) $data['pension_employee_rate'], 2),
+            pensionEmployerRate: round((float) $data['pension_employer_rate'], 2),
+        );
+        $settings->store();
+
+        activity('finance')->withProperties([
+            'paye' => $settings->deductPaye,
+            'pension' => $settings->deductPension,
+            'employee_rate' => $settings->pensionEmployeeRate,
+            'employer_rate' => $settings->pensionEmployerRate,
+        ])->log('changed payroll deductions');
+
+        return back()->with('status', 'Payroll deductions are saved. They apply to the next payroll you prepare.');
     }
 
     public function store(Request $request, PreparePayroll $preparePayroll): RedirectResponse
@@ -73,6 +113,8 @@ class PayrollController extends Controller
         return view('school.payroll.show', [
             'run' => $payrollRun,
             'canManage' => $request->user()->can('payroll.manage'),
+            'gaps' => PayrollExports::gaps($payrollRun),
+            'taxOffice' => $this->taxOffice(),
             // Staff on this run who can be emailed their payslip.
             'withEmail' => Staff::query()->whereKey($payrollRun->lines->pluck('staff_id')->filter())->with('user')->get()
                 ->filter(fn (Staff $staff) => filled($staff->email ?: $staff->user?->email))->count(),
@@ -189,6 +231,28 @@ class PayrollController extends Controller
             .($skipped > 0 ? " {$skipped} staff have no email address on file." : ''));
     }
 
+    /**
+     * Net pay for each person, in the columns most bank bulk-payment uploads ask for.
+     */
+    public function bankFile(CurrentSchool $currentSchool, PayrollRun $payrollRun): StreamedResponse
+    {
+        abort_if($payrollRun->isVoid(), 409);
+
+        activity('finance')->performedOn($payrollRun)->log('downloaded the '.$payrollRun->label().' bank payment file');
+
+        return PayrollExports::bankFile($payrollRun, (string) $currentSchool->getOrFail()->short_code);
+    }
+
+    /**
+     * The PAYE, pension or NHF schedule that goes with that month's remittance.
+     */
+    public function schedule(PayrollRun $payrollRun, string $schedule): StreamedResponse
+    {
+        abort_unless(in_array($schedule, PayrollExports::SCHEDULES, true), 404);
+
+        return PayrollExports::schedule($payrollRun, $schedule);
+    }
+
     public function sheet(Request $request, CurrentSchool $currentSchool, PayrollRun $payrollRun): View
     {
         $payrollRun->load(['lines' => fn ($query) => $query->orderBy('staff_name')]);
@@ -197,5 +261,19 @@ class PayrollController extends Controller
             'school' => $currentSchool->getOrFail(),
             'run' => $payrollRun,
         ]);
+    }
+
+    /**
+     * Where PAYE is paid: the internal revenue service of the school's state.
+     */
+    private function taxOffice(): string
+    {
+        $state = app(CurrentSchool::class)->get()?->state;
+
+        return match (true) {
+            blank($state) => 'your State Internal Revenue Service',
+            $state === 'FCT' => 'the FCT Internal Revenue Service',
+            default => $state.' State Internal Revenue Service',
+        };
     }
 }

@@ -31,6 +31,7 @@ final class Modules
         'timetable' => ['label' => 'Timetables', 'description' => 'Class timetables and the exam timetable.', 'group' => 'teaching', 'icon' => 'calendar-days', 'routes' => ['school.timetable*', 'school.exams*']],
         'admissions' => ['label' => 'Admissions', 'description' => 'Online applications and entrance exams.', 'group' => 'people', 'icon' => 'user-plus', 'routes' => ['school.admissions*']],
         'behaviour' => ['label' => 'Behaviour', 'description' => 'Merits, incidents and notes to parents.', 'group' => 'people', 'icon' => 'shield-check', 'routes' => ['school.behaviour*']],
+        'result-pins' => ['label' => 'Result checker PINs', 'description' => 'Scratch-card PINs families use to check results online.', 'group' => 'people', 'icon' => 'ticket', 'routes' => ['school.result-pins*']],
         'id-cards' => ['label' => 'ID cards', 'description' => 'Printable student and staff ID cards.', 'group' => 'people', 'icon' => 'id-card', 'routes' => ['school.id-cards*']],
         'staff-attendance' => ['label' => 'Staff attendance', 'description' => 'Daily sign-in register for staff.', 'group' => 'people', 'icon' => 'clock', 'routes' => ['school.attendance.staff*']],
         'chat' => ['label' => 'Staff chat', 'description' => 'Channels and direct messages for staff.', 'group' => 'communication', 'icon' => 'messages-square', 'routes' => ['school.chat*']],
@@ -41,6 +42,8 @@ final class Modules
         'inventory' => ['label' => 'Inventory', 'description' => 'Store, uniforms and books.', 'group' => 'finance', 'icon' => 'package', 'routes' => ['school.inventory*']],
         'library' => ['label' => 'Library', 'description' => 'Book catalogue, loans and returns.', 'group' => 'school-life', 'icon' => 'library', 'routes' => ['school.library*']],
         'hostel' => ['label' => 'Hostels', 'description' => 'Boarding houses, rooms and boarders.', 'group' => 'school-life', 'icon' => 'bed-double', 'routes' => ['school.hostels*']],
+        'exeat' => ['label' => 'Exeats', 'description' => 'Leave passes: who collects a student, when they go and return.', 'group' => 'school-life', 'icon' => 'door-open', 'routes' => ['school.exeats*']],
+        'sickbay' => ['label' => 'Sickbay', 'description' => 'Clinic visits, treatment and health notes.', 'group' => 'school-life', 'icon' => 'stethoscope', 'routes' => ['school.sickbay*']],
         'transport' => ['label' => 'School bus', 'description' => 'Bus routes, riders and manifests.', 'group' => 'school-life', 'icon' => 'bus', 'routes' => ['school.transport*']],
     ];
 

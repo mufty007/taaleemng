@@ -2,6 +2,9 @@
 
 use App\Enums\DemoRequestKind;
 use App\Models\DemoRequest;
+use App\Support\Finance\Payroll\PayCalculator;
+use App\Support\Finance\Payroll\PayrollSettings;
+use App\Support\Money;
 
 it('shows the landing page with all 25 modules', function () {
     $response = $this->get(route('home'))->assertOk();
@@ -57,6 +60,19 @@ it('uses the same JSS 2A students in the broadsheet, report card and fee list', 
         ->assertSee('411 of 428')
         ->assertSee('36 / 38')
         ->assertSee('38 staff');
+});
+
+it('shows payroll figures worked out with the real PAYE and pension rules', function () {
+    $principal = PayCalculator::calculate(new PayrollSettings, basic: 248_000_00, housing: 113_000_00, transport: 54_000_00, otherAllowances: 35_000_00);
+
+    $this->get(route('home'))
+        ->assertOk()
+        ->assertSee('Mrs. Adebayo')
+        ->assertSee(Money::format($principal->paye))
+        ->assertSee(Money::format($principal->net()))
+        ->assertSee('PAYE to remit')
+        ->assertSee('Pension (8% + 10%)')
+        ->assertSee('Does payroll handle PAYE, pension and NHF?');
 });
 
 it('links the footer to each feature tab, and shows the company details once they are set', function () {

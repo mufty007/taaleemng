@@ -15,6 +15,7 @@ use App\Http\Controllers\Platform;
 use App\Http\Controllers\Portal;
 use App\Http\Controllers\Portal\PortalController;
 use App\Http\Controllers\ReportCardLinkController;
+use App\Http\Controllers\ResultCheckController;
 use App\Http\Controllers\School;
 use App\Http\Controllers\SchoolPickerController;
 use App\Http\Controllers\Webhooks\PaystackWebhookController;
@@ -73,6 +74,12 @@ Route::middleware(['school.public', 'throttle:60,1', 'signed'])
     ->get('/report/{school}/{student}/{term}', [ReportCardLinkController::class, 'show'])
     ->where(['student' => '[0-9a-z]{26}', 'term' => '[0-9]+'])
     ->name('report-card.show');
+
+// The public result checker: admission number + scratch-card PIN opens a published report card.
+Route::middleware('school.public')->prefix('/results/{school}')->name('results.')->group(function () {
+    Route::get('/', [ResultCheckController::class, 'show'])->name('check');
+    Route::post('/', [ResultCheckController::class, 'check'])->middleware('throttle:10,1')->name('check.submit');
+});
 
 // What the QR code on a leaving certificate opens: was it really issued by the school?
 Route::middleware(['school.public', 'throttle:60,1'])->get('/verify/{school}/certificate/{ulid}', [CertificateCheckController::class, 'show'])
@@ -291,12 +298,15 @@ Route::middleware('auth')->group(function () {
             Route::middleware('can:payroll.manage')->group(function () {
                 Route::get('/payroll', [School\PayrollController::class, 'index'])->name('payroll.index');
                 Route::post('/payroll', [School\PayrollController::class, 'store'])->name('payroll.store');
+                Route::put('/payroll/settings', [School\PayrollController::class, 'updateSettings'])->name('payroll.settings');
                 Route::get('/payroll/{payrollRun}', [School\PayrollController::class, 'show'])->name('payroll.show');
                 Route::post('/payroll/{payrollRun}/paid', [School\PayrollController::class, 'markPaid'])->name('payroll.paid');
                 Route::post('/payroll/{payrollRun}/void', [School\PayrollController::class, 'void'])->name('payroll.void');
                 Route::post('/payroll/{payrollRun}/lines/{payrollLine}/paid', [School\PayrollController::class, 'markLinePaid'])->name('payroll.line-paid');
                 Route::get('/payroll/{payrollRun}/sheet', [School\PayrollController::class, 'sheet'])->name('payroll.sheet');
                 Route::get('/payroll/{payrollRun}/pdf', [School\PayrollController::class, 'payslipsPdf'])->name('payroll.pdf');
+                Route::get('/payroll/{payrollRun}/bank-file', [School\PayrollController::class, 'bankFile'])->name('payroll.bank-file');
+                Route::get('/payroll/{payrollRun}/schedules/{schedule}', [School\PayrollController::class, 'schedule'])->whereIn('schedule', ['paye', 'pension', 'nhf'])->name('payroll.schedule');
                 Route::post('/payroll/{payrollRun}/email', [School\PayrollController::class, 'email'])->middleware('throttle:6,1')->name('payroll.email');
                 Route::get('/payroll/{payrollRun}/payslips/{payrollLine}', [School\PayrollController::class, 'payslip'])->name('payroll.payslip');
                 Route::get('/payroll/{payrollRun}/payslips/{payrollLine}/pdf', [School\PayrollController::class, 'payslipPdf'])->name('payroll.payslip.pdf');
@@ -486,6 +496,24 @@ Route::middleware('auth')->group(function () {
             });
 
             // Behaviour: merits and incidents
+            Route::middleware('can:result-pins.manage')->group(function () {
+                Route::get('/result-pins', [School\ResultPinController::class, 'index'])->name('result-pins.index');
+                Route::post('/result-pins', [School\ResultPinController::class, 'store'])->middleware('throttle:10,1')->name('result-pins.store');
+                Route::get('/result-pins/print', [School\ResultPinController::class, 'print'])->name('result-pins.print');
+                Route::post('/result-pins/{resultPin}/void', [School\ResultPinController::class, 'void'])->name('result-pins.void');
+            });
+            Route::middleware('can:exeat.manage')->group(function () {
+                Route::get('/exeats', [School\ExeatController::class, 'index'])->name('exeats.index');
+                Route::post('/exeats', [School\ExeatController::class, 'store'])->name('exeats.store');
+                Route::get('/exeats/{exeat}/pass', [School\ExeatController::class, 'pass'])->name('exeats.pass');
+                Route::post('/exeats/{exeat}/depart', [School\ExeatController::class, 'depart'])->name('exeats.depart');
+                Route::post('/exeats/{exeat}/return', [School\ExeatController::class, 'return'])->name('exeats.return');
+                Route::post('/exeats/{exeat}/cancel', [School\ExeatController::class, 'cancel'])->name('exeats.cancel');
+            });
+            Route::middleware('can:sickbay.manage')->group(function () {
+                Route::get('/sickbay', [School\SickbayController::class, 'index'])->name('sickbay.index');
+                Route::post('/sickbay', [School\SickbayController::class, 'store'])->name('sickbay.store');
+            });
             Route::middleware('can:behaviour.record')->group(function () {
                 Route::get('/behaviour', [School\BehaviourController::class, 'index'])->name('behaviour.index');
                 Route::post('/behaviour', [School\BehaviourController::class, 'store'])->name('behaviour.store');

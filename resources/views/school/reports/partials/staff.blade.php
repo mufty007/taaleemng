@@ -5,7 +5,7 @@
     <x-report.stat label="Active staff" :value="number_format($stats['active'])" :hint="$stats['on_leave'].' on leave · '.$stats['exited'].' left'" />
     <x-report.stat label="Teaching · non-teaching" :value="$stats['teaching'].' · '.$stats['non_teaching']" :hint="$stats['men'].' men, '.$stats['women'].' women'" tone="sky" />
     @if ($showPay)
-        <x-report.stat label="Monthly wage bill" :value="Money::format($stats['wage_bill'])" :hint="$stats['unsalaried'] > 0 ? 'Net pay · '.$stats['unsalaried'].' with no salary on file' : 'Net pay from salaries on file'" tone="gold" />
+        <x-report.stat label="Monthly wage bill" :value="Money::format($stats['wage_bill'])" :hint="$stats['unsalaried'] > 0 ? 'Gross pay and school pension · '.$stats['unsalaried'].' with no salary on file' : 'Gross pay and school pension'" tone="gold" />
     @else
         <x-report.stat label="Average service" :value="$stats['average_service'] !== null ? $stats['average_service'].' years' : '—'" hint="Active staff with a start date" tone="gold" />
     @endif

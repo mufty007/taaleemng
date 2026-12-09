@@ -58,6 +58,11 @@ return [
         'notify_behaviour' => true,
         'notify_email' => true,
         'notify_sms' => false,
+        // Payroll deductions (see App\Support\Finance\Payroll\PayrollSettings).
+        'payroll_paye' => true,
+        'payroll_pension' => true,
+        'payroll_pension_employee_rate' => 8,
+        'payroll_pension_employer_rate' => 10,
     ],
 
     /*

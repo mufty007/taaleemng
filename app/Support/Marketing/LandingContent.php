@@ -5,6 +5,8 @@ namespace App\Support\Marketing;
 use App\Enums\Plan;
 use App\Support\Billing\AddonCatalog;
 use App\Support\Billing\PlanCatalog;
+use App\Support\Finance\Payroll\PayCalculator;
+use App\Support\Finance\Payroll\PayrollSettings;
 use App\Support\Money;
 
 /**
@@ -45,7 +47,7 @@ final class LandingContent
         ], [
             ['Admissions & Enrolment', 'Students & staff', 'user-plus', 'Online applications, entrance exams and admission letters families accept online, then enrol straight into a class.', 'admissions'],
             ['Student Management', 'Students & staff', 'graduation-cap', 'Every student’s profile, parents or guardians, medical notes and class history across sessions.'],
-            ['Staff & Payroll', 'Students & staff', 'briefcase', 'Staff records, salary structures, deductions and monthly payslips, all in one place.', 'payroll'],
+            ['Staff & Payroll', 'Students & staff', 'briefcase', 'Staff records and salary structures, with PAYE, pension and NHF worked out, payslips and a bank payment file.', 'payroll'],
             ['School Fees Management', 'Money', 'receipt', 'Fee items per class and term, sibling discounts and part-payments. Parents pay online by card, transfer or USSD and get a receipt.'],
             ['Cashflow & Finance', 'Money', 'wallet', 'Income and expenses, bank and cash balances, and clear reports for the proprietor.', 'expenses'],
             ['Inventory Management', 'Money', 'package', 'Uniforms, textbooks and store items, with stock levels and sales to students.', 'inventory'],
@@ -116,8 +118,8 @@ final class LandingContent
                 'label' => 'Payroll',
                 'kicker' => 'Staff & payroll',
                 'title' => 'Pay your staff correctly, every month.',
-                'body' => 'Keep staff records, salary structures, allowances and deductions in one place. Run payroll in minutes and send each staff member their payslip.',
-                'points' => ['Allowances, deductions and loans', 'Monthly payslips', 'Payroll history per staff member'],
+                'body' => 'Keep each person’s salary structure on their staff record. Payroll works out PAYE under the 2026 tax law, pension and NHF, then gives you the payslips, a bank payment file and the remittance schedules.',
+                'points' => ['PAYE, pension (8% + 10%) and NHF worked out for you', 'Bank payment file and PAYE, pension and NHF schedules', 'Payslips as PDFs, by email and in each person’s account'],
             ],
             [
                 'key' => 'attendance',
@@ -161,17 +163,52 @@ final class LandingContent
     }
 
     /**
-     * Four of the 38 staff in the payroll spotlight (the attendance spotlight counts the same 38).
+     * The payroll spotlight: a month for the same 38 staff the attendance spotlight counts,
+     * worked out with the real calculator (2026 PAYE bands, 8% + 10% pension). Four of them
+     * are shown; the totals cover all 38.
      *
-     * @return list<array{name: string, role: string, gross: string, deductions: string, net: string}>
+     * @return array{month: string, staff: int, net: string, paye: string, pension: string, nhf: string, rows: list<array{name: string, role: string, gross: string, paye: string, pension: string, net: string}>}
      */
     public static function payroll(): array
     {
+        $settings = new PayrollSettings;
+        $pay = function (int $gross, bool $nhf = false) use ($settings) {
+            $thousand = fn (float $amount): int => (int) (round($amount / 1_000_00) * 1_000_00);
+            $basic = $thousand($gross * 0.55);
+            $housing = $thousand($gross * 0.25);
+            $transport = $thousand($gross * 0.12);
+
+            return PayCalculator::calculate($settings, basic: $basic, housing: $housing, transport: $transport, otherAllowances: $gross - $basic - $housing - $transport, paysNhf: $nhf);
+        };
+
+        $shown = [
+            ['name' => 'Mrs. Adebayo', 'role' => 'Principal', 'pay' => $pay(450_000_00)],
+            ['name' => 'Mrs. Udo', 'role' => 'Bursar', 'pay' => $pay(200_000_00, nhf: true)],
+            ['name' => 'Mr. Okonkwo', 'role' => 'Mathematics teacher', 'pay' => $pay(180_000_00)],
+            ['name' => 'Mallam Sani', 'role' => 'Islamic Studies teacher', 'pay' => $pay(150_000_00)],
+        ];
+        // The other 34: a vice principal, teachers and support staff.
+        $everyone = collect($shown)->pluck('pay')
+            ->push($pay(350_000_00))
+            ->merge(array_fill(0, 23, $pay(180_000_00)))
+            ->merge(array_fill(0, 5, $pay(150_000_00)))
+            ->merge(array_fill(0, 5, $pay(90_000_00)));
+
         return [
-            ['name' => 'Mrs. Adebayo', 'role' => 'Principal', 'gross' => '₦450,000', 'deductions' => '₦71,350', 'net' => '₦378,650'],
-            ['name' => 'Mrs. Udo', 'role' => 'Bursar', 'gross' => '₦200,000', 'deductions' => '₦26,400', 'net' => '₦173,600'],
-            ['name' => 'Mr. Okonkwo', 'role' => 'Mathematics teacher', 'gross' => '₦180,000', 'deductions' => '₦29,800', 'net' => '₦150,200'],
-            ['name' => 'Mallam Sani', 'role' => 'Islamic Studies teacher', 'gross' => '₦150,000', 'deductions' => '₦15,750', 'net' => '₦134,250'],
+            'month' => 'November 2026',
+            'staff' => $everyone->count(),
+            'net' => Money::format((int) $everyone->sum(fn ($line) => $line->net())),
+            'paye' => Money::format((int) $everyone->sum('paye')),
+            'pension' => Money::format((int) $everyone->sum(fn ($line) => $line->pensionEmployee + $line->pensionEmployer)),
+            'nhf' => Money::format((int) $everyone->sum('nhf')),
+            'rows' => array_map(fn (array $row): array => [
+                'name' => $row['name'],
+                'role' => $row['role'],
+                'gross' => Money::format($row['pay']->gross()),
+                'paye' => Money::format($row['pay']->paye),
+                'pension' => Money::format($row['pay']->pensionEmployee),
+                'net' => Money::format($row['pay']->net()),
+            ], $shown),
         ];
     }
 
@@ -343,6 +380,7 @@ final class LandingContent
             ['Does it follow the Nigerian school calendar?', 'Yes. You set up each academic session with First, Second and Third Term. At the end of the session you promote students to their next class in one step.'],
             ['Can it compute results the way our school does?', 'Yes. You choose your CA and exam weights, your grading scale (A1 to F9 or your own), and whether to show positions. Ta’aleem works out totals, averages, positions and cumulative results for you.'],
             ['Can students write CBT exams on it?', 'Yes. Teachers set objective questions with a time limit, and the scores are marked automatically. You can also run entrance exams and WAEC, NECO or JAMB practice exams under Special Exams.'],
+            ['Does payroll handle PAYE, pension and NHF?', 'Yes. Put each person’s basic salary and allowances on their staff record, and payroll works out PAYE on the Nigeria Tax Act 2025 bands (including rent relief and the minimum-wage exemption), 8% and 10% pension, and NHF for staff who contribute. You get payslips, a bank payment file and the PAYE, pension and NHF schedules to remit with.'],
             ['Can we move from Excel or our old software?', 'Yes. Send us your student list, classes and fee records, and we’ll import them for you before resumption, free on every plan.'],
             ['Who can see and change what?', 'Each person gets a role, such as proprietor, principal, bursar, teacher or parent, and only sees what that role allows. The activity log shows who changed any score or payment, and when.'],
         ])));
