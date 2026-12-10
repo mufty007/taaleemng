@@ -250,6 +250,10 @@ class DatabaseSeeder extends Seeder
                 'about' => "Greenfield Academy opened in 2009 with 40 pupils in two rented classrooms. Today we teach children from Nursery 1 to SSS 3 on one campus in Wuse 2.\n\nWe believe every child can do well with good teaching, firm and fair discipline, and close work with parents. Our teachers set and mark work every week, and parents see scores, attendance and fees on the Ta’aleem portal.\n\nOur senior students sit WAEC and NECO with us, and most go on to university in Nigeria and abroad.",
                 'highlights' => ['Small classes of no more than 30', 'Strong WAEC and NECO results every year', 'Boarding for senior boys and girls', 'School bus across Abuja', 'Science, ICT and music labs', 'Parents see results and fees online'],
                 'hours' => 'Mon to Fri, 7:30am to 3:30pm. Visits by appointment.',
+                'theme' => 'green',
+                'founded' => 2009,
+                'welcome' => "Thank you for your interest in Greenfield Academy. Here, every child is known by name, and we work closely with parents so that no child is left behind.\n\nCome and visit us: you will see happy, busy classrooms and teachers who care.",
+                'welcome_by' => 'principal',
             ]);
         });
 
@@ -322,6 +326,10 @@ class DatabaseSeeder extends Seeder
                 'about' => "Al-Noor Model School teaches Nursery and Primary pupils the national curriculum alongside Qur’an, Arabic, Hadith and Islamic Studies.\n\nOur pupils learn in small, caring classes, memorise the Qur’an with qualified teachers, and grow in good character.",
                 'highlights' => ['Qur’an memorisation with Tajweed', 'Arabic from Nursery 1', 'Separate classes for boys and girls from Primary 4', 'Results and fees on the parents’ portal'],
                 'hours' => 'Mon to Fri, 7:45am to 2:30pm',
+                'theme' => 'teal',
+                'founded' => 2015,
+                'welcome' => 'Assalamu alaikum, and welcome. At Al-Noor, our pupils grow in knowledge and in character, learning the Qur’an and the national curriculum side by side.',
+                'welcome_by' => 'head',
             ]);
         });
 

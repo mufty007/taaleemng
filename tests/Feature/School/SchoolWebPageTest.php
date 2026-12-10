@@ -2,6 +2,8 @@
 
 use App\Models\SchoolSetting;
 use App\Support\Schools\SchoolSite;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     $this->school = schoolWithStructure([
@@ -18,6 +20,11 @@ beforeEach(function () {
 
     $this->save = fn (array $overrides = []) => $this->actingAs($this->admin)->put(route('school.web-page.update', $this->school), [
         'published' => '1',
+        'theme' => 'maroon',
+        'founded' => '2009',
+        'welcome' => 'Every child is known by name.',
+        'welcome_name' => 'Mrs Funke Adebayo',
+        'welcome_title' => 'Principal',
         'tagline' => 'A caring school in the heart of Ikeja',
         'about' => "We opened in 2009.\n\nToday we teach Nursery 1 to SSS 3.",
         'highlights' => "Small classes\n\nStrong WAEC results\n",
@@ -51,7 +58,12 @@ it('publishes the school’s page with its story, classes, admissions, results a
         ->assertSee('Ikeja, Lagos State')
         ->assertSee('Strong WAEC results')
         ->assertSee('Junior Secondary')
-        ->assertSee('JSS 1 to JSS 3')
+        ->assertSee('JSS 3')
+        ->assertSee('--school: #8a1c2b', false)
+        ->assertSee('Every child is known by name.')
+        ->assertSee('Mrs Funke Adebayo')
+        ->assertSee('2009')
+        ->assertSee('property="og:title" content="Greenfield Academy"', false)
         ->assertSee('Apply for admission')
         ->assertSee(route('apply.show', $this->school))
         ->assertSee(route('results.check', $this->school))
@@ -93,4 +105,29 @@ it('lets only staff who manage the school edit the page', function () {
     $this->actingAs($teacher)->get(route('school.web-page.edit', $this->school))->assertForbidden();
     $this->actingAs($teacher)->put(route('school.web-page.update', $this->school), ['published' => '1'])->assertForbidden();
     $this->actingAs($this->admin)->get(route('school.web-page.edit', $this->school))->assertOk()->assertSee($this->page);
+});
+
+it('adds a cover photo and gallery photos, and removes them again', function () {
+    Storage::fake('public');
+
+    ($this->save)([
+        'cover' => UploadedFile::fake()->image('cover.png', 1200, 800),
+        'photos' => [UploadedFile::fake()->image('a.png', 900, 600), UploadedFile::fake()->image('b.png', 900, 600)],
+    ])->assertSessionHasNoErrors();
+
+    $site = inSchool($this->school, fn () => SchoolSite::current());
+    expect($site->photos)->toHaveCount(2)->and($site->cover)->not->toBeNull();
+    Storage::disk('public')->assertExists([$site->cover, ...$site->photos]);
+
+    auth()->logout();
+    $this->get($this->page)->assertOk()->assertSee($site->coverUrl())->assertSee($site->photoUrls()[1])->assertSee('Life at Greenfield Academy');
+
+    ($this->save)(['remove_cover' => '1', 'remove_photos' => [$site->photos[0]]])->assertSessionHasNoErrors();
+
+    $after = inSchool($this->school, fn () => SchoolSite::current());
+    expect($after->cover)->toBeNull()->and($after->photos)->toBe([$site->photos[1]]);
+    Storage::disk('public')->assertMissing([$site->cover, $site->photos[0]]);
+
+    ($this->save)(['cover' => UploadedFile::fake()->image('small.png', 400, 300)])
+        ->assertSessionHasErrors(['cover' => 'Use a photo at least 800 pixels wide, taken in landscape.']);
 });

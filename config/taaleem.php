@@ -71,6 +71,13 @@ return [
         'site_hours' => null,
         'site_whatsapp' => null,
         'site_show_results' => true,
+        'site_theme' => 'green',
+        'site_founded' => null,
+        'site_welcome' => null,
+        'site_welcome_name' => null,
+        'site_welcome_title' => null,
+        'site_cover' => null,
+        'site_photos' => [],
     ],
 
     /*

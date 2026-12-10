@@ -1579,7 +1579,7 @@ final class DemoSchoolBuilder
     /**
      * The school's public web page, published, with the school's phone as its WhatsApp number.
      *
-     * @param  array{tagline: string, about: string, highlights: list<string>, hours: string}  $content
+     * @param  array{tagline: string, about: string, highlights: list<string>, hours: string, theme: string, founded: int, welcome: string, welcome_by: string}  $content
      */
     public function webPage(array $content): void
     {
@@ -1591,6 +1591,11 @@ final class DemoSchoolBuilder
             hours: $content['hours'],
             whatsapp: $this->school->phone,
             showResults: true,
+            theme: $content['theme'],
+            founded: $content['founded'],
+            welcome: $content['welcome'],
+            welcomeName: $this->staffMember($content['welcome_by'])->fullName(),
+            welcomeTitle: $this->staffMember($content['welcome_by'])->designation,
         ))->store();
     }
 

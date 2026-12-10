@@ -54,6 +54,13 @@ class SchoolSetting extends Model
             'site_hours',
             'site_whatsapp',
             'site_show_results',
+            'site_theme',
+            'site_founded',
+            'site_welcome',
+            'site_welcome_name',
+            'site_welcome_title',
+            'site_cover',
+            'site_photos',
         ];
     }
 
