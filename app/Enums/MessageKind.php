@@ -29,7 +29,7 @@ enum MessageKind: string
     public function icon(): string
     {
         return match ($this) {
-            self::PaymentReceipt => 'receipt',
+            self::PaymentReceipt => 'receipt-text',
             self::ResultsPublished => 'file-text',
             self::AbsenceAlert => 'user-x',
             self::FeeReminder => 'hand-coins',

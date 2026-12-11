@@ -87,7 +87,30 @@ it('records a failed SMS without retrying', function () {
         ->error->toBe('Termii: Insufficient balance');
 });
 
-it('tells parents when results are published, with a report card link that works without signing in', function () {
+it('opens a shared report card link only for someone who gives the parent’s phone number', function () {
+    $principal = memberOf($this->school, SchoolRole::Principal);
+    $this->actingAs($principal)->post(route('school.results.publish', [$this->school, $this->arm, 'term' => $this->term->id]));
+    $link = ($this->messages)()->sole()->action_url;
+    auth()->logout();
+
+    $this->get($link)->assertOk()->assertSee('confirm you are the parent')->assertDontSee('Class teacher');
+    $this->post($link, ['phone' => '0803 000 0000'])->assertSessionHasErrors('phone');
+    $this->get($link)->assertSee('confirm you are the parent');
+
+    $this->post($link, ['phone' => '0802 123 4567'])->assertRedirect($link);
+    $this->get($link)->assertOk()->assertDontSee('confirm you are the parent')->assertSee('Aisha');
+});
+
+it('shows the plain reason a message failed, not the provider’s words', function () {
+    $log = new MessageLog(['channel' => MessageChannel::Sms, 'error' => 'Termii: Insufficient balance']);
+    $email = new MessageLog(['channel' => MessageChannel::Email, 'error' => 'Expected response code "250" but got code "550", with message "550 5.1.1 User unknown"']);
+
+    expect($log->plainError())->toBe('The SMS account is out of credit. Ta’aleem support needs to top it up.')
+        ->and($email->plainError())->toBe('This email address does not exist. Check it on the parent’s record.')
+        ->and((new MessageLog(['channel' => MessageChannel::Email]))->plainError())->toBeNull();
+});
+
+it('tells parents when results are published, with a link to the report card', function () {
     $principal = memberOf($this->school, SchoolRole::Principal);
 
     $this->actingAs($principal)->post(route('school.results.publish', [$this->school, $this->arm, 'term' => $this->term->id]))

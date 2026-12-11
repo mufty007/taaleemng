@@ -98,6 +98,59 @@ final class Timetable
     }
 
     /**
+     * Where a teacher who also works at other schools on Ta'aleem is booked there at the same
+     * time as here: same weekday, overlapping lesson times. Each school keeps its own bell
+     * times, so periods are compared by the clock, not by number.
+     *
+     * @param  Collection<int, TimetableEntry>|null  $entries  this school's lessons for the teacher
+     * @return Collection<int, array{day: int, here: TimetableEntry, school: string, starts_at: string, ends_at: string, class: string}>
+     */
+    public static function otherSchoolClashes(Staff $staff, ?Collection $entries = null): Collection
+    {
+        if ($staff->user_id === null) {
+            return collect();
+        }
+
+        $otherStaffIds = Staff::query()->withoutGlobalScopes()
+            ->where('user_id', $staff->user_id)
+            ->where('school_id', '!=', $staff->school_id)
+            ->whereNull('deleted_at')
+            ->pluck('id');
+
+        if ($otherStaffIds->isEmpty()) {
+            return collect();
+        }
+
+        $elsewhere = TimetableEntry::query()->withoutGlobalScopes()
+            ->with([
+                'period' => fn ($query) => $query->withoutGlobalScopes(),
+                'classArm' => fn ($query) => $query->withoutGlobalScopes()->with(['level' => fn ($query) => $query->withoutGlobalScopes()]),
+                'classSubject' => fn ($query) => $query->withoutGlobalScopes(),
+                'school',
+            ])
+            ->whereHas('classSubject', fn ($query) => $query->withoutGlobalScopes()->whereIn('teacher_id', $otherStaffIds))
+            ->get();
+
+        $entries = ($entries ?? self::forTeacher($staff))->each(fn (TimetableEntry $entry) => $entry->loadMissing('period'));
+
+        return $entries->flatMap(fn (TimetableEntry $here) => $elsewhere
+            ->filter(fn (TimetableEntry $there) => $there->day === $here->day
+                && $there->period !== null
+                && $there->period->starts_at < $here->period->ends_at
+                && $here->period->starts_at < $there->period->ends_at)
+            ->map(fn (TimetableEntry $there) => [
+                'day' => $here->day,
+                'here' => $here,
+                'school' => (string) $there->school?->name,
+                'starts_at' => $there->period->starts_at,
+                'ends_at' => $there->period->ends_at,
+                'class' => $there->classArm?->displayName() ?? '',
+            ]))
+            ->sortBy(fn (array $clash) => sprintf('%d-%s', $clash['day'], $clash['here']->period->starts_at))
+            ->values();
+    }
+
+    /**
      * How many lessons a week a subject usually gets.
      */
     public static function weeklyTarget(ClassSubject $classSubject): int

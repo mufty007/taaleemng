@@ -10,25 +10,31 @@ use Illuminate\Validation\ValidationException;
 use Throwable;
 
 /**
- * Create or refresh the school's Paystack subaccount from bank details so fee
- * settlements land in the school's account. Uses the platform Paystack keys.
+ * Save the school's bank account and, when the platform Paystack keys are set, create or
+ * refresh its Paystack subaccount so fee settlements land in that account.
+ *
+ * Without the platform keys the account is still saved: parents see it as the account to
+ * pay into by transfer, and saving again once Paystack is on connects online payouts.
  */
 final class SyncSchoolPayoutSubaccount
 {
     public function __construct(private Paystack $paystack) {}
 
-    public function handle(School $school, string $bankCode, string $accountNumber, string $accountName): string
+    /**
+     * @return string|null the subaccount code, or null when online payment is not on yet
+     */
+    public function handle(School $school, string $bankCode, string $accountNumber, string $accountName): ?string
     {
-        if (! $this->paystack->isConfigured()) {
-            throw ValidationException::withMessages([
-                'payout_bank_code' => 'Online payments are not configured on the platform yet. Contact Ta’aleem support.',
-            ]);
-        }
-
         $bankName = NigerianBanks::name($bankCode);
 
         if ($bankName === null) {
             throw ValidationException::withMessages(['payout_bank_code' => 'Choose a supported Nigerian bank.']);
+        }
+
+        if (! $this->paystack->isConfigured()) {
+            $this->storeAccount($bankCode, $bankName, $accountNumber, $accountName);
+
+            return null;
         }
 
         $existing = SchoolSetting::valueFor('paystack_subaccount');
@@ -51,12 +57,17 @@ final class SyncSchoolPayoutSubaccount
             ]);
         }
 
+        $this->storeAccount($bankCode, $bankName, $accountNumber, $accountName);
+        SchoolSetting::store('paystack_subaccount', $code);
+
+        return $code;
+    }
+
+    private function storeAccount(string $bankCode, string $bankName, string $accountNumber, string $accountName): void
+    {
         SchoolSetting::store('payout_bank_code', $bankCode);
         SchoolSetting::store('payout_bank_name', $bankName);
         SchoolSetting::store('payout_account_number', $accountNumber);
         SchoolSetting::store('payout_account_name', $accountName);
-        SchoolSetting::store('paystack_subaccount', $code);
-
-        return $code;
     }
 }

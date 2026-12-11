@@ -18,7 +18,7 @@
                 @if ($hostel->fee && $term && $taken > 0)
                     <form method="POST" action="{{ route('school.hostels.bill', $hostel) }}" data-confirm="{{ \App\Support\Money::format($hostel->fee) }} is added to each boarder’s {{ $term->name }} invoice (once)." data-confirm-title="Add the boarding fee to invoices?" data-confirm-action="Add fee" data-confirm-tone="brand">
                         @csrf
-                        <x-button variant="secondary" icon="receipt">Bill boarders</x-button>
+                        <x-button variant="secondary" icon="receipt-text">Bill boarders</x-button>
                     </form>
                 @endif
             @endcan

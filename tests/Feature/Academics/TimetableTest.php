@@ -97,3 +97,26 @@ it('shows the class timetable to its students and parents, and prints it with th
     $this->actingAs($this->principal)->get(route('school.timetable.print', [$this->school, 'kind' => 'class', 'ulid' => $this->jss1a->ulid]))
         ->assertOk()->assertSee('Timetable')->assertSee('JSS 1A')->assertSee('Powered by');
 });
+
+it('warns about lessons that clash with the same teacher’s timetable at another school', function () {
+    $other = schoolWithStructure(['slug' => 'alnoor', 'name' => 'Al-Noor Islamiyya']);
+    $email = $this->teacher->user->email;
+    $there = staffOf($other, SchoolRole::Teacher, ['first_name' => 'Emeka', 'email' => $email]);
+    enrol($other, 'JSS 1', 'A');
+    $this->actingAs(memberOf($other, SchoolRole::Principal))->post(route('school.timetable.periods.defaults', $other));
+
+    ($this->slot)($this->jss1a, ['day' => 4, 'period_id' => $this->period1->id, 'class_subject_id' => $this->mathsA->id])->assertOk();
+    inSchool($other, function () use ($there) {
+        $arm = ClassArm::query()->whereHas('level', fn ($query) => $query->where('name', 'JSS 1'))->where('name', 'A')->sole();
+        $subject = $arm->classSubjects()->first();
+        $subject->update(['teacher_id' => $there->id]);
+        TimetableEntry::query()->create(['day' => 4, 'period_id' => Period::query()->where('name', 'Period 1')->value('id'), 'class_arm_id' => $arm->id, 'class_subject_id' => $subject->id]);
+    });
+
+    expect($there->user_id)->toBe($this->teacher->user_id);
+
+    $this->actingAs($this->principal)->get(route('school.timetable.teacher', [$this->school, $this->teacher]))
+        ->assertOk()
+        ->assertSee('1 lesson here clashes with Emeka’s timetable at another school')
+        ->assertSee('Al-Noor Islamiyya');
+});

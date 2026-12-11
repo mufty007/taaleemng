@@ -20,7 +20,7 @@
         <x-tab name="schedule">
             @if ($scheduleItems->isEmpty() && $items->isEmpty())
                 <x-card>
-                    <x-empty-state icon="receipt" title="No fee items yet" body="Start with the usual ones (Tuition, Development levy, PTA levy, Books, Exam fee, Sports), then add your own.">
+                    <x-empty-state icon="receipt-text" title="No fee items yet" body="Start with the usual ones (Tuition, Development levy, PTA levy, Books, Exam fee, Sports), then add your own.">
                         <form method="POST" action="{{ route('school.fees.items.defaults') }}">
                             @csrf
                             <x-button icon="sparkles">Add the usual fee items</x-button>
@@ -108,7 +108,7 @@
                     <x-button size="sm" icon="plus" type="button" x-data x-on:click="$dispatch('open-drawer', 'add-item')">Add an item</x-button>
                 </div>
                 @if ($items->isEmpty())
-                    <x-empty-state icon="receipt" title="No fee items yet" />
+                    <x-empty-state icon="receipt-text" title="No fee items yet" />
                 @else
                     <table class="w-full border-collapse text-left text-[15px]">
                         <tbody>

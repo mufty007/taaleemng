@@ -11,6 +11,7 @@ use App\Enums\Plan;
 use App\Http\Controllers\Controller;
 use App\Models\SchoolInvoice;
 use App\Support\Billing\AddonCatalog;
+use App\Support\Marketing\CompanyDetails;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
 use App\Support\Tenancy\CurrentSchool;
@@ -23,6 +24,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * School admins pay Ta'aleem subscription invoices online with Paystack, choose a plan,
  * and add paid add-ons (hostels, the school bus…) for a month, a term or a year.
+ * Without online payment, choosing a plan or add-ons issues an invoice to pay by transfer.
  */
 class SubscriptionPaymentController extends Controller
 {
@@ -62,11 +64,6 @@ class SubscriptionPaymentController extends Controller
             'billing_cycle' => ['required', Rule::in(['termly', 'annual'])],
         ]);
 
-        if (! $paystack->isConfigured()) {
-            return redirect()->to(route('school.settings.edit').'#subscription')
-                ->with('status', 'Online payment is not switched on yet. Email '.config('taaleem.marketing.contact_email').' to subscribe.');
-        }
-
         $invoice = $choosePlan->handle(
             $currentSchool->getOrFail(),
             Plan::from($data['plan']),
@@ -74,6 +71,12 @@ class SubscriptionPaymentController extends Controller
             $data['billing_cycle'],
             $request->user(),
         );
+
+        // Without online payment the invoice waits for a transfer; the plan switches once it is recorded.
+        if (! $paystack->isConfigured()) {
+            return redirect()->to(route('school.settings.edit').'#subscription')
+                ->with('status', "Invoice {$invoice->number} for ".Money::format($invoice->amount).' is ready. '.CompanyDetails::transferInstructions().' Your plan switches as soon as the payment is recorded.');
+        }
 
         try {
             return redirect()->away($start->handle($invoice, $request->user()));
@@ -104,7 +107,7 @@ class SubscriptionPaymentController extends Controller
         $back = redirect()->to(route('school.settings.edit').'#subscription');
 
         if (! $paystack->isConfigured()) {
-            return $back->with('status', "Invoice {$invoice->number} for ".Money::format($invoice->amount).' is ready. Pay by bank transfer and send the reference to '.config('taaleem.marketing.contact_email').'. The add-ons switch on as soon as the payment is recorded.');
+            return $back->with('status', "Invoice {$invoice->number} for ".Money::format($invoice->amount).' is ready. '.CompanyDetails::transferInstructions().' The add-ons switch on as soon as the payment is recorded.');
         }
 
         try {

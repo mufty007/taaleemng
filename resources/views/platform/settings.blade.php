@@ -195,6 +195,13 @@
                     <div class="sm:col-span-2"><x-field label="Email" name="contact_email" type="email" bag="company" :value="old('contact_email', $company['email'])" required /></div>
                     <div class="sm:col-span-2"><x-field label="Phone" name="contact_phone" type="tel" bag="company" :value="old('contact_phone', $company['phone'])" placeholder="0803 123 4567" /></div>
                     <div class="sm:col-span-2"><x-field label="WhatsApp" name="contact_whatsapp" type="tel" bag="company" :value="old('contact_whatsapp', $company['whatsapp'])" placeholder="0803 123 4567" /></div>
+                    <fieldset class="m-0 grid grid-cols-1 gap-4 border-0 p-0 sm:col-span-6 sm:grid-cols-3">
+                        <legend class="mb-1 text-sm font-semibold">Bank account for school invoices</legend>
+                        <p class="m-0 -mt-2 mb-1 text-sm text-muted sm:col-span-3">Schools see it on Ta’aleem invoices and when they choose a plan, so they can pay by transfer while online payment is off.</p>
+                        <x-field label="Bank" name="bank_name" bag="company" :value="old('bank_name', $company['bank']['name'] ?? null)" placeholder="GTBank" />
+                        <x-field label="Account number" name="bank_account_number" bag="company" :value="old('bank_account_number', $company['bank']['account_number'] ?? null)" placeholder="0123456789" inputmode="numeric" maxlength="10" />
+                        <x-field label="Account name" name="bank_account_name" bag="company" :value="old('bank_account_name', $company['bank']['account_name'] ?? null)" />
+                    </fieldset>
                     <fieldset class="m-0 grid grid-cols-1 gap-4 border-0 p-0 sm:col-span-6 sm:grid-cols-2">
                         <legend class="mb-3 text-sm font-semibold">Social media links (optional)</legend>
                         @foreach (['facebook' => 'Facebook', 'instagram' => 'Instagram', 'x' => 'X (Twitter)', 'linkedin' => 'LinkedIn'] as $network => $networkLabel)

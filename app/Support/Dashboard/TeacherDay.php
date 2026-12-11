@@ -4,6 +4,7 @@ namespace App\Support\Dashboard;
 
 use App\Enums\ClassworkStatus;
 use App\Models\AcademicSession;
+use App\Models\AssessmentComponent;
 use App\Models\Assignment;
 use App\Models\AssignmentSubmission;
 use App\Models\ClassArm;
@@ -80,16 +81,19 @@ final class TeacherDay
     }
 
     /**
-     * Score entry for each class subject this term: students with any score out of the class.
+     * Score entry for each class subject this term: students with every CA and exam score in, out of the class.
      *
      * @return Collection<int, array{classSubject: ClassSubject, scored: int, students: int, rate: int}>
      */
     public function scoreProgress(): Collection
     {
         $ids = $this->classSubjects()->pluck('id');
+        $componentCount = AssessmentComponent::query()->count();
         $scored = Score::query()->where('term_id', $this->term->id ?? 0)->whereIn('class_subject_id', $ids)
-            ->selectRaw('class_subject_id, count(distinct enrolment_id) as students')->groupBy('class_subject_id')
-            ->pluck('students', 'class_subject_id');
+            ->selectRaw('class_subject_id, enrolment_id, count(*) as entries')->groupBy('class_subject_id', 'enrolment_id')
+            ->get()
+            ->filter(fn (Score $row) => $componentCount > 0 && (int) $row->getAttribute('entries') >= $componentCount)
+            ->countBy('class_subject_id');
         $sizes = Enrolment::query()->where('academic_session_id', $this->session->id ?? 0)
             ->whereIn('class_arm_id', $this->classSubjects()->pluck('class_arm_id')->unique())
             ->selectRaw('class_arm_id, count(*) as students')->groupBy('class_arm_id')

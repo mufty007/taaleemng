@@ -8,7 +8,7 @@
 
     <div class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <x-stat-card label="Paid this month" :value="Money::format($stats['paidThisMonth'])" hint="Invoices marked paid" icon="banknote-arrow-down" tone="naija" />
-        <x-stat-card label="Outstanding" :value="Money::format($stats['outstanding'])" hint="Draft and sent invoices" icon="receipt" tone="brand" />
+        <x-stat-card label="Outstanding" :value="Money::format($stats['outstanding'])" hint="Draft and sent invoices" icon="receipt-text" tone="brand" />
         <x-stat-card label="Overdue" :value="Money::format($stats['overdue'])" hint="Sent and past the due date" icon="circle-alert" :tone="$stats['overdue'] > 0 ? 'danger' : 'sky'" />
         <x-stat-card label="Each term (estimate)" :value="Money::format($stats['termly'])" hint="Active schools at their chosen billing model" icon="trending-up" tone="gold" />
     </div>
@@ -29,7 +29,7 @@
                             <span class="font-bold tabular-nums">{{ Money::format($invoice->amount) }}</span>
                         </a>
                     @empty
-                        <x-empty-state icon="receipt" title="Nothing outstanding" body="Open a school’s Billing tab to set its plan and create an invoice." />
+                        <x-empty-state icon="receipt-text" title="Nothing outstanding" body="Open a school’s Billing tab to set its plan and create an invoice." />
                     @endforelse
                 </x-card>
 

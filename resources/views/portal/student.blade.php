@@ -39,7 +39,7 @@
             <x-stat-card label="Attendance this term" :value="$attendance && $attendance['rate'] !== null ? $attendance['rate'].'%' : '—'" icon="clipboard-check" tone="naija" :hint="$attendance ? $attendance['absent'].' days absent' : null" />
         @else
             <x-stat-card label="Attendance this term" :value="$attendance && $attendance['rate'] !== null ? $attendance['rate'].'%' : '—'" icon="clipboard-check" tone="naija" :hint="$attendance ? $attendance['absent'].' absent · '.$attendance['late'].' late' : null" />
-            <x-stat-card label="School fees" :value="$balance > 0 ? \App\Support\Money::format($balance) : 'Paid up'" icon="receipt" :tone="$balance > 0 ? 'gold' : 'naija'" :hint="$balance > 0 ? 'Outstanding' : null" />
+            <x-stat-card label="School fees" :value="$balance > 0 ? \App\Support\Money::format($balance) : 'Paid up'" icon="receipt-text" :tone="$balance > 0 ? 'gold' : 'naija'" :hint="$balance > 0 ? 'Outstanding' : null" />
             <x-stat-card label="Homework" :value="$submissions->count().' / '.$assignments->count()" icon="notebook-pen" tone="sky" hint="Handed in this term" />
         @endif
     </div>

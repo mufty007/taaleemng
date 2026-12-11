@@ -15,6 +15,7 @@ use App\Models\ClassSubject;
 use App\Models\Enrolment;
 use App\Models\Guardian;
 use App\Models\InventoryItem;
+use App\Models\Period;
 use App\Models\SchoolInvoice;
 use App\Models\Staff;
 use App\Models\Student;
@@ -157,6 +158,17 @@ class DashboardController extends Controller
             ];
         }
 
+        $clashes = Timetable::otherSchoolClashes($day->staff);
+
+        if ($clashes->isNotEmpty()) {
+            $attention[] = [
+                'tone' => 'danger', 'icon' => 'calendar-x',
+                'title' => $clashes->count().' '.Str::plural('lesson', $clashes->count()).' '.($clashes->count() === 1 ? 'clashes' : 'clash').' with your other school',
+                'body' => $clashes->take(3)->map(fn (array $clash) => Period::DAYS[$clash['day']].' '.$clash['here']->period->times().' ('.$clash['school'].')')->join(' · '),
+                'url' => route('school.timetable.teacher', $day->staff),
+            ];
+        }
+
         $behind = $progress->filter(fn (array $row) => $row['rate'] < 100);
 
         if ($behind->isNotEmpty() && ($day->term?->weekOf(now()) ?? 0) >= 4) {
@@ -214,7 +226,7 @@ class DashboardController extends Controller
         if ($results && $results['unscored']->isNotEmpty() && ($term?->weekOf(now()) ?? 0) >= 4) {
             $attention[] = [
                 'tone' => 'sky', 'icon' => 'file-pen-line',
-                'title' => $results['unscored']->count().' class '.Str::plural('subject', $results['unscored']->count()).' '.($results['unscored']->count() === 1 ? 'has' : 'have').' no scores yet this term',
+                'title' => $results['unscored']->count().' class '.Str::plural('subject', $results['unscored']->count()).' still '.($results['unscored']->count() === 1 ? 'has' : 'have').' scores to enter',
                 'body' => $results['unscored']->take(3)->map(fn (ClassSubject $classSubject) => $classSubject->subject->name.' '.$classSubject->classArm->displayName().($classSubject->teacher ? ' ('.$classSubject->teacher->fullName().')' : ''))->join(' · '),
                 'url' => route('school.results.index'),
             ];
@@ -239,7 +251,7 @@ class DashboardController extends Controller
 
             if ($overdue) {
                 $attention[] = [
-                    'tone' => 'danger', 'icon' => 'receipt',
+                    'tone' => 'danger', 'icon' => 'receipt-text',
                     'title' => 'Your Ta’aleem invoice '.$overdue->number.' is overdue',
                     'body' => Money::format($overdue->amount).' for '.$overdue->period.', due '.$overdue->due_on->format('j M Y').'. Pay to keep the school’s access.',
                     'url' => route('school.settings.edit'),
@@ -293,8 +305,8 @@ class DashboardController extends Controller
             ] : ['label' => 'Staff', 'value' => number_format($staffCount), 'hint' => 'Active staff', 'icon' => 'briefcase', 'tone' => 'naija'],
             match (true) {
                 $fees !== null => [
-                    'label' => 'Fees collected this term', 'value' => Money::format($fees['collected']), 'icon' => 'banknote-arrow-down', 'tone' => 'gold', 'url' => route('school.payments.index'),
-                    'hint' => $fees['rate'] !== null ? $fees['rate'].'% of '.Money::format($fees['billed']).' billed' : 'No invoices yet',
+                    'label' => 'Fees collected this term', 'value' => Money::format($fees['collected']), 'icon' => 'banknote-arrow-down', 'tone' => 'gold', 'url' => $this->termPaymentsUrl($fees),
+                    'hint' => $this->termBillsHint($fees),
                 ],
                 $admissions !== null => [
                     'label' => 'New applications', 'value' => number_format($admissions['new']), 'icon' => 'user-plus', 'tone' => 'gold', 'url' => route('school.admissions.index'),
@@ -304,7 +316,7 @@ class DashboardController extends Controller
             },
             $results ? [
                 'label' => 'Scores entered', 'value' => $results['rate'] !== null ? $results['rate'].'%' : '—', 'icon' => 'file-pen-line', 'tone' => 'sky', 'url' => route('school.results.index'),
-                'hint' => $results['scored'].' of '.$results['subjects'].' class subjects · '.$results['published'].' classes published',
+                'hint' => $results['scored'].' of '.$results['subjects'].' class subjects fully scored · '.$results['published'].' '.Str::plural('class', $results['published']).' published',
             ] : ['label' => 'Classes', 'value' => number_format(ClassArm::query()->count()), 'hint' => 'This session', 'icon' => 'layers', 'tone' => 'sky'],
         ]));
     }
@@ -315,14 +327,35 @@ class DashboardController extends Controller
      */
     private function bursarStats(?array $fees): array
     {
-        $fees ??= ['today' => 0, 'collected' => 0, 'billed' => 0, 'rate' => null, 'outstanding' => 0, 'debtors' => 0];
+        $fees ??= ['today' => 0, 'collected' => 0, 'billed' => 0, 'paid' => 0, 'rate' => null, 'from' => null, 'outstanding' => 0, 'debtors' => 0];
 
         return [
             ['label' => 'Collected today', 'value' => Money::format($fees['today']), 'hint' => now()->format('l j F'), 'icon' => 'banknote-arrow-down', 'tone' => 'naija', 'url' => route('school.payments.index')],
-            ['label' => 'Collected this term', 'value' => Money::format($fees['collected']), 'hint' => $fees['rate'] !== null ? $fees['rate'].'% of '.Money::format($fees['billed']).' billed' : 'No invoices yet', 'icon' => 'wallet', 'tone' => 'brand', 'url' => route('school.invoices.index')],
-            ['label' => 'Outstanding', 'value' => Money::format($fees['outstanding']), 'hint' => 'All terms', 'icon' => 'receipt', 'tone' => 'gold', 'url' => route('school.invoices.index', ['status' => 'unpaid'])],
+            ['label' => 'Collected this term', 'value' => Money::format($fees['collected']), 'hint' => $this->termBillsHint($fees), 'icon' => 'wallet', 'tone' => 'brand', 'url' => $this->termPaymentsUrl($fees)],
+            ['label' => 'Outstanding', 'value' => Money::format($fees['outstanding']), 'hint' => 'All terms', 'icon' => 'receipt-text', 'tone' => 'gold', 'url' => route('school.invoices.index', ['status' => 'unpaid'])],
             ['label' => 'Debtors', 'value' => number_format($fees['debtors']), 'hint' => 'Students owing fees', 'icon' => 'hand-coins', 'tone' => 'sky', 'url' => route('school.debtors.index')],
         ];
+    }
+
+    /**
+     * How much of this term's own bills is paid. The collected figure above it also counts
+     * holiday payments and arrears, so it is not a share of the bills.
+     *
+     * @param  array<string, mixed>  $fees
+     */
+    private function termBillsHint(array $fees): string
+    {
+        return $fees['rate'] !== null ? $fees['rate'].'% of this term’s '.Money::format($fees['billed']).' in bills paid' : 'No invoices yet';
+    }
+
+    /**
+     * The payments behind "collected this term": the same window as the Cashflow page.
+     *
+     * @param  array<string, mixed>  $fees
+     */
+    private function termPaymentsUrl(array $fees): string
+    {
+        return $fees['from'] ? route('school.payments.index', ['from' => $fees['from']->toDateString()]) : route('school.payments.index');
     }
 
     /**

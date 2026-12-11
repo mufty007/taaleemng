@@ -13,7 +13,7 @@
                 @if ($route->fee && $term)
                     <form method="POST" action="{{ route('school.transport.bill', $route) }}" data-confirm="{{ \App\Support\Money::format($route->fee) }} is added to each rider’s {{ $term->name }} invoice (once)." data-confirm-title="Add the bus fee to invoices?" data-confirm-action="Add fee" data-confirm-tone="brand">
                         @csrf
-                        <x-button variant="secondary" icon="receipt">Bill riders</x-button>
+                        <x-button variant="secondary" icon="receipt-text">Bill riders</x-button>
                     </form>
                 @endif
             @endcan

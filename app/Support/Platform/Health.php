@@ -146,7 +146,7 @@ final class Health
         $latest = self::latestBackup();
 
         return match (true) {
-            $latest === null => self::check('Backups', 'database-backup', 'fail', 'No backups found in '.config('taaleem.backup_path').'. deploy/backup.sh runs nightly at 02:30 once set up.'),
+            $latest === null => self::check('Backups', 'database-backup', 'fail', 'No backups found in '.config('taaleem.backup_path').'. Run deploy/backup.sh once by hand, check the 02:30 line in /etc/cron.d, and make sure BACKUP_PATH in .env is the folder the script writes to.'),
             $latest['at']->lt(now()->subHours(26)) => self::check('Backups', 'database-backup', 'warn', 'The newest backup is from '.$latest['at']->diffForHumans().'. Check the backup cron and its log.'),
             default => self::check('Backups', 'database-backup', 'ok', 'Last backup '.$latest['at']->diffForHumans().' ('.$latest['size'].').'),
         };

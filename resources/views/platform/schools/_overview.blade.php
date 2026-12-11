@@ -12,7 +12,7 @@
     <x-card>
         <div class="flex flex-wrap items-baseline justify-between gap-2">
             <h2 class="m-0 text-base font-semibold">Activity, last 30 days</h2>
-            <span class="text-sm text-muted">{{ number_format($usage['week']) }} people active this week · {{ number_format($usage['month']) }} this month</span>
+            <span class="text-sm text-muted">{{ number_format($usage['week']) }} {{ $usage['week'] === 1 ? 'person' : 'people' }} active this week · {{ number_format($usage['month']) }} this month</span>
         </div>
         <x-report.columns class="mt-5" tone="naija" label="Actions in the school each day" :bars="$usage['daily']" />
     </x-card>

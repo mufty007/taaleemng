@@ -11,7 +11,7 @@
             'items' => [
                 ['label' => 'Overview', 'icon' => 'layout-dashboard', 'route' => 'platform.dashboard', 'active' => request()->routeIs('platform.dashboard')],
                 ['label' => 'Schools', 'icon' => 'school', 'route' => 'platform.schools.index', 'active' => request()->routeIs('platform.schools.*')],
-                ['label' => 'Billing', 'icon' => 'receipt', 'route' => 'platform.billing.index', 'active' => request()->routeIs('platform.billing.*')],
+                ['label' => 'Billing', 'icon' => 'receipt-text', 'route' => 'platform.billing.index', 'active' => request()->routeIs('platform.billing.*')],
                 ['label' => 'Modules', 'icon' => 'blocks', 'route' => 'platform.modules.index', 'active' => request()->routeIs('platform.modules.*')],
                 ['label' => 'Broadcasts', 'icon' => 'radio', 'route' => 'platform.broadcasts.index', 'active' => request()->routeIs('platform.broadcasts.*')],
                 ['label' => 'Users', 'icon' => 'users-round', 'route' => 'platform.users.index', 'active' => request()->routeIs('platform.users.*')],
@@ -56,7 +56,8 @@
         @endif
     </x-slot:head>
 
-    <div data-app-shell-root x-data="shell" @keydown.escape.window="sidebar = false" class="min-h-screen transition-[padding] duration-200 lg:pl-[272px] lg:rail:pl-[76px]">
+    {{-- The shell differs per school (switcher, term chip, bell, menu): a different key means a full page swap. --}}
+    <div data-app-shell-root data-app-shell-key="{{ $currentSchool?->id ?? 'none' }}" x-data="shell" @keydown.escape.window="sidebar = false" class="min-h-screen transition-[padding] duration-200 lg:pl-[272px] lg:rail:pl-[76px]">
 
         {{-- Mobile backdrop --}}
         <div x-show="sidebar" x-transition.opacity x-cloak @click="sidebar = false" class="fixed inset-0 z-40 bg-ink/40 lg:hidden" aria-hidden="true"></div>

@@ -3,7 +3,6 @@
 namespace App\Actions\Billing;
 
 use App\Enums\SchoolInvoiceStatus;
-use App\Enums\SchoolStatus;
 use App\Models\SchoolInvoice;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
@@ -15,7 +14,7 @@ use Illuminate\Support\Facades\DB;
  */
 class ConfirmSchoolSubscriptionPayment
 {
-    public function __construct(private ActivateInvoiceAddons $activateAddons) {}
+    public function __construct(private ApplySchoolInvoicePayment $applyPayment) {}
 
     /**
      * @param  array<string, mixed>  $transaction
@@ -52,42 +51,12 @@ class ConfirmSchoolSubscriptionPayment
             ]);
 
             $school = $invoice->school;
-            $this->activateAddons->handle($invoice);
+            $this->applyPayment->handle($invoice, $paidAt);
 
             activity('platform')
                 ->performedOn($invoice)
                 ->tap(fn ($activity) => $activity->school_id = $school->id)
                 ->log('received '.Money::format($invoice->amount)." for subscription invoice {$invoice->number}");
-
-            // An invoice for add-ons only leaves the plan as it is.
-            if (! $invoice->coversPlan()) {
-                return $invoice;
-            }
-
-            $cycle = $invoice->billing_cycle ?? $school->billing_cycle;
-
-            // Paying early adds to the time already paid for, instead of losing it.
-            $from = $school->paid_until?->isAfter($paidAt) ? $school->paid_until->copy() : $paidAt->copy();
-            $paidUntil = $cycle === 'annual' ? $from->addYear() : $from->addMonths(4);
-
-            $changes = [
-                'paid_until' => $paidUntil,
-                'status' => $school->status === SchoolStatus::Trial ? SchoolStatus::Active : $school->status,
-            ];
-
-            // The school chose this plan itself: switch to it now that it is paid for.
-            if ($invoice->plan !== null) {
-                $changes += [
-                    'plan' => $invoice->plan,
-                    'billing_model' => $invoice->billing_model ?? $school->billing_model,
-                    'billing_cycle' => $cycle,
-                    // A hand-set seat cap only survives if it is more generous than the new plan.
-                    'max_students' => $school->max_students !== null && $school->max_students > ($invoice->plan->maxStudents() ?? PHP_INT_MAX) ? $school->max_students : null,
-                    'max_staff' => $school->max_staff !== null && $school->max_staff > ($invoice->plan->maxStaff() ?? PHP_INT_MAX) ? $school->max_staff : null,
-                ];
-            }
-
-            $school->update($changes);
 
             return $invoice;
         });

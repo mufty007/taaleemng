@@ -204,7 +204,10 @@ async function render(response, { push = true, scroll = 0, hash = '' } = {}) {
 
     const currentMain = document.querySelector('[data-app-main]');
     const nextMain = doc.querySelector('[data-app-main]');
-    const soft = Boolean(currentMain && nextMain && isAppPage(document));
+    // Moving to another school (or from the school picker into one) changes the sidebar, term chip,
+    // notices bell and menu, so the whole page is swapped instead of just the main column.
+    const shellKey = (root) => root.querySelector('[data-app-shell-root]')?.dataset.appShellKey ?? null;
+    const soft = Boolean(currentMain && nextMain && isAppPage(document) && shellKey(document) === shellKey(doc));
 
     if (soft) {
         Alpine.destroyTree(currentMain);

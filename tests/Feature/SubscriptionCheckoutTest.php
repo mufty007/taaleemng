@@ -6,6 +6,7 @@ use App\Enums\SchoolInvoiceStatus;
 use App\Enums\SchoolRole;
 use App\Enums\SchoolStatus;
 use App\Models\SchoolInvoice;
+use App\Models\User;
 use Illuminate\Http\Client\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
 
@@ -68,6 +69,38 @@ it('lets a school admin choose a plan and pay for it; the plan switches once Pay
         ->and($school->billing_cycle)->toBe('annual')
         ->and($school->status)->toBe(SchoolStatus::Active)
         ->and($school->paid_until->toDateString())->toBe(today()->addYear()->toDateString());
+});
+
+it('lets a trial school choose a plan without online payment, then switches it when the transfer is recorded', function () {
+    config([
+        'services.paystack.secret_key' => null,
+        'taaleem.marketing.bank' => ['name' => 'GTBank', 'account_number' => '0123456789', 'account_name' => 'Taaleem Technologies Ltd'],
+    ]);
+
+    $this->actingAs($this->admin)->get(route('school.settings.edit', $this->school))
+        ->assertOk()
+        ->assertSee('Get invoice for Growth')
+        ->assertSee('Taaleem Technologies Ltd, GTBank 0123456789');
+
+    $this->actingAs($this->admin)->post(route('school.settings.subscription.checkout', $this->school), [
+        'plan' => 'standard', 'billing_model' => 'flat', 'billing_cycle' => 'termly',
+    ])->assertRedirect(route('school.settings.edit', $this->school).'#subscription')
+        ->assertSessionHas('status', fn (string $status) => str_contains($status, '₦95,000 is ready') && str_contains($status, 'GTBank 0123456789'));
+
+    $invoice = SchoolInvoice::query()->sole();
+    expect($invoice->status)->toBe(SchoolInvoiceStatus::Sent)
+        ->and($this->school->fresh()->plan)->toBe(Plan::Basic);
+    Http::assertNothingSent();
+
+    $platformAdmin = User::factory()->create(['is_platform_admin' => true]);
+    $this->actingAs($platformAdmin)->post(route('platform.school-invoices.paid', $invoice), [
+        'payment_method' => 'Bank transfer', 'payment_reference' => 'GTB-555', 'paid_on' => today()->toDateString(),
+    ])->assertRedirect();
+
+    $school = $this->school->fresh();
+    expect($school->plan)->toBe(Plan::Standard)
+        ->and($school->status)->toBe(SchoolStatus::Active)
+        ->and($school->paid_until->toDateString())->toBe(today()->addMonths(4)->toDateString());
 });
 
 it('does not switch the plan when Paystack reports a different amount', function () {

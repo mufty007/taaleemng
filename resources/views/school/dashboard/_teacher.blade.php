@@ -51,7 +51,7 @@
                 <div class="flex items-center justify-between border-b border-line px-5 py-4">
                     <div>
                         <h2 class="m-0 text-base font-semibold">Score entry this term</h2>
-                        <p class="m-0 text-sm text-muted">Students with scores in each of your subjects.</p>
+                        <p class="m-0 text-sm text-muted">Students with every CA and exam score in, for each of your subjects.</p>
                     </div>
                     <a href="{{ route('school.scores.index') }}" class="text-sm font-semibold text-brand-600 hover:text-ink">Score entry</a>
                 </div>

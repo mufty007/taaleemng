@@ -72,7 +72,7 @@
             <p class="mt-6 rounded-xl bg-canvas p-4 text-sm">{{ $invoice->notes }}</p>
         @endif
 
-        <p class="mt-10 text-sm text-muted">Pay by bank transfer and send the reference to {{ config('taaleem.marketing.contact_email') }}. Thank you for using Ta’aleem.</p>
+        <p class="mt-10 text-sm text-muted">{{ \App\Support\Marketing\CompanyDetails::transferInstructions() }} Thank you for using Ta’aleem.</p>
         <button type="button" onclick="window.print()" class="mt-6 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white print:hidden">Print or save as PDF</button>
     </main>
 </body>

@@ -75,7 +75,7 @@ final class ParentMessages
                 subject: "{$student->first_name}’s {$term->name} results are out",
                 paragraphs: [
                     "{$student->fullName()}’s {$term->name} report card ({$classArm->displayName()}, {$term->academicSession->name} session) is ready.",
-                    'The link works without signing in for '.ReportCard::LINK_DAYS.' days. You can print it or save it as a PDF.',
+                    'The link works for '.ReportCard::LINK_DAYS.' days. To keep results private, it asks for the phone number you gave the school before it opens. You can print the report card or save it as a PDF.',
                 ],
                 sms: $this->short("{$school->name}: {$student->first_name}'s {$term->name} report card is ready. View: {$link}"),
                 actionText: 'Open the report card',

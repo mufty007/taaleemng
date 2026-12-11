@@ -24,7 +24,7 @@
     </x-page-header>
 
     <section class="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4" aria-label="Term summary">
-        <x-stat-card label="Billed" :value="Money::format($summary['billed'])" :hint="number_format($summary['invoices']).' invoices'" icon="receipt" />
+        <x-stat-card label="Billed" :value="Money::format($summary['billed'])" :hint="number_format($summary['invoices']).' invoices'" icon="receipt-text" />
         <x-stat-card label="Collected" :value="Money::format($summary['collected'])" :hint="$rate.'% of what was billed'" icon="banknote-arrow-down" tone="naija" />
         <x-stat-card label="Outstanding" :value="Money::format($outstanding)" :hint="($statusCounts['unpaid'] ?? 0).' unpaid · '.($statusCounts['part_paid'] ?? 0).' part paid'" icon="hand-coins" tone="gold" />
         <x-stat-card label="Not yet billed" :value="number_format($unbilled)" hint="Enrolled students without an invoice this term" icon="user-round-x" tone="sky" />
@@ -64,7 +64,7 @@
         </form>
 
         @if ($invoices->isEmpty())
-            <x-empty-state icon="receipt" :title="$summary['invoices'] === 0 ? 'No invoices for this term yet' : 'No invoices match'" :body="$summary['invoices'] === 0 ? 'Set the fee schedule, then issue invoices for every class in one go.' : null" />
+            <x-empty-state icon="receipt-text" :title="$summary['invoices'] === 0 ? 'No invoices for this term yet' : 'No invoices match'" :body="$summary['invoices'] === 0 ? 'Set the fee schedule, then issue invoices for every class in one go.' : null" />
         @else
             <div class="overflow-x-auto">
                 <table class="w-full min-w-[800px] border-collapse text-left text-[15px]">

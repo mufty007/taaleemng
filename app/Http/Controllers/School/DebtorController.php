@@ -72,6 +72,7 @@ class DebtorController extends Controller
             'remindedThisWeek' => $reminders->filter(fn (array $reminder): bool => $reminder['last']?->created_at->gt(now()->subWeek()) ?? false)->count(),
             'withEmail' => $rows->filter(fn (array $row): bool => filled($row['student']->guardians->first()?->email))->count(),
             'canPayOnline' => FeeStatement::canPayOnline(),
+            'hasTransferDetails' => FeeStatement::transferDetails() !== null,
             'armId' => $armId,
             'arms' => ClassArm::query()->with('level')->get()->sortBy(fn (ClassArm $arm) => sprintf('%03d-%s', $arm->level->position, $arm->name))->mapWithKeys(fn (ClassArm $arm) => [$arm->id => $arm->displayName()]),
         ]);

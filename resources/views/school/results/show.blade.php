@@ -2,7 +2,11 @@
     use App\Support\Results\ResultCalculator;
     $arm = $results->arm;
     $term = $results->term;
-    $ranked = $results->students->sortBy(fn ($row) => $row['position'] ?? PHP_INT_MAX)->values();
+    // Positions only once every score is in; until then a missing exam would decide the order.
+    $showPositions = $results->isComplete();
+    $ranked = $showPositions ? $results->students->sortBy(fn ($row) => $row['position'] ?? PHP_INT_MAX)->values() : $results->students;
+    $unscoredSubjects = $results->classSubjects->reject(fn ($classSubject) => isset($results->statistics[$classSubject->id]))->count();
+    $position = fn (array $row): string => $showPositions && isset($row['position']) ? ResultCalculator::ordinal($row['position']) : '—';
 @endphp
 
 <x-layouts.app :title="$arm->displayName().' results'">
@@ -12,7 +16,7 @@
         <span class="text-ink">{{ $arm->displayName() }}</span>
     </div>
 
-    <x-page-header :kicker="$term->name.' · '.$term->academicSession->name" :title="$arm->displayName().' broadsheet'" :description="$results->classSize.' students · '.$results->classSubjects->count().' subjects · '.$results->completion().'% of scores entered · '.$results->scheme->name">
+    <x-page-header :kicker="$term->name.' · '.$term->academicSession->name" :title="$arm->displayName().' broadsheet'" :description="$results->classSize.' students · '.$results->classSubjects->count().' '.Str::plural('subject', $results->classSubjects->count()).($unscoredSubjects ? ' ('.$unscoredSubjects.' with no scores yet)' : '').' · '.$results->completion().'% of scores entered · '.$results->scheme->name">
         <x-slot:actions>
             <form method="GET">
                 <label for="term" class="sr-only">Term</label>
@@ -44,7 +48,7 @@
         </div>
     @endunless
 
-    <x-tabs :tabs="['ranking' => 'Positions', 'broadsheet' => 'Broadsheet', 'subjects' => 'Subject summary']" label="Results views">
+    <x-tabs :tabs="['ranking' => $showPositions ? 'Positions' : 'Students', 'broadsheet' => 'Broadsheet', 'subjects' => 'Subject summary']" label="Results views">
         <x-tab name="ranking">
             <x-card :padding="false">
                 <div class="overflow-x-auto">
@@ -63,7 +67,7 @@
                         <tbody>
                             @foreach ($ranked as $row)
                                 <tr class="border-t border-line hover:bg-canvas">
-                                    <td class="px-5 py-3 font-bold text-brand-600">{{ isset($row['position']) ? ResultCalculator::ordinal($row['position']) : '—' }}</td>
+                                    <td class="px-5 py-3 font-bold text-brand-600">{{ $position($row) }}</td>
                                     <td class="px-3 py-3 font-medium">{{ $row['student']->registerName() }}</td>
                                     <td class="px-3 py-3 text-right">{{ $row['subject_count'] }}</td>
                                     <td class="px-3 py-3 text-right">{{ $row['total'] }}</td>
@@ -118,7 +122,7 @@
                                         </td>
                                     @endforeach
                                     <td class="px-3 py-2 text-center font-bold">{{ $row['average'] ?? '—' }}</td>
-                                    <td class="px-3 py-2 text-center font-bold text-brand-600">{{ isset($row['position']) ? ResultCalculator::ordinal($row['position']) : '—' }}</td>
+                                    <td class="px-3 py-2 text-center font-bold text-brand-600">{{ $position($row) }}</td>
                                 </tr>
                             @endforeach
                         </tbody>

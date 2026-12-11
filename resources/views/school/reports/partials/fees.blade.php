@@ -74,7 +74,7 @@
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 print:grid-cols-2 print:gap-4">
     <x-report.panel title="By fee item" description="What each item adds up to on this term’s invoices" :padding="false">
         @if ($items->isEmpty())
-            <x-empty-state icon="receipt" title="No invoice lines yet" />
+            <x-empty-state icon="receipt-text" title="No invoice lines yet" />
         @else
             <ul class="m-0 list-none divide-y divide-line p-0 text-sm">
                 @foreach ($items as $row)

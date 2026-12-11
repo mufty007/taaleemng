@@ -1,4 +1,4 @@
-{{-- A child's school fees in the parent and student portal. Expects $invoices, $payments, $balance and $canPayOnline. --}}
+{{-- A child's school fees in the parent and student portal. Expects $invoices, $payments, $balance, $canPayOnline and $transferDetails. --}}
 @php
     use App\Support\Money;
 @endphp
@@ -10,7 +10,7 @@
             <div @class(['text-3xl font-bold tracking-[-0.02em]', 'text-danger' => $balance > 0, 'text-naija-700' => $balance <= 0])>{{ $balance === 0 ? 'All paid' : Money::format(abs($balance)) }}</div>
         </div>
         @if ($balance > 0 && ! $canPayOnline)
-            <p class="m-0 max-w-sm text-sm text-muted">Pay at the school bursary or by bank transfer, then keep your receipt.</p>
+            <p class="m-0 max-w-sm text-sm text-muted">{{ $transferDetails ? 'Pay by bank transfer to the school account below, or at the school bursary, then keep your receipt.' : 'Pay at the school bursary, then keep your receipt. Ask the bursary for the school’s bank details to pay by transfer.' }}</p>
         @elseif ($balance > 0)
             <form method="POST" action="{{ route('school.portal.children.pay', $student) }}" class="w-full sm:w-auto" data-native>
                 @csrf
@@ -19,7 +19,9 @@
             </form>
         @endif
 
-
+        @if ($balance > 0 && ! $canPayOnline && $transferDetails)
+            <x-fees.transfer-details :details="$transferDetails" :reference="$student->admission_no" class="w-full" />
+        @endif
     </div>
 
     <x-card :padding="false">

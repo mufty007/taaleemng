@@ -22,8 +22,11 @@ use Illuminate\Support\Facades\URL;
  */
 final class ReportCard
 {
-    /** How long a shared report card link works. */
-    public const LINK_DAYS = 90;
+    /**
+     * How long a shared report card link works. Opening it also asks for the parent's phone
+     * number, so a forwarded link alone does not show a child's results.
+     */
+    public const LINK_DAYS = 14;
 
     /**
      * The report card page's data, or null when the student was not in a class that session
@@ -74,7 +77,47 @@ final class ReportCard
     }
 
     /**
-     * A link to the report card that works without signing in, for parents.
+     * Whether this browser may open the student's report card from a link: it proved it is
+     * the family (the parent's phone number, or a result-checker PIN), or it is signed in as
+     * the student's parent.
+     */
+    public static function linkUnlocked(Student $student, ?User $user): bool
+    {
+        if (session()->get(self::accessKey($student)) === true) {
+            return true;
+        }
+
+        return $user?->guardianRecord()?->students()->whereKey($student->id)->exists() ?? false;
+    }
+
+    /**
+     * Let this browser open the student's report card links for the rest of the session.
+     */
+    public static function unlockLink(Student $student): void
+    {
+        session()->put(self::accessKey($student), true);
+    }
+
+    /**
+     * The parents' phone numbers the school has for the student, in +234 form.
+     *
+     * @return list<string>
+     */
+    public static function familyPhones(Student $student): array
+    {
+        return $student->guardians()->pluck('phone')
+            ->map(fn (?string $phone) => User::normalisePhone($phone))
+            ->filter()->unique()->values()->all();
+    }
+
+    private static function accessKey(Student $student): string
+    {
+        return 'report-card-access.'.$student->ulid;
+    }
+
+    /**
+     * A link to the report card for parents. It works for LINK_DAYS days, and asks for the
+     * parent's phone number before it shows anything.
      */
     public static function link(School $school, Student $student, Term $term): string
     {

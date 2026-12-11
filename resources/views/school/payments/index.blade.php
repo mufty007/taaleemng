@@ -17,7 +17,7 @@
             ])>
                 <span class="text-sm text-muted">{{ $paymentMethod->label() }}</span>
                 <span class="text-lg font-bold">{{ Money::format((int) ($row->total ?? 0)) }}</span>
-                <span class="text-xs text-muted">{{ (int) ($row->payments ?? 0) }} payments</span>
+                <span class="text-xs text-muted">{{ (int) ($row->payments ?? 0) }} {{ \Illuminate\Support\Str::plural('payment', (int) ($row->payments ?? 0)) }}</span>
             </a>
         @endforeach
     </section>

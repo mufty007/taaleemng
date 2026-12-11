@@ -179,12 +179,19 @@ VITE_REVERB_APP_KEY="\${REVERB_APP_KEY}"
 VITE_REVERB_HOST="\${REVERB_HOST}"
 VITE_REVERB_PORT="\${REVERB_PORT}"
 VITE_REVERB_SCHEME="\${REVERB_SCHEME}"
+
+# Where deploy/backup.sh writes, and where the platform Health page looks for it.
+BACKUP_PATH=/home/$APP_USER/backups
 ENV
     chown "$APP_USER:$APP_USER" "$APP_DIR/.env"
     chmod 640 "$APP_DIR/.env"
     as_app "php artisan key:generate --force"
 else
     echo ".env already exists; leaving it as it is."
+    if ! grep -q '^BACKUP_PATH=' "$APP_DIR/.env"; then
+        printf '\n# Where deploy/backup.sh writes, and where the platform Health page looks for it.\nBACKUP_PATH=/home/%s/backups\n' "$APP_USER" >> "$APP_DIR/.env"
+        echo "Added BACKUP_PATH to .env."
+    fi
 fi
 
 step "Build the app"

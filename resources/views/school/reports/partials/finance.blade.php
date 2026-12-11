@@ -26,7 +26,7 @@
 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 print:grid-cols-2 print:gap-4">
     <x-report.panel title="Largest spending" description="The ten biggest expenses in the period" :padding="false">
         @if ($largest->isEmpty())
-            <x-empty-state icon="receipt" title="No expenses recorded" />
+            <x-empty-state icon="receipt-text" title="No expenses recorded" />
         @else
             <ul class="m-0 list-none divide-y divide-line p-0 text-sm">
                 @foreach ($largest as $expense)

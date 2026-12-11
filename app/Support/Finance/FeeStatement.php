@@ -81,6 +81,23 @@ final class FeeStatement
     }
 
     /**
+     * The school's bank account for parents who pay by transfer, from Settings > Payouts.
+     * Saved even before online payment is switched on, so parents always have somewhere to pay.
+     *
+     * @return array{bank: string, number: string, name: string}|null
+     */
+    public static function transferDetails(): ?array
+    {
+        $bank = SchoolSetting::valueFor('payout_bank_name');
+        $number = SchoolSetting::valueFor('payout_account_number');
+        $name = SchoolSetting::valueFor('payout_account_name');
+
+        return filled($bank) && filled($number) && filled($name)
+            ? ['bank' => (string) $bank, 'number' => (string) $number, 'name' => (string) $name]
+            : null;
+    }
+
+    /**
      * The words of a reminder, for email or WhatsApp.
      */
     public function message(School $school, ?Guardian $guardian, string $link): string

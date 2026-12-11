@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
  * One email or SMS to a parent: queued when the school does something (records a payment,
@@ -57,6 +58,30 @@ class MessageLog extends Model
     public function related(): MorphTo
     {
         return $this->morphTo();
+    }
+
+    /**
+     * Why it was not sent, in words a school can act on. The provider's own message stays in
+     * `error` for support; schools never see it.
+     */
+    public function plainError(): ?string
+    {
+        if (blank($this->error)) {
+            return null;
+        }
+
+        $error = Str::lower((string) $this->error);
+
+        return match (true) {
+            // Ta'aleem's own reasons are already plain.
+            in_array($this->error, ['No longer true when it was due to go out.', 'SMS is not set up on the platform.'], true) => (string) $this->error,
+            Str::contains($error, ['insufficient', 'balance', 'credit']) => 'The SMS account is out of credit. Ta’aleem support needs to top it up.',
+            Str::contains($error, ['does not exist', 'user unknown', 'no such user', 'mailbox unavailable', '550']) => 'This email address does not exist. Check it on the parent’s record.',
+            Str::contains($error, ['invalid', 'not a valid']) && Str::contains($error, ['number', 'phone', 'msisdn', 'recipient']) => 'This phone number is not valid. Check it on the parent’s record.',
+            Str::contains($error, ['dnd', 'do not disturb', 'blacklist']) => 'This number blocks promotional texts (DND). Ask the parent to use email or WhatsApp.',
+            $this->channel === MessageChannel::Email => 'The email could not be sent. Try again later, or contact Ta’aleem support if it keeps happening.',
+            default => 'The text could not be sent. Try again later, or contact Ta’aleem support if it keeps happening.',
+        };
     }
 
     /**

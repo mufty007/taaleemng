@@ -80,6 +80,9 @@ class ResultCheckController extends Controller
         activity('results')->performedOn($pin)->withProperties(['student' => $student->admission_no, 'term' => $term->id, 'ip' => $request->ip()])
             ->log('checked results with PIN '.$pin->serial);
 
+        // The PIN proves the family as well as the phone number would.
+        ReportCard::unlockLink($student);
+
         return redirect()->to(URL::temporarySignedRoute('report-card.show', now()->addMinutes(30), ['student' => $student->ulid, 'term' => $term->id]));
     }
 }

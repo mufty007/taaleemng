@@ -54,10 +54,15 @@ export default ({ rows, components, bands, url, locked }) => ({
         return values.length ? Math.round(values.reduce((sum, score) => sum + Number(score), 0) * 10) / 10 : null;
     },
 
+    complete(row) {
+        return this.components.every((component) => row.scores[component.id] !== null && row.scores[component.id] !== undefined && row.scores[component.id] !== '');
+    },
+
+    // No grade until every CA and the exam are in: a CA total alone would read as an F.
     grade(row) {
         const total = this.total(row);
 
-        if (total === null || ! this.bands.length) {
+        if (total === null || ! this.bands.length || ! this.complete(row)) {
             return '';
         }
 

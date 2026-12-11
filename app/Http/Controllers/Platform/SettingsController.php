@@ -80,6 +80,7 @@ class SettingsController extends Controller
                 'phone' => User::displayPhone(config('taaleem.marketing.phone')),
                 'whatsapp' => User::displayPhone(config('taaleem.marketing.whatsapp_number')),
                 'socials' => (array) config('taaleem.marketing.socials'),
+                'bank' => (array) config('taaleem.marketing.bank'),
             ],
             'webhookUrl' => route('webhooks.paystack'),
             'testRecipient' => $request->user()->email,
@@ -214,8 +215,8 @@ class SettingsController extends Controller
 
     /**
      * The company name, RC number, address, phone, WhatsApp and social links in the
-     * website's footer, on the contact page and in the legal pages. A blank field
-     * falls back to the server's .env.
+     * website's footer, on the contact page and in the legal pages, and the bank account
+     * schools pay Ta'aleem invoices into by transfer. A blank field falls back to the server's .env.
      */
     public function updateCompany(Request $request): RedirectResponse
     {
@@ -232,12 +233,16 @@ class SettingsController extends Controller
             'contact_email' => ['required', 'email', 'max:190'],
             'contact_phone' => ['nullable', 'string', 'max:20', $nigerianPhone],
             'contact_whatsapp' => ['nullable', 'string', 'max:20', $nigerianPhone],
+            'bank_name' => ['nullable', 'string', 'max:80'],
+            'bank_account_number' => ['nullable', 'string', 'regex:/^\d{10}$/'],
+            'bank_account_name' => ['nullable', 'string', 'max:120'],
             'social_facebook' => ['nullable', 'url:https', 'max:190'],
             'social_instagram' => ['nullable', 'url:https', 'max:190'],
             'social_x' => ['nullable', 'url:https', 'max:190'],
             'social_linkedin' => ['nullable', 'url:https', 'max:190'],
         ], [
             'url' => 'Paste the full link, starting with https://',
+            'bank_account_number.regex' => 'Enter the 10-digit NUBAN account number.',
         ]);
 
         $values = [];

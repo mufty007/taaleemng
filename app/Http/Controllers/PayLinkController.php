@@ -34,6 +34,7 @@ class PayLinkController extends Controller
             'statement' => $statement,
             'guardian' => $this->guardian($student),
             'canPayOnline' => FeeStatement::canPayOnline(),
+            'transferDetails' => FeeStatement::transferDetails(),
         ]);
     }
 

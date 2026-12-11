@@ -30,6 +30,7 @@ use App\Models\LibraryBook;
 use App\Models\LibraryLoan;
 use App\Models\MessageLog;
 use App\Models\ResultPin;
+use App\Models\ResultPublication;
 use App\Models\SchemeEntry;
 use App\Models\SickbayVisit;
 use App\Models\Staff;
@@ -40,6 +41,7 @@ use App\Models\TransportRider;
 use App\Models\TransportRoute;
 use App\Models\User;
 use App\Support\Chat\Chat;
+use App\Support\Messaging\Sms\Sms;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -369,28 +371,37 @@ final class DemoSchoolLife
     }
 
     /**
-     * A recent log of messages sent to parents (receipts, results, absence alerts).
+     * A recent log of messages sent to parents (receipts, absence alerts, behaviour notes, and
+     * results only once a class's results are out). Only on channels the school can use: email
+     * always, SMS only when the platform has SMS set up.
      */
     public function messageLog(User $bursar): void
     {
-        $students = $this->onRoll()->load('guardians')->filter(fn (Student $student) => $student->guardians->isNotEmpty())->take(18)->values();
+        $smsOn = Sms::configured();
+        $resultsOut = ResultPublication::query()->where('term_id', Term::current()?->id ?? 0)->exists();
+        $students = $this->onRoll()->load('guardians')
+            ->filter(fn (Student $student) => $student->guardians->isNotEmpty() && ($smsOn || filled($student->guardians->first()->email)))
+            ->take(18)->values();
 
         foreach ($students as $index => $student) {
             $guardian = $student->guardians->first();
             [$kind, $subject] = match ($index % 3) {
                 0 => [MessageKind::PaymentReceipt, "Payment received for {$student->fullName()}"],
                 1 => [MessageKind::AbsenceAlert, "{$student->first_name} was marked absent today"],
-                default => [MessageKind::ResultsPublished, "{$student->first_name}’s results are out"],
+                default => $resultsOut
+                    ? [MessageKind::ResultsPublished, "{$student->first_name}’s results are out"]
+                    : [MessageKind::Behaviour, "A note about {$student->first_name} from school"],
             };
             $email = filled($guardian->email);
+            $failed = $index === 7;
             $at = now()->subHours($this->people->between(1, 240));
 
             $log = MessageLog::query()->create([
                 'kind' => $kind, 'channel' => $email ? MessageChannel::Email : MessageChannel::Sms, 'student_id' => $student->id, 'guardian_id' => $guardian->id,
                 'recipient' => $email ? $guardian->email : ltrim((string) $guardian->phone, '+'), 'recipient_name' => $guardian->fullName(),
-                'subject' => $email ? $subject : null, 'body' => $subject.'.', 'status' => $index === 7 ? MessageStatus::Failed : MessageStatus::Sent,
-                'error' => $index === 7 ? 'Termii: Insufficient balance' : null, 'units' => $email ? null : 1,
-                'sent_by' => $kind === MessageKind::PaymentReceipt ? $bursar->id : null, 'sent_at' => $index === 7 ? null : $at,
+                'subject' => $email ? $subject : null, 'body' => $subject.'.', 'status' => $failed ? MessageStatus::Failed : MessageStatus::Sent,
+                'error' => $failed ? ($email ? '550 5.1.1 The email account that you tried to reach does not exist.' : 'Insufficient balance') : null, 'units' => $email ? null : 1,
+                'sent_by' => $kind === MessageKind::PaymentReceipt ? $bursar->id : null, 'sent_at' => $failed ? null : $at,
             ]);
             $log->timestamps = false;
             $log->forceFill(['created_at' => $at, 'updated_at' => $at])->save();

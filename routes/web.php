@@ -71,10 +71,14 @@ Route::middleware(['school.public', 'throttle:30,1', 'signed'])->prefix('/offer/
 });
 
 // A report card shared with a parent (results message or WhatsApp), while the class's results are published.
-Route::middleware(['school.public', 'throttle:60,1', 'signed'])
-    ->get('/report/{school}/{student}/{term}', [ReportCardLinkController::class, 'show'])
+// The visitor confirms the parent's phone number first, so a forwarded link shows nothing.
+Route::middleware(['school.public', 'signed'])->prefix('/report/{school}/{student}/{term}')
     ->where(['student' => '[0-9a-z]{26}', 'term' => '[0-9]+'])
-    ->name('report-card.show');
+    ->name('report-card.')
+    ->group(function () {
+        Route::get('/', [ReportCardLinkController::class, 'show'])->middleware('throttle:60,1')->name('show');
+        Route::post('/', [ReportCardLinkController::class, 'unlock'])->middleware('throttle:6,1')->name('unlock');
+    });
 
 // A school's public web page, once the school publishes it.
 Route::middleware(['school.public', 'throttle:60,1'])->get('/s/{school}', [SchoolSiteController::class, 'show'])->name('site.show');

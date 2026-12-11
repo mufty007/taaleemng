@@ -1,4 +1,4 @@
-{{-- This term's collections against bills, the last eight weeks, and how parents pay. Expects $fees. --}}
+{{-- This term's collections (the Cashflow page's "Fees in"), how much of this term's bills is paid, the last eight weeks, and how parents paid. Expects $fees. --}}
 @use('App\Support\Money')
 @php($maxWeek = max(1, collect($fees['weekly'])->max('amount')))
 
@@ -6,14 +6,14 @@
     <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
         <div>
             <h2 class="m-0 text-base font-semibold">School fees this term</h2>
-            <p class="m-0 text-sm text-muted">{{ Money::format($fees['collected']) }} of {{ Money::format($fees['billed']) }} billed</p>
+            <p class="m-0 text-sm text-muted">{{ Money::format($fees['collected']) }} collected{{ $fees['from'] ? ' since '.$fees['from']->format('j M') : '' }}</p>
         </div>
         <a href="{{ route('school.debtors.index') }}" class="text-sm font-semibold text-brand-600 hover:text-ink">Debtors</a>
     </div>
     <div class="flex flex-col gap-5 p-5">
         <div>
-            <div class="flex items-center justify-between text-sm"><span class="font-semibold">{{ $fees['rate'] ?? 0 }}% collected</span><span class="text-muted">{{ Money::format(max(0, $fees['billed'] - $fees['collected'])) }} still to come</span></div>
-            <div class="mt-2 h-3 overflow-hidden rounded-full bg-chip" role="progressbar" aria-valuenow="{{ $fees['rate'] ?? 0 }}" aria-valuemin="0" aria-valuemax="100" aria-label="Share of this term’s fees collected">
+            <div class="flex items-center justify-between text-sm"><span class="font-semibold">{{ $fees['rate'] ?? 0 }}% of this term’s bills paid</span><span class="text-muted">{{ Money::format(max(0, $fees['billed'] - $fees['paid'])) }} still owed</span></div>
+            <div class="mt-2 h-3 overflow-hidden rounded-full bg-chip" role="progressbar" aria-valuenow="{{ $fees['rate'] ?? 0 }}" aria-valuemin="0" aria-valuemax="100" aria-label="Share of this term’s bills paid">
                 <div class="h-full rounded-full bg-naija" style="width: {{ min(100, $fees['rate'] ?? 0) }}%"></div>
             </div>
         </div>
@@ -34,7 +34,7 @@
         @if ($fees['methods'])
             @php($methodTotal = max(1, array_sum($fees['methods'])))
             <div>
-                <h3 class="m-0 text-sm font-semibold text-muted">How parents paid this term</h3>
+                <h3 class="m-0 text-sm font-semibold text-muted">How parents paid the {{ Money::format($fees['collected']) }}</h3>
                 <ul class="m-0 mt-2 flex list-none flex-col gap-1.5 p-0 text-sm">
                     @foreach ($fees['methods'] as $method => $amount)
                         <li class="grid grid-cols-[88px_minmax(0,1fr)_auto] items-center gap-3">

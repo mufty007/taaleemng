@@ -5,6 +5,21 @@
         </x-slot:actions>
     </x-page-header>
 
+    @if ($otherSchoolClashes->isNotEmpty())
+        <div class="flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-50 px-5 py-4 text-sm" role="alert">
+            <x-lucide-triangle-alert class="mt-0.5 size-5 flex-none text-danger" aria-hidden="true" />
+            <div class="min-w-0 flex-1">
+                <p class="m-0 font-semibold text-ink">{{ $otherSchoolClashes->count() }} {{ \Illuminate\Support\Str::plural('lesson', $otherSchoolClashes->count()) }} here {{ $otherSchoolClashes->count() === 1 ? 'clashes' : 'clash' }} with {{ $staff->first_name }}’s timetable at another school</p>
+                <ul class="m-0 mt-1.5 list-none p-0 text-muted">
+                    @foreach ($otherSchoolClashes->take(8) as $clash)
+                        <li>{{ \App\Models\Period::DAYS[$clash['day']] }} {{ $clash['here']->period->times() }}: {{ $clash['here']->classSubject->subject->name }} {{ $clash['here']->classArm->displayName() }} here, {{ $clash['class'] }} at {{ $clash['school'] }} ({{ \Illuminate\Support\Carbon::parse($clash['starts_at'])->format('g:i') }} – {{ \Illuminate\Support\Carbon::parse($clash['ends_at'])->format('g:i') }})</li>
+                    @endforeach
+                </ul>
+                <p class="m-0 mt-1.5 text-muted">Move these lessons, or agree the days with the other school.</p>
+            </div>
+        </div>
+    @endif
+
     @include('school.timetable._tabs', ['current' => 'teachers'])
 
     @if ($teachers->isNotEmpty())

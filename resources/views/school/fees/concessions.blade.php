@@ -9,7 +9,7 @@
         <x-stat-card label="Active discounts" :value="(string) $stats['discounts']" icon="badge-percent" tone="brand" :href="route('school.concessions.index', ['show' => 'discount'])" />
         <x-stat-card label="Active scholarships" :value="(string) $stats['scholarships']" icon="hand-heart" tone="naija" :href="route('school.concessions.index', ['show' => 'scholarship'])" />
         <x-stat-card label="Students benefiting" :value="(string) $stats['students']" icon="users" tone="sky" />
-        <x-stat-card :label="'Taken off '.($term ? mb_strtolower($term->name) : 'this term')" :value="$stats['given']" icon="receipt" tone="gold" :hint="$term ? 'On '.$term->name.' invoices' : null" />
+        <x-stat-card :label="'Taken off '.($term ? mb_strtolower($term->name) : 'this term')" :value="$stats['given']" icon="receipt-text" tone="gold" :hint="$term ? 'On '.$term->name.' invoices' : null" />
     </section>
 
     <x-card :padding="false">

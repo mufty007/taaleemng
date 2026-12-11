@@ -63,7 +63,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
                     <div>
                         <h2 class="m-0 text-base font-semibold">Results this term</h2>
-                        <p class="m-0 text-sm text-muted">{{ $results['scored'] }} of {{ $results['subjects'] }} class subjects have scores · {{ $results['published'] }} of {{ $results['classes'] }} classes published</p>
+                        <p class="m-0 text-sm text-muted">{{ $results['scored'] }} of {{ $results['subjects'] }} class subjects fully scored · {{ $results['published'] }} of {{ $results['classes'] }} classes published</p>
                     </div>
                     <a href="{{ route('school.results.index') }}" class="text-sm font-semibold text-brand-600 hover:text-ink">Broadsheets</a>
                 </div>
@@ -78,7 +78,7 @@
                     </div>
                     @if ($results['unscored']->isNotEmpty())
                         <details class="group">
-                            <summary class="cursor-pointer text-sm font-semibold text-brand-600">{{ $results['unscored']->count() }} class subjects without scores</summary>
+                            <summary class="cursor-pointer text-sm font-semibold text-brand-600">{{ $results['unscored']->count() }} class {{ Str::plural('subject', $results['unscored']->count()) }} with scores still to enter</summary>
                             <ul class="m-0 mt-2 grid list-none grid-cols-1 gap-1 p-0 text-sm sm:grid-cols-2">
                                 @foreach ($results['unscored']->take(20) as $classSubject)
                                     <li class="flex justify-between gap-2 rounded-lg bg-canvas px-3 py-1.5"><span>{{ $classSubject->subject->name }} · {{ $classSubject->classArm->displayName() }}</span><span class="truncate text-muted">{{ $classSubject->teacher?->fullName() ?? 'No teacher' }}</span></li>

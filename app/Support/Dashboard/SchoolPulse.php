@@ -8,6 +8,7 @@ use App\Enums\InvoiceStatus;
 use App\Enums\PaymentStatus;
 use App\Models\AcademicSession;
 use App\Models\Applicant;
+use App\Models\AssessmentComponent;
 use App\Models\AttendanceRecord;
 use App\Models\ClassArm;
 use App\Models\ClassSubject;
@@ -16,6 +17,7 @@ use App\Models\Payment;
 use App\Models\ResultPublication;
 use App\Models\Score;
 use App\Models\Term;
+use App\Support\Finance\CashflowPeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -107,15 +109,21 @@ final class SchoolPulse
     }
 
     /**
-     * Money: this term's bills against what has come in, what is owed overall, and recent collections.
+     * Money: what has come in this term, how parents paid it, this term's bills, what is owed overall,
+     * and recent collections.
      *
-     * @return array{billed: int, collected: int, rate: ?int, outstanding: int, debtors: int, today: int, weekly: list<array{label: string, amount: int}>, methods: array<string, int>}
+     * "Collected" is the Cashflow page's "Fees in": confirmed payments in the term's cashflow window,
+     * whichever term they paid for. The method split comes from the same payments, so it adds up to it.
+     * "Paid" is how much of this term's own bills has been settled, which is what the rate measures.
+     *
+     * @return array{billed: int, paid: int, collected: int, rate: ?int, from: ?Carbon, outstanding: int, debtors: int, today: int, weekly: list<array{label: string, amount: int}>, methods: array<string, int>}
      */
     public function fees(): array
     {
         $termInvoices = Invoice::query()->where('term_id', $this->term->id ?? 0)->where('status', '!=', InvoiceStatus::Void);
         $billed = (int) (clone $termInvoices)->sum('total');
-        $collected = (int) (clone $termInvoices)->sum('amount_paid');
+        $paid = (int) (clone $termInvoices)->sum('amount_paid');
+        $period = $this->term ? CashflowPeriod::forTerm($this->term) : null;
         $open = Invoice::query()->whereIn('status', [InvoiceStatus::Unpaid, InvoiceStatus::PartPaid]);
 
         $confirmed = Payment::query()->where('status', PaymentStatus::Confirmed);
@@ -134,18 +142,15 @@ final class SchoolPulse
 
         return [
             'billed' => $billed,
-            'collected' => $collected,
-            'rate' => $billed > 0 ? (int) round($collected / $billed * 100) : null,
+            'paid' => $paid,
+            'collected' => $period?->income() ?? 0,
+            'rate' => $billed > 0 ? (int) floor($paid / $billed * 100) : null,
+            'from' => $period?->from,
             'outstanding' => (int) ((clone $open)->sum('total') - (clone $open)->sum('amount_paid')),
             'debtors' => (clone $open)->distinct()->count('student_id'),
             'today' => (int) (clone $confirmed)->whereDate('paid_at', today())->sum('amount'),
             'weekly' => $weekly,
-            'methods' => $this->term
-                ? (clone $confirmed)->whereBetween('paid_at', [$this->term->starts_on, $this->term->ends_on->copy()->endOfDay()])
-                    ->selectRaw('method, sum(amount) as total')->groupBy('method')->get()
-                    ->mapWithKeys(fn (Payment $payment) => [$payment->method->label() => (int) $payment->getAttribute('total')])
-                    ->sortDesc()->all()
-                : [],
+            'methods' => $period?->incomeByMethod() ?? [],
         ];
     }
 
@@ -158,23 +163,32 @@ final class SchoolPulse
     }
 
     /**
-     * How far score entry and result publishing have got this term.
+     * How far score entry and result publishing have got this term. A class subject counts as
+     * entered only when every student has every CA and exam score, and the rate is scores in
+     * against scores expected, the same measure as the broadsheet and the Reports page.
      *
      * @return array{subjects: int, scored: int, rate: ?int, classes: int, published: int, unscored: Collection<int, ClassSubject>}
      */
     public function results(): array
     {
-        $armIds = $this->arms()->pluck('id');
-        $classSubjects = ClassSubject::query()->with(['subject', 'classArm.level', 'teacher'])->whereIn('class_arm_id', $armIds)->get();
-        $scoredIds = Score::query()->where('term_id', $this->term->id ?? 0)->distinct()->pluck('class_subject_id')->flip();
+        $classSizes = $this->arms()->pluck('enrolments_count', 'id');
+        $classSubjects = ClassSubject::query()->with(['subject', 'classArm.level', 'teacher'])->whereIn('class_arm_id', $classSizes->keys())->get();
+        $componentCount = AssessmentComponent::query()->count();
+        $entered = Score::query()->where('term_id', $this->term->id ?? 0)->whereIn('class_subject_id', $classSubjects->modelKeys())
+            ->selectRaw('class_subject_id, count(*) as total')->groupBy('class_subject_id')->pluck('total', 'class_subject_id');
+
+        $expectedFor = fn (ClassSubject $classSubject): int => (int) ($classSizes[$classSubject->class_arm_id] ?? 0) * $componentCount;
+        $enteredFor = fn (ClassSubject $classSubject): int => min((int) ($entered[$classSubject->id] ?? 0), $expectedFor($classSubject));
+        $isComplete = fn (ClassSubject $classSubject): bool => $expectedFor($classSubject) > 0 && $enteredFor($classSubject) >= $expectedFor($classSubject);
+        $expected = $classSubjects->sum($expectedFor);
 
         return [
             'subjects' => $classSubjects->count(),
-            'scored' => $classSubjects->filter(fn (ClassSubject $classSubject) => $scoredIds->has($classSubject->id))->count(),
-            'rate' => $classSubjects->count() ? (int) round($classSubjects->filter(fn (ClassSubject $classSubject) => $scoredIds->has($classSubject->id))->count() / $classSubjects->count() * 100) : null,
-            'classes' => $armIds->count(),
+            'scored' => $classSubjects->filter($isComplete)->count(),
+            'rate' => $expected > 0 ? (int) floor($classSubjects->sum($enteredFor) / $expected * 100) : null,
+            'classes' => $classSizes->count(),
             'published' => ResultPublication::query()->where('term_id', $this->term->id ?? 0)->count(),
-            'unscored' => $classSubjects->reject(fn (ClassSubject $classSubject) => $scoredIds->has($classSubject->id))->values(),
+            'unscored' => $classSubjects->reject($isComplete)->values(),
         ];
     }
 

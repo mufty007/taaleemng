@@ -111,7 +111,7 @@
                 @endif
             </div>
         @empty
-            <x-empty-state icon="receipt" title="No invoices yet" body="Create the first one above when the school starts paying." />
+            <x-empty-state icon="receipt-text" title="No invoices yet" body="Create the first one above when the school starts paying." />
         @endforelse
     </x-card>
 </div>

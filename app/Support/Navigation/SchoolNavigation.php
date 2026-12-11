@@ -64,7 +64,7 @@ final class SchoolNavigation
                 ['Result checker PINs', 'ticket', 'school.result-pins.index', 'result-pins.manage', 'school.result-pins.*'],
             ],
             'Finance' => [
-                ['Invoices', 'receipt', 'school.invoices.index', 'finance.view', 'school.invoices.*'],
+                ['Invoices', 'receipt-text', 'school.invoices.index', 'finance.view', 'school.invoices.*'],
                 ['Payments', 'banknote-arrow-down', 'school.payments.index', 'finance.view', 'school.payments.*'],
                 ['Debtors', 'hand-coins', 'school.debtors.index', 'finance.view', 'school.debtors.*'],
                 ['Fee setup', 'settings-2', 'school.fees.setup', 'fees.manage', 'school.fees.*'],

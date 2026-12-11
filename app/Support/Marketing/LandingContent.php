@@ -48,7 +48,7 @@ final class LandingContent
             ['Admissions & Enrolment', 'Students & staff', 'user-plus', 'Online applications, entrance exams and admission letters families accept online, then enrol straight into a class.', 'admissions'],
             ['Student Management', 'Students & staff', 'graduation-cap', 'Every student’s profile, parents or guardians, medical notes and class history across sessions.'],
             ['Staff & Payroll', 'Students & staff', 'briefcase', 'Staff records and salary structures, with PAYE, pension and NHF worked out, payslips and a bank payment file.', 'payroll'],
-            ['School Fees Management', 'Money', 'receipt', 'Fee items per class and term, sibling discounts and part-payments. Parents pay online by card, transfer or USSD and get a receipt.'],
+            ['School Fees Management', 'Money', 'receipt-text', 'Fee items per class and term, sibling discounts and part-payments. Parents pay online by card, transfer or USSD and get a receipt.'],
             ['Cashflow & Finance', 'Money', 'wallet', 'Income and expenses, bank and cash balances, and clear reports for the proprietor.', 'expenses'],
             ['Inventory Management', 'Money', 'package', 'Uniforms, textbooks and store items, with stock levels and sales to students.', 'inventory'],
             ['Exams & CBT', 'Academics', 'monitor-check', 'A shared question bank and timed computer-based tests that mark themselves, for classwork, entrance and WAEC/JAMB practice.', 'classwork'],

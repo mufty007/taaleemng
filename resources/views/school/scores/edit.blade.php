@@ -78,6 +78,7 @@
                                 <td class="px-3 py-1.5 text-center font-bold" x-text="total(row) ?? '—'"></td>
                                 <td class="px-4 py-1.5 text-center">
                                     <span x-show="grade(row)" class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600" x-text="grade(row)"></span>
+                                    <span x-show="! grade(row) && total(row) !== null" class="text-xs text-muted" title="The grade shows once every score is in">Pending</span>
                                 </td>
                             </tr>
                         </template>

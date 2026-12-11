@@ -82,7 +82,12 @@
             @else
                 <div class="flex flex-col gap-2 rounded-3xl border border-line bg-white p-5 sm:p-6">
                     <h2 class="m-0 text-base font-semibold">How to pay</h2>
-                    <p class="m-0 text-[15px] text-muted">Pay at the school bursary, or ask the school for its bank details, and keep your receipt.</p>
+                    @if ($transferDetails)
+                        <p class="m-0 text-[15px] text-muted">Pay by bank transfer to the school account below, with the admission number as the reference, or pay at the school bursary. Keep your receipt.</p>
+                        <x-fees.transfer-details :details="$transferDetails" :reference="$student->admission_no" class="mt-1" />
+                    @else
+                        <p class="m-0 text-[15px] text-muted">Pay at the school bursary, or ask the school for its bank details, and keep your receipt.</p>
+                    @endif
                     @if ($school->phone)
                         <x-button variant="secondary" icon="phone" :href="'tel:'.$school->phone" class="mt-2 self-start">Call {{ \App\Models\User::displayPhone($school->phone) }}</x-button>
                     @endif

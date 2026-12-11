@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
-use App\Actions\Billing\ActivateInvoiceAddons;
+use App\Actions\Billing\ApplySchoolInvoicePayment;
 use App\Actions\Billing\IssueSchoolInvoice;
 use App\Enums\BillingModel;
 use App\Enums\Plan;
@@ -25,6 +25,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
@@ -249,9 +250,10 @@ class BillingController extends Controller
     }
 
     /**
-     * Record a payment by transfer, cash or cheque. Add-ons on the invoice switch on.
+     * Record a payment by transfer, cash or cheque. It counts the same as a Paystack payment:
+     * add-ons on the invoice switch on, and a plan invoice moves the school onto its plan.
      */
-    public function markPaid(Request $request, SchoolInvoice $invoice, ActivateInvoiceAddons $activateAddons): RedirectResponse
+    public function markPaid(Request $request, SchoolInvoice $invoice, ApplySchoolInvoicePayment $applyPayment): RedirectResponse
     {
         abort_unless($invoice->status->isOpen(), 422, 'This invoice is already settled.');
 
@@ -267,7 +269,7 @@ class BillingController extends Controller
             'payment_method' => $data['payment_method'],
             'payment_reference' => $data['payment_reference'] ?? null,
         ]);
-        $activateAddons->handle($invoice);
+        $applyPayment->handle($invoice, Carbon::parse($data['paid_on']));
         $this->log($invoice->school, "recorded payment of {$invoice->number} (".Money::format($invoice->amount).", {$data['payment_method']})");
 
         return $this->backTo($invoice->school, 'billing', "{$invoice->number} marked as paid.");

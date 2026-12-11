@@ -159,7 +159,7 @@
                 <x-field label="Pay by" name="due_on" type="date" :value="$invoice->due_on?->toDateString()" bag="editInvoice" />
                 <div class="flex flex-col gap-1.5">
                     <label for="invoice-notes" class="text-sm font-semibold">Note on the invoice</label>
-                    <textarea id="invoice-notes" name="notes" rows="4" maxlength="500" class="field resize-y" placeholder="e.g. Pay into GTBank 0123456789, Greenfield Academy">{{ old('notes', $invoice->notes) }}</textarea>
+                    <textarea id="invoice-notes" name="notes" rows="4" maxlength="500" class="field resize-y" placeholder="e.g. Pay into GTBank 0123456789, {{ $currentSchool?->name }}">{{ old('notes', $invoice->notes) }}</textarea>
                 </div>
                 <x-button variant="brand" class="self-start" icon="check">Save</x-button>
             </form>

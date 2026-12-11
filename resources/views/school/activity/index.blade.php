@@ -26,12 +26,12 @@
                         @foreach ($activities as $activity)
                             <tr class="border-t border-line">
                                 <td class="px-5 py-3 text-sm whitespace-nowrap">
-                                    <time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->format('d/m/Y H:i') }}</time>
+                                    <time datetime="{{ $activity->created_at->toIso8601String() }}">{{ $activity->created_at->format('j M Y, H:i') }} WAT</time>
                                     <span class="block text-xs text-muted">{{ $activity->created_at->diffForHumans() }}</span>
                                 </td>
                                 <td class="px-3 py-3 font-medium">{{ $activity->causer?->name ?? 'System' }}</td>
                                 <td class="px-3 py-3">
-                                    <x-badge>{{ $logs[$activity->log_name] ?? ucfirst((string) $activity->log_name) }}</x-badge>
+                                    <x-badge>{{ $logLabels[$activity->log_name] ?? ucfirst((string) $activity->log_name) }}</x-badge>
                                     <span class="ml-1">{{ $activity->description }}</span>
                                 </td>
                                 <td class="px-5 py-3 font-mono text-sm text-muted">{{ $activity->ip_address ?? '—' }}</td>

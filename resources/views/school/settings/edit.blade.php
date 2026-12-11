@@ -106,7 +106,7 @@
                         <div class="flex flex-wrap items-end justify-between gap-4">
                             <div>
                                 <h2 class="m-0 text-lg font-semibold">Choose a plan</h2>
-                                <p class="m-0 mt-1 text-sm text-muted">Pay securely with card, bank transfer or USSD through Paystack. Your plan switches as soon as the payment clears.</p>
+                                <p class="m-0 mt-1 text-sm text-muted">{{ $platformPaystackReady ? 'Pay securely with card, bank transfer or USSD through Paystack. Your plan switches as soon as the payment clears.' : 'Choose a plan to get its invoice, then pay by bank transfer. Your plan switches as soon as the payment is recorded.' }}</p>
                             </div>
                             <div class="flex flex-wrap gap-1 rounded-xl bg-chip p-1 text-sm font-medium" role="radiogroup" aria-label="How you pay">
                                 @foreach (['flat-termly' => 'Per term', 'flat-annual' => 'Per year', 'per_student' => 'Per student'] as $value => $label)
@@ -120,7 +120,7 @@
                         <input type="hidden" name="billing_cycle" form="subscription-checkout" :value="billing === 'flat-annual' ? 'annual' : 'termly'">
 
                         @unless ($platformPaystackReady)
-                            <p class="m-0 mt-4 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment isn’t switched on yet. Email {{ config('taaleem.marketing.contact_email') }} and we’ll set up your plan.</p>
+                            <p class="m-0 mt-4 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment isn’t switched on yet. {{ \App\Support\Marketing\CompanyDetails::transferInstructions() }}</p>
                         @endunless
 
                         <div class="mt-5 grid gap-4 md:grid-cols-3">
@@ -166,8 +166,7 @@
                                             name="plan"
                                             value="{{ $plan['key'] }}"
                                             :variant="$isCurrent ? 'brand' : 'secondary'"
-                                            :disabled="! $platformPaystackReady"
-                                        >{{ $isCurrent ? 'Pay for '.$plan['name'] : 'Switch to '.$plan['name'] }}</x-button>
+                                        >{{ $platformPaystackReady ? ($isCurrent ? 'Pay for '.$plan['name'] : 'Switch to '.$plan['name']) : 'Get invoice for '.$plan['name'] }}</x-button>
                                     @endif
                                 </div>
                             @endforeach
@@ -338,7 +337,7 @@
                         </div>
                         @foreach ([
                             'notify_payment_receipts' => ['Payment receipts', 'When the bursar records a payment or a parent pays online, with the balance left.'],
-                            'notify_results' => ['Results are out', 'When a class’s results are published, with a link to the child’s report card (no sign-in needed).'],
+                            'notify_results' => ['Results are out', 'When a class’s results are published, with a link to the child’s report card. The link asks for the parent’s phone number before it opens.'],
                             'notify_absence' => ['Absence alerts', 'When a child is marked absent on today’s register. Sent 10 minutes later, so a mistake can be fixed first.'],
                             'notify_behaviour' => ['Behaviour notes', 'When staff record a merit or an incident and tick “Tell the parents”.'],
                         ] as $key => [$label, $hint])
@@ -375,7 +374,7 @@
                                 <div class="min-w-0 flex-1">
                                     <div class="text-sm font-semibold">{{ $message->kind->label() }} · {{ $message->channel->label() }}</div>
                                     <div class="truncate text-xs text-muted">{{ $message->recipient_name }}{{ $message->student ? ' · '.$message->student->fullName() : '' }} · {{ $message->created_at->diffForHumans() }}</div>
-                                    @if ($message->error)<div class="mt-0.5 text-xs text-danger">{{ $message->error }}</div>@endif
+                                    @if ($message->plainError())<div class="mt-0.5 text-xs text-danger">{{ $message->plainError() }}</div>@endif
                                 </div>
                                 <x-badge :tone="$message->status->tone()">{{ $message->status->label() }}</x-badge>
                             </div>
@@ -388,17 +387,20 @@
 
             <x-tab name="payouts">
                 <x-card class="flex max-w-2xl flex-col gap-4">
-                    <h2 class="m-0 text-lg font-semibold">Online fee payouts</h2>
-                    <p class="m-0 text-sm text-muted">Parents pay through Ta’aleem’s Paystack. Settlements go straight to this school’s bank account — you do not need your own Paystack keys.</p>
+                    <h2 class="m-0 text-lg font-semibold">School bank account</h2>
+                    <p class="m-0 text-sm text-muted">Parents see this account on their fees page and on pay links when they pay by transfer. With online payment on, card, transfer and USSD payments through Ta’aleem’s Paystack settle straight into it. You do not need your own Paystack keys.</p>
                     @unless ($platformPaystackReady)
-                        <div class="rounded-2xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Platform Paystack is not configured yet. Bank details can be saved once support turns it on.</div>
+                        <div class="rounded-2xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment is not switched on for Ta’aleem yet. Save the account now and parents can pay into it by transfer. Once online payment is on, save it again to connect it.</div>
                     @endunless
+                    @if ($platformPaystackReady && ! $paystackReady && filled($payoutAccountNumber))
+                        <div class="rounded-2xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment is now available. Save settings to connect this account so parents can pay online.</div>
+                    @endif
                     @if ($paystackReady)
                         <div class="rounded-2xl border border-naija/20 bg-naija/5 px-4 py-3 text-sm text-naija-700">Online payouts are connected for this school.</div>
                     @endif
                     <x-select-field label="Bank" name="payout_bank_code" :options="$banks" :value="old('payout_bank_code', $payoutBankCode)" placeholder="Choose bank" />
                     <x-field label="Account number" name="payout_account_number" :value="old('payout_account_number', $payoutAccountNumber)" placeholder="0123456789" inputmode="numeric" maxlength="10" hint="10-digit NUBAN." />
-                    <x-field label="Account name" name="payout_account_name" :value="old('payout_account_name', $payoutAccountName)" placeholder="Greenfield Academy" />
+                    <x-field label="Account name" name="payout_account_name" :value="old('payout_account_name', $payoutAccountName)" :placeholder="$school->name" hint="As it appears on the bank account." />
                     <p class="m-0 text-sm text-muted">School profile details (name, logo, address) are under <a href="{{ route('school.profile.edit') }}" class="font-semibold text-brand-600 hover:text-ink">School information</a>.</p>
                 </x-card>
             </x-tab>

@@ -75,6 +75,7 @@ class TimetableController extends Controller
             'periods' => Timetable::periods(),
             'grid' => Timetable::grid($entries),
             'lessonCount' => $entries->count(),
+            'otherSchoolClashes' => Timetable::otherSchoolClashes($staff, $entries),
         ]);
     }
 

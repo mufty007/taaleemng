@@ -15,13 +15,16 @@
 set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+env_value() {
+    grep -E "^$1=" "$APP_DIR/.env" | tail -n 1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' || true
+}
+
+# BACKUP_PATH in .env is also where the platform Health page looks, so both agree.
+BACKUP_DIR="${BACKUP_DIR:-$(env_value BACKUP_PATH)}"
 BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%F-%H%M)"
-
-env_value() {
-    grep -E "^$1=" "$APP_DIR/.env" | tail -n 1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//'
-}
 
 mkdir -p "$BACKUP_DIR"
 chmod 700 "$BACKUP_DIR"

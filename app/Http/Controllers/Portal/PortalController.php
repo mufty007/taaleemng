@@ -173,6 +173,7 @@ class PortalController extends Controller
             'payments' => $student->payments()->where('status', PaymentStatus::Confirmed)->latest('paid_at')->limit(10)->get(),
             'balance' => AllocatePayments::balance($student),
             'canPayOnline' => ! $ownProfile && FeeStatement::canPayOnline(),
+            'transferDetails' => FeeStatement::transferDetails(),
             ...$this->attendanceAndWork($student, $term),
             'publishedResults' => collect($publishedResults)->sortByDesc(fn (array $result) => $result['term']->starts_on)->values(),
             'specialExams' => $this->specialExamResults($student),

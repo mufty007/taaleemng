@@ -3,6 +3,7 @@
 namespace App\Notifications;
 
 use App\Models\SchoolInvoice;
+use App\Support\Marketing\CompanyDetails;
 use App\Support\Money;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -36,6 +37,6 @@ class SchoolInvoiceNotification extends Notification implements ShouldQueue
             ->line("Here is Ta’aleem’s invoice for {$invoice->school->name}: {$invoice->period}.")
             ->line("{$invoice->students} students × ".Money::format($invoice->unit_price).' = **'.Money::format($invoice->amount).'**, due by '.$invoice->due_on->format('j F Y').'.')
             ->action('See it in Settings', route('school.settings.edit', ['school' => $invoice->school->slug]))
-            ->line('Pay by bank transfer and reply to this email with the reference, or call us if you have any questions. Thank you for using Ta’aleem.');
+            ->line(CompanyDetails::transferInstructions().' Call us if you have any questions. Thank you for using Ta’aleem.');
     }
 }

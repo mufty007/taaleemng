@@ -1,8 +1,13 @@
 <?php
 
+use App\Actions\Fees\GenerateInvoices;
 use App\Enums\SchoolRole;
+use App\Models\ClassLevel;
+use App\Models\FeeItem;
+use App\Models\FeeStructure;
 use App\Models\NumberSequence;
 use App\Models\SchoolSetting;
+use App\Models\Term;
 use App\Support\Results\PromotionRules;
 use Illuminate\Support\Facades\Http;
 
@@ -90,6 +95,40 @@ it('creates a Paystack payout subaccount from the school bank details', function
             ->and(SchoolSetting::valueFor('payout_bank_code'))->toBe('058')
             ->and(SchoolSetting::valueFor('payout_account_number'))->toBe('0123456789');
     });
+});
+
+it('saves the school bank account before online payment is on, and shows it to parents who owe fees', function () {
+    config(['services.paystack.secret_key' => null]);
+    Http::fake();
+    $enrolled = enrol($this->school, 'JSS 1', 'A', ['first_name' => 'Aisha', 'last_name' => 'Bello']);
+
+    inSchool($this->school, function () {
+        $term = Term::current();
+        $item = FeeItem::query()->create(['name' => 'Tuition']);
+        FeeStructure::query()->create(['term_id' => $term->id, 'class_level_id' => ClassLevel::query()->where('name', 'JSS 1')->value('id'), 'fee_item_id' => $item->id, 'amount' => 150_000_00]);
+        app(GenerateInvoices::class)->handle($term);
+    });
+
+    $this->actingAs($this->admin)
+        ->put(route('school.settings.update', $this->school), settingsForm([
+            'payout_bank_code' => '058',
+            'payout_account_number' => '0123456789',
+            'payout_account_name' => 'Greenfield Academy',
+            '_tab' => 'payouts',
+        ]))
+        ->assertSessionHasNoErrors();
+
+    Http::assertNothingSent();
+    inSchool($this->school, fn () => expect(SchoolSetting::valueFor('payout_account_number'))->toBe('0123456789')
+        ->and(SchoolSetting::valueFor('paystack_subaccount'))->toBeNull());
+
+    $this->actingAs($enrolled->guardian->user)
+        ->get(route('school.portal.child', [$this->school, $enrolled->student]))
+        ->assertOk()
+        ->assertSee('Pay by bank transfer to the school account below')
+        ->assertSee('0123456789')
+        ->assertSee($enrolled->student->admission_no)
+        ->assertDontSee('Pay ₦150,000 now');
 });
 
 it('refuses numbering patterns without a sequence token', function () {

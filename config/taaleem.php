@@ -94,11 +94,12 @@ return [
     |--------------------------------------------------------------------------
     |
     | Where deploy/backup.sh writes its nightly files (~/backups of the app user),
-    | so the platform Health page can show when the last one ran.
+    | so the platform Health page can show when the last one ran. Set BACKUP_PATH:
+    | PHP-FPM often has no HOME, so the default may not be where the cron writes.
     |
     */
 
-    'backup_path' => env('BACKUP_PATH', rtrim((string) (getenv('HOME') ?: storage_path('app')), '/').'/backups'),
+    'backup_path' => env('BACKUP_PATH', rtrim((string) (getenv('HOME') ?: (function_exists('posix_getpwuid') ? (posix_getpwuid(posix_geteuid())['dir'] ?? null) : null) ?: storage_path('app')), '/').'/backups'),
 
     /*
     |--------------------------------------------------------------------------
@@ -204,6 +205,12 @@ return [
         'company_name' => env('TAALEEM_COMPANY_NAME'),
         'rc_number' => env('TAALEEM_RC_NUMBER'),
         'address' => env('TAALEEM_ADDRESS'),
+        // Where schools pay Ta'aleem invoices by transfer while online payment is off.
+        'bank' => [
+            'name' => env('TAALEEM_BANK_NAME'),
+            'account_number' => env('TAALEEM_BANK_ACCOUNT_NUMBER'),
+            'account_name' => env('TAALEEM_BANK_ACCOUNT_NAME'),
+        ],
         'socials' => [
             'facebook' => env('TAALEEM_FACEBOOK_URL'),
             'instagram' => env('TAALEEM_INSTAGRAM_URL'),

@@ -53,7 +53,7 @@
                             <x-lucide-file-text class="size-5" aria-hidden="true" /> Results
                         </a>
                         <a href="{{ route('school.portal.child', $child) }}#fees" @class(['flex flex-col items-center gap-1 rounded-xl border px-2 py-3 hover:border-brand', 'border-danger/30 bg-danger-50 text-danger' => $balance > 0, 'border-line text-muted' => $balance <= 0])>
-                            <x-lucide-receipt class="size-5" aria-hidden="true" />
+                            <x-lucide-receipt-text class="size-5" aria-hidden="true" />
                             <span>{{ $balance > 0 ? 'Fees owed' : 'School fees' }}</span>
                             <span class="text-sm font-bold">{{ $balance > 0 ? \App\Support\Money::format($balance) : 'Paid up' }}</span>
                         </a>

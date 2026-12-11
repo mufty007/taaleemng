@@ -30,7 +30,7 @@ enum InboxTopic: string
     {
         return match ($this) {
             self::General => 'message-circle',
-            self::Fees => 'receipt',
+            self::Fees => 'receipt-text',
             self::Lessons => 'book-open',
             self::Absence => 'user-x',
             self::Welfare => 'heart-pulse',
