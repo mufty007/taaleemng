@@ -41,7 +41,7 @@
 
         @if ($locked)
             <div class="rounded-2xl border border-gold-200 bg-gold-50 px-5 py-3 text-[15px] text-gold"><b>{{ $term->name }} is closed.</b> Report cards can be viewed but not changed.</div>
-        @elseif (! $term->school_days)
+        @elseif (! $term->school_days && ! $registerTaken)
             <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-5 py-3 text-[15px]">
                 <span><b>How many times did the school open this term?</b> <span class="text-muted">Set it so report cards show attendance as “58 out of 62”.</span></span>
                 @can('academics.manage')
@@ -78,7 +78,7 @@
                                     </th>
                                     <td class="px-3 py-3 text-right font-semibold" x-text="row.average ?? '—'"></td>
                                     <td class="px-3 py-3 text-right text-brand-600" x-text="row.position ?? '—'"></td>
-                                    <td class="px-3 py-3 text-right" x-text="row.days_present ?? '—'"></td>
+                                    <td class="px-3 py-3 text-right" x-text="row.register ? row.register.present + ' / ' + row.register.opened : (row.days_present ?? '—')"></td>
                                     <td class="max-w-72 px-3 py-3 text-sm">
                                         <span class="line-clamp-2" :class="row.teacher_comment ? '' : 'text-muted'" x-text="row.teacher_comment || 'No comment yet'"></span>
                                     </td>
@@ -112,7 +112,11 @@
                         @endif
                     </div>
 
-                    <div>
+                    <div x-show="current?.register">
+                        <div class="mb-1.5 text-sm font-semibold">Times present</div>
+                        <p class="m-0 text-[15px]"><b x-text="current?.register?.present"></b> out of <b x-text="current?.register?.opened"></b> times the school opened <span class="text-muted">· counted from the class register, the same figures the parent sees</span></p>
+                    </div>
+                    <div x-show="! current?.register">
                         <label for="days_present" class="mb-1.5 block text-sm font-semibold">Times present</label>
                         <div class="flex items-center gap-3">
                             <input id="days_present" type="number" min="0" @if ($term->school_days) max="{{ $term->school_days }}" @endif inputmode="numeric" class="field w-28" x-model="form.days_present" :disabled="locked">

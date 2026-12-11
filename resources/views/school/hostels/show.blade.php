@@ -67,7 +67,7 @@
                         <form id="delete-room-{{ $room->id }}" method="POST" action="{{ route('school.hostels.rooms.destroy', [$hostel, $room]) }}" class="hidden" data-confirm="{{ $room->name }} is removed from {{ $hostel->name }}." data-confirm-title="Remove this room?" data-confirm-action="Remove">@csrf @method('DELETE')</form>
                         @forelse ($room->occupants as $allocation)
                             <div class="flex items-center gap-2 border-b border-line px-4 py-2 text-sm last:border-b-0">
-                                <span class="min-w-0 flex-1 truncate"><span class="font-semibold">{{ $allocation->student->fullName() }}</span> <span class="text-muted">· {{ $allocation->student->currentEnrolment?->classArm?->displayName() }}{{ $allocation->bed ? ' · bed '.$allocation->bed : '' }}</span></span>
+                                <span class="min-w-0 flex-1 truncate"><span class="font-semibold">{{ $allocation->student->registerName() }}</span> <span class="text-muted">· {{ $allocation->student->currentEnrolment?->classArm?->displayName() }}{{ $allocation->bed ? ' · bed '.$allocation->bed : '' }}</span></span>
                                 <form method="POST" action="{{ route('school.hostels.vacate', [$hostel, $allocation]) }}" data-confirm="{{ $allocation->student->first_name }} moves out of {{ $room->name }}." data-confirm-title="Move out?" data-confirm-action="Move out">
                                     @csrf
                                     <button class="grid size-7 place-items-center rounded-lg text-muted hover:bg-danger-50 hover:text-danger" aria-label="Move {{ $allocation->student->first_name }} out"><x-lucide-door-open class="size-4" aria-hidden="true" /></button>
@@ -85,7 +85,7 @@
             <x-card :padding="false">
                 @forelse ($history as $allocation)
                     <div class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 text-sm last:border-b-0">
-                        <span class="min-w-0 flex-1"><span class="font-semibold">{{ $allocation->student->fullName() }}</span> <span class="text-muted">· {{ $allocation->room->name }}</span></span>
+                        <span class="min-w-0 flex-1"><span class="font-semibold">{{ $allocation->student->registerName() }}</span> <span class="text-muted">· {{ $allocation->room->name }}</span></span>
                         <span class="text-muted">{{ $allocation->allocated_on->format('j M Y') }} – {{ $allocation->vacated_on->format('j M Y') }}</span>
                     </div>
                 @empty

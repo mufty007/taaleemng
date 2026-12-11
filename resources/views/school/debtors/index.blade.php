@@ -70,7 +70,7 @@
                     @endphp
                     <li class="flex items-center gap-3 border-b border-line px-4 py-3 last:border-b-0" x-data="{ last: @js($lastText) }" x-on:reminded.window="if ($event.detail.id === {{ $row['student']->id }}) last = $event.detail.label">
                         <a href="{{ route('school.students.show', $row['student']).'#fees' }}" class="min-w-0 flex-1">
-                            <span class="block truncate font-semibold">{{ $row['student']->fullName() }}</span>
+                            <span class="block truncate font-semibold">{{ $row['student']->registerName() }}</span>
                             <span class="block truncate text-sm text-muted">{{ $row['student']->currentEnrolment?->classArm->displayName() ?? '—' }} · <span class="font-semibold text-ink">{{ Money::format($row['owed']) }}</span></span>
                             <span class="block truncate text-xs text-muted" x-show="last" x-text="'Reminded: ' + last"></span>
                         </a>

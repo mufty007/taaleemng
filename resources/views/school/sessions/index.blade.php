@@ -42,11 +42,11 @@
                                         <x-badge tone="brand" class="ml-1.5">Current</x-badge>
                                     @endif
                                 </th>
-                                <td class="px-3 py-3.5">{{ $term->starts_on->format('d/m/Y') }}</td>
+                                <td class="px-3 py-3.5">{{ $term->starts_on->format('j M Y') }}</td>
                                 <td class="px-3 py-3.5 text-muted">
-                                    {{ $term->mid_term_starts_on ? $term->mid_term_starts_on->format('d/m').' – '.$term->mid_term_ends_on?->format('d/m') : '—' }}
+                                    {{ $term->mid_term_starts_on ? $term->mid_term_starts_on->format('j M').' – '.$term->mid_term_ends_on?->format('j M') : '—' }}
                                 </td>
-                                <td class="px-3 py-3.5">{{ $term->ends_on->format('d/m/Y') }}</td>
+                                <td class="px-3 py-3.5">{{ $term->ends_on->format('j M Y') }}</td>
                                 <td class="px-3 py-3.5">
                                     <x-badge :tone="$term->isClosed() ? 'neutral' : 'naija'">{{ $term->status->label() }}</x-badge>
                                 </td>

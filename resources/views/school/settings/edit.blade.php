@@ -516,9 +516,15 @@
             </x-tab>
         </x-tabs>
 
-        <div class="sticky bottom-[calc(0.75rem+var(--tabbar-h,0px))] z-10 flex flex-wrap gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-panel backdrop-blur sm:bottom-4">
+        {{-- Nothing on the Subscription tab is saved by this button, so it stays out of the way there. --}}
+        <div
+            x-data="{ onSubscription: (window.location.hash.slice(1) || @js($settingsTab)) === 'subscription' }"
+            x-on:tab-changed.window="onSubscription = $event.detail === 'subscription'"
+            x-show="! onSubscription"
+            class="sticky bottom-[calc(0.75rem+var(--tabbar-h,0px))] z-10 flex flex-wrap gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-panel backdrop-blur sm:bottom-4"
+        >
             <x-button variant="brand" size="lg" icon="check">Save settings</x-button>
-            <p class="m-0 self-center text-sm text-muted">Saves every tab — subscription invoices are paid separately.</p>
+            <p class="m-0 self-center text-sm text-muted">Saves every tab except Subscription.</p>
         </div>
     </form>
 </x-layouts.app>

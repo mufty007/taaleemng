@@ -7,7 +7,7 @@
         <div class="min-w-0 flex-1">
             <div class="font-semibold">
                 @if ($showStudent ?? true)
-                    <a href="{{ route('school.students.show', $record->student) }}#behaviour" class="hover:text-brand-600">{{ $record->student->fullName() }}</a>
+                    <a href="{{ route('school.students.show', $record->student) }}#behaviour" class="hover:text-brand-600">{{ $record->student->registerName() }}</a>
                     <span class="font-normal text-muted">· {{ $record->student->currentEnrolment?->classArm?->displayName() }}</span>
                 @else
                     {{ $record->category->label() }}

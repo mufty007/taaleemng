@@ -1,14 +1,17 @@
 <?php
 
+use App\Enums\AttendanceStatus;
 use App\Enums\PromotionDecision;
 use App\Enums\SchoolRole;
 use App\Enums\TermStatus;
 use App\Models\AssessmentComponent;
+use App\Models\AttendanceRecord;
 use App\Models\ClassArm;
 use App\Models\ReportTrait;
 use App\Models\Score;
 use App\Models\Term;
 use App\Models\TermReport;
+use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->school = schoolWithStructure(['slug' => 'greenfield']);
@@ -196,4 +199,39 @@ it('waits for all of a student’s scores before suggesting a comment', function
         ->assertSessionHas('status', 'No empty comments to fill. 1 student skipped until all their scores are in.');
 
     inSchool($this->school, fn () => expect(TermReport::query()->count())->toBe(0));
+});
+
+it('counts attendance from the class register once it is taken, the same figures the parent sees', function () {
+    ($this->scoreTerm)($this->terms[1], [15, 15, 40]);
+
+    inSchool($this->school, function () {
+        $monday = $this->terms[1]->starts_on->copy()->next(Carbon::MONDAY);
+
+        foreach ([AttendanceStatus::Present, AttendanceStatus::Late, AttendanceStatus::Absent] as $offset => $status) {
+            AttendanceRecord::query()->create([
+                'term_id' => $this->terms[1]->id,
+                'class_arm_id' => $this->arm->id,
+                'enrolment_id' => $this->enrolment->id,
+                'date' => $monday->copy()->addDays($offset)->toDateString(),
+                'status' => $status,
+            ]);
+        }
+
+        // A typed figure that disagrees with the register is no longer printed.
+        TermReport::query()->create(['term_id' => $this->terms[1]->id, 'enrolment_id' => $this->enrolment->id, 'days_present' => 60]);
+    });
+
+    $this->actingAs(memberOf($this->school))->get(route('school.results.report', [$this->school, $this->student, 'term' => $this->terms[1]->id]))
+        ->assertOk()
+        ->assertSeeInOrder(['Times school opened', '3', 'Times present', '2', 'Times absent', '1']);
+
+    $parent = $this->enrolled->guardian->user;
+    $this->actingAs($parent)->get(route('school.portal', $this->school))->assertOk()->assertSee('67%');
+    $this->actingAs($parent)->get(route('school.portal.child', [$this->school, $this->student]))->assertOk()->assertSee('2 of 3');
+
+    // Nothing to type: a comment and every trait rated make the report complete.
+    ($this->saveRemarks)($this->formTeacher->user, [
+        'traits' => $this->traits->mapWithKeys(fn (int $id) => [$id => 4])->all(),
+        'teacher_comment' => 'Steady work this term.',
+    ])->assertOk()->assertJson(['complete' => true]);
 });

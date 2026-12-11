@@ -39,7 +39,12 @@
 
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <x-stat-card label="Staff with salary" :value="(string) $withSalary" icon="banknote" tone="naija" hint="Included when you prepare a run" />
-        <x-stat-card label="No salary set" :value="(string) $withoutSalary" icon="user-round-x" tone="gold" hint="Skipped until you set basic salary" :href="route('school.staff.index')" />
+        {{-- Salaries are set on each staff record, which a bursar can't open: they get a pointer instead of a link that ends in "no access". --}}
+        @can('staff.manage')
+            <x-stat-card label="No salary set" :value="(string) $withoutSalary" icon="user-round-x" tone="gold" hint="Skipped until you set basic salary" :href="route('school.staff.index')" />
+        @else
+            <x-stat-card label="No salary set" :value="(string) $withoutSalary" icon="user-round-x" tone="gold" hint="Skipped until the school admin sets basic salary in Staff" />
+        @endcan
         <x-stat-card label="Deductions" :value="collect([$settings->deductPaye ? 'PAYE' : null, $settings->deductPension ? 'Pension' : null, 'NHF'])->filter()->join(' · ')" icon="percent" tone="brand" :hint="$settings->deductPension ? 'Pension '.PayrollSettings::percent($settings->pensionEmployeeRate).' + '.PayrollSettings::percent($settings->pensionEmployerRate).' from the school · NHF for staff who opt in' : 'Pension is off · NHF for staff who opt in'" />
     </div>
 

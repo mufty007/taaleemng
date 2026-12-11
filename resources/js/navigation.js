@@ -5,7 +5,7 @@ import Alpine from 'alpinejs';
  *
  * Inside the signed-in app (any page whose body holds [data-app-shell]),
  * same-origin links and forms are fetched in the background. When both pages
- * share the app chrome, only [data-app-main] (and the sidebar nav) are swapped
+ * share the app chrome, only [data-app-main], the sidebar nav and the top bar are swapped
  * so the shell does not flash. Hash-only links update the URL in place for the
  * tabs component — they never fetch. Unusual cases fall back to a normal load:
  *
@@ -129,6 +129,23 @@ function syncNav(doc) {
     }
 }
 
+/**
+ * The top bar holds the notices bell, so it is swapped too: after "Mark all as read" or opening
+ * a notice, the unread count must drop without a full reload.
+ */
+function syncTopbar(doc) {
+    const current = document.querySelector('[data-app-topbar]');
+    const next = doc.querySelector('[data-app-topbar]');
+
+    if (! current || ! next) {
+        return;
+    }
+
+    Alpine.destroyTree(current);
+    Alpine.mutateDom(() => current.replaceWith(document.adoptNode(next)));
+    Alpine.initTree(document.querySelector('[data-app-topbar]'));
+}
+
 function syncTabbar(doc) {
     const current = document.querySelector('[data-app-tabbar]');
     const next = doc.querySelector('[data-app-tabbar]');
@@ -216,6 +233,7 @@ async function render(response, { push = true, scroll = 0, hash = '' } = {}) {
         runScripts(main);
         Alpine.initTree(main);
         syncNav(doc);
+        syncTopbar(doc);
         syncTabbar(doc);
         syncFlash(doc);
         syncRoleTour(doc);

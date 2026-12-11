@@ -55,12 +55,12 @@
                 <dl class="m-0 grid grid-cols-1 gap-x-8 gap-y-4 text-[15px] sm:grid-cols-2">
                     @foreach ([
                         'Gender' => $student->gender->label(),
-                        'Date of birth' => $student->date_of_birth ? $student->date_of_birth->format('d/m/Y').' ('.$student->age().' years)' : null,
+                        'Date of birth' => $student->date_of_birth ? $student->date_of_birth->format('j M Y').' ('.$student->age().' years)' : null,
                         'State of origin' => trim(($student->state_of_origin ?? '').($student->lga ? ', '.$student->lga : '')) ?: null,
                         'Religion' => $student->religion,
                         'Blood group' => $student->blood_group,
                         'Genotype' => $student->genotype,
-                        'Admitted' => $student->admitted_on?->format('d/m/Y'),
+                        'Admitted' => $student->admitted_on?->format('j M Y'),
                         'Previous school' => $student->previous_school,
                     ] as $label => $value)
                         <div>

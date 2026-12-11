@@ -35,28 +35,29 @@
 
         <x-card :padding="false">
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[640px] border-collapse text-left text-[15px]">
+                {{-- On phones the # and Grade columns fold away (the grade shows under the total) and the names stay put while the scores scroll. --}}
+                <table class="w-full border-collapse text-left text-[15px] sm:min-w-[640px]">
                     <thead class="sticky top-0 bg-white">
                         <tr class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
-                            <th scope="col" class="w-10 px-4 py-3 font-semibold">#</th>
-                            <th scope="col" class="px-3 py-3 font-semibold">Student</th>
+                            <th scope="col" class="hidden w-10 px-4 py-3 font-semibold sm:table-cell">#</th>
+                            <th scope="col" class="sticky left-0 z-10 bg-white px-3 py-3 font-semibold">Student</th>
                             @foreach ($components as $component)
-                                <th scope="col" class="w-24 px-2 py-3 text-center font-semibold">{{ $component->short_name }} <span class="font-normal normal-case">/{{ $component->max_score }}</span></th>
+                                <th scope="col" class="w-14 px-1 py-3 text-center font-semibold sm:w-24 sm:px-2">{{ $component->short_name }} <span class="block font-normal normal-case sm:inline">/{{ $component->max_score }}</span></th>
                             @endforeach
-                            <th scope="col" class="w-20 px-3 py-3 text-center font-semibold">Total</th>
-                            <th scope="col" class="w-20 px-4 py-3 text-center font-semibold">Grade</th>
+                            <th scope="col" class="w-14 px-1 py-3 text-center font-semibold sm:w-20 sm:px-3">Total</th>
+                            <th scope="col" class="hidden w-20 px-4 py-3 text-center font-semibold sm:table-cell">Grade</th>
                         </tr>
                     </thead>
                     <tbody>
                         <template x-for="(row, rowIndex) in rows" :key="row.enrolment">
                             <tr class="border-t border-line focus-within:bg-brand-50/50">
-                                <td class="px-4 py-1.5 text-sm text-muted" x-text="rowIndex + 1"></td>
-                                <th scope="row" class="px-3 py-1.5 text-left font-medium">
-                                    <span x-text="row.name"></span>
-                                    <span class="block font-mono text-xs font-normal text-muted" x-text="row.admission_no"></span>
+                                <td class="hidden px-4 py-1.5 text-sm text-muted sm:table-cell" x-text="rowIndex + 1"></td>
+                                <th scope="row" class="sticky left-0 z-10 max-w-[8.5rem] bg-white px-3 py-1.5 text-left font-medium sm:max-w-none">
+                                    <span class="block truncate" x-text="row.name" :title="row.name"></span>
+                                    <span class="block truncate font-mono text-xs font-normal text-muted" x-text="row.admission_no"></span>
                                 </th>
                                 <template x-for="(component, columnIndex) in components" :key="component.id">
-                                    <td class="px-2 py-1.5">
+                                    <td class="px-1 py-1.5 sm:px-2">
                                         <input
                                             type="text"
                                             inputmode="decimal"
@@ -71,12 +72,15 @@
                                             @keydown.arrow-up="move($event, rowIndex, columnIndex, -1)"
                                             @paste="paste($event, rowIndex, columnIndex)"
                                             @focus="$event.target.select()"
-                                            class="w-full rounded-lg border border-line bg-canvas px-2 py-1.5 text-center font-mono text-[15px] focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100 focus:outline-none aria-invalid:border-danger aria-invalid:bg-danger-50 disabled:opacity-60"
+                                            class="w-full min-w-11 rounded-lg border border-line bg-canvas px-1 py-1.5 text-center font-mono sm:px-2 text-[15px] focus:border-brand-600 focus:bg-white focus:ring-2 focus:ring-brand-100 focus:outline-none aria-invalid:border-danger aria-invalid:bg-danger-50 disabled:opacity-60"
                                         >
                                     </td>
                                 </template>
-                                <td class="px-3 py-1.5 text-center font-bold" x-text="total(row) ?? '—'"></td>
-                                <td class="px-4 py-1.5 text-center">
+                                <td class="px-1 py-1.5 text-center font-bold sm:px-3">
+                                    <span x-text="total(row) ?? '—'"></span>
+                                    <span class="block text-[11px] font-semibold sm:hidden" :class="grade(row) ? 'text-brand-600' : 'text-muted'" x-show="total(row) !== null" x-text="grade(row) || 'Pending'"></span>
+                                </td>
+                                <td class="hidden px-4 py-1.5 text-center sm:table-cell">
                                     <span x-show="grade(row)" class="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-600" x-text="grade(row)"></span>
                                     <span x-show="! grade(row) && total(row) !== null" class="text-xs text-muted" title="The grade shows once every score is in">Pending</span>
                                 </td>

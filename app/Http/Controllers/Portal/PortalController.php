@@ -65,9 +65,9 @@ class PortalController extends Controller
                 'canPayOnline' => FeeStatement::canPayOnline(),
                 'term' => $term,
                 'latestNotices' => $this->latestNotices($request),
-                'attendance' => $term
-                    ? AttendanceSummary::forTerm($term, $children->map(fn (Student $child) => $child->currentEnrolment?->id)->filter()->values()->all())
-                    : [],            ]);
+                // The same figures the report card prints.
+                'attendance' => $term ? AttendanceSummary::forReports($term, $children->pluck('currentEnrolment')->filter()->values()) : [],
+            ]);
         }
 
         return $this->studentView($student, $term, ownProfile: true);
@@ -117,6 +117,8 @@ class PortalController extends Controller
             'timetable' => Timetable::grid($lessons),
             'todayLessons' => Timetable::today($lessons),
             'attendance' => $term && $enrolment ? AttendanceSummary::forTerm($term, [$enrolment->id])[$enrolment->id] : null,
+            // The headline figure: the same one the report card prints.
+            'termAttendance' => $term && $enrolment ? AttendanceSummary::forReports($term, collect([$enrolment]))[$enrolment->id] : null,
             'recentAttendance' => $enrolment ? AttendanceRecord::query()->where('enrolment_id', $enrolment->id)->latest('date')->limit(15)->get() : collect(),
             'assignments' => Assignment::query()->with('classSubject.subject')->whereIn('class_subject_id', $subjectIds)
                 ->where('status', ClassworkStatus::Published)->latest('due_at')->limit(20)->get(),

@@ -120,13 +120,14 @@
 
         <x-card>
             <h2 class="m-0 text-base font-semibold">School at a glance</h2>
+            {{-- Parents on record counts everyone on file, with or without a login; Users & roles counts only the logins. --}}
             <dl class="m-0 mt-3 grid grid-cols-2 gap-3 text-center">
                 @foreach ([
                     'Girls' => number_format($genderSplit['female'] ?? 0),
                     'Boys' => number_format($genderSplit['male'] ?? 0),
                     'Classes' => number_format($arms->count()),
                     'Subjects' => number_format($subjectCount),
-                    'Parents' => number_format($guardianCount),
+                    'Parents on record' => number_format($guardianCount),
                     'People who sign in' => number_format($memberCount),
                 ] as $label => $value)
                     <div class="rounded-xl bg-canvas px-3 py-2.5"><dt class="text-xs text-muted">{{ $label }}</dt><dd class="m-0 text-lg font-bold">{{ $value }}</dd></div>

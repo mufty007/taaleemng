@@ -65,8 +65,7 @@ final class ReportCard
             'session' => $isFinalTerm ? ($calculator->sessionSoFar($enrolment->classArm, $term, $results)[$enrolment->id] ?? null) : null,
             'sessionTerms' => $isFinalTerm ? Term::query()->where('academic_session_id', $term->academic_session_id)->where('sequence', '<=', $term->sequence)->orderBy('sequence')->get() : collect(),
             'nextLevel' => $isFinalTerm ? $enrolment->classArm->level->nextLevel() : null,
-            'register' => AttendanceSummary::forTerm($term, [$enrolment->id])[$enrolment->id],
-            'registerDays' => AttendanceSummary::daysTaken($term, $enrolment->class_arm_id),
+            'attendance' => AttendanceSummary::forReports($term, collect([$enrolment]))[$enrolment->id],
             'showPositions' => (bool) SchoolSetting::valueFor('show_positions'),
         ];
     }

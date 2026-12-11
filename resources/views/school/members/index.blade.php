@@ -24,9 +24,10 @@
             <x-button variant="secondary">Search</x-button>
         </form>
 
-        <div class="overflow-x-auto">
-            <table class="w-full min-w-[820px] border-collapse text-left text-[15px]">
-                <thead>
+        {{-- On phones each person is a stacked card instead of a row that runs off the screen. --}}
+        <div class="md:overflow-x-auto">
+            <table class="block w-full border-collapse text-left text-[15px] md:table md:min-w-[820px]">
+                <thead class="hidden md:table-header-group">
                     <tr class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
                         <th scope="col" class="px-5 py-3 font-semibold">Person</th>
                         <th scope="col" class="px-3 py-3 font-semibold">Role</th>
@@ -35,7 +36,7 @@
                         <th scope="col" class="px-5 py-3 font-semibold"><span class="sr-only">Actions</span></th>
                     </tr>
                 </thead>
-                <tbody>
+                <tbody class="block md:table-row-group">
                     @forelse ($members as $member)
                         @php
                             $active = $member->membership->status === \App\Enums\MembershipStatus::Active;
@@ -47,8 +48,8 @@
                                 ->map(fn (string $name) => \App\Enums\SchoolRole::tryFrom($name))
                                 ->filter(fn (?\App\Enums\SchoolRole $role) => $role && ! $role->isStaff());
                         @endphp
-                        <tr class="border-t border-line">
-                            <td class="px-5 py-3">
+                        <tr class="block border-t border-line px-4 py-3 md:table-row md:p-0">
+                            <td class="block py-1 md:table-cell md:px-5 md:py-3">
                                 <div class="flex items-center gap-3">
                                     <span class="grid size-9 flex-none place-items-center rounded-full bg-chip text-xs font-semibold">{{ $member->initials() }}</span>
                                     <span class="min-w-0">
@@ -57,8 +58,8 @@
                                     </span>
                                 </div>
                             </td>
-                            <td class="px-3 py-3">
-                                <div class="flex flex-col gap-2">
+                            <td class="block py-1 md:table-cell md:px-3 md:py-3">
+                                <div class="flex flex-wrap gap-2 md:flex-col">
                                     @if ($staffRole && ! $member->is(auth()->user()))
                                         <form method="POST" action="{{ route('school.members.role', $member->ulid) }}" class="flex flex-wrap items-center gap-2">
                                             @csrf
@@ -80,13 +81,13 @@
                                     @endif
                                 </div>
                             </td>
-                            <td class="px-3 py-3 text-sm text-muted">{{ $member->membership->last_active_at?->diffForHumans() ?? 'Never' }}</td>
-                            <td class="px-3 py-3">
+                            <td class="inline-block py-1 pr-3 text-sm text-muted md:table-cell md:px-3 md:py-3"><span class="md:hidden">Last active </span>{{ $member->membership->last_active_at?->diffForHumans() ?? 'Never' }}</td>
+                            <td class="inline-block py-1 md:table-cell md:px-3 md:py-3">
                                 <x-badge :tone="$active ? 'naija' : 'danger'">{{ $active ? 'Can sign in' : 'Disabled' }}</x-badge>
                             </td>
-                            <td class="px-5 py-3 text-right">
+                            <td class="block py-1 md:table-cell md:px-5 md:py-3 md:text-right">
                                 @unless ($member->is(auth()->user()))
-                                    <div class="flex justify-end gap-1">
+                                    <div class="-ml-2 flex flex-wrap gap-1 md:ml-0 md:justify-end">
                                         @if ($member->email && $active)
                                             <form method="POST" action="{{ route('school.members.invite', $member->ulid) }}">
                                                 @csrf
@@ -102,7 +103,7 @@
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="5"><x-empty-state icon="users" title="Nobody matches" /></td></tr>
+                        <tr class="block md:table-row"><td colspan="5" class="block md:table-cell"><x-empty-state icon="users" title="Nobody matches" /></td></tr>
                     @endforelse
                 </tbody>
             </table>

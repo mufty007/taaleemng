@@ -37,10 +37,13 @@
                 {{ $missing->isNotEmpty() ? $missing->pluck('name')->join(', ', ' and ').' scores are not in yet' : 'Some scores are not in yet' }}, so each subject shows the marks earned out of the marks set so far. Grades and positions come with the final report card.
             </div>
 
-            <table class="mt-4 w-full border-collapse text-left text-sm">
+            {{-- Wide tables scroll sideways on phones, with the subject kept in view. --}}
+            <p class="m-0 mt-4 text-xs text-muted sm:hidden print:hidden">Swipe the table sideways to see every column.</p>
+            <div class="mt-1.5 overflow-x-auto sm:mt-4 print:overflow-visible">
+            <table class="w-full min-w-[600px] border-collapse text-left text-sm sm:min-w-0">
                 <thead>
                     <tr class="bg-brand-600 text-xs font-semibold text-white uppercase">
-                        <th scope="col" class="px-3 py-2">Subject</th>
+                        <th scope="col" class="sticky left-0 bg-brand-600 px-3 py-2 print:static">Subject</th>
                         @foreach ($results->components as $component)
                             <th scope="col" class="px-2 py-2 text-center">{{ $component->short_name }} ({{ $component->max_score }})</th>
                         @endforeach
@@ -55,7 +58,7 @@
                         @continue(! isset($row['subjects'][$classSubject->id]))
                         @php($cell = $row['subjects'][$classSubject->id])
                         <tr class="border-b border-line">
-                            <th scope="row" class="px-3 py-1.5 text-left font-medium">{{ $classSubject->subject->name }}</th>
+                            <th scope="row" class="sticky left-0 bg-white px-3 py-1.5 text-left font-medium print:static">{{ $classSubject->subject->name }}</th>
                             @foreach ($results->components as $component)
                                 <td class="px-2 py-1.5 text-center">{{ isset($cell['scores'][$component->id]) ? $trim($cell['scores'][$component->id]) : '—' }}</td>
                             @endforeach
@@ -67,6 +70,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
 
             <section class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 @foreach ([
@@ -81,10 +85,13 @@
                 @endforeach
             </section>
         @else
-        <table @class(['mt-4 w-full border-collapse text-left', $session ? 'text-[13px]' : 'text-sm'])>
+        {{-- Wide tables scroll sideways on phones, with the subject kept in view. --}}
+        <p class="m-0 mt-4 text-xs text-muted sm:hidden print:hidden">Swipe the table sideways to see every column.</p>
+        <div class="mt-1.5 overflow-x-auto sm:mt-4 print:overflow-visible">
+        <table @class(['w-full min-w-[600px] border-collapse text-left sm:min-w-0', $session ? 'text-[13px]' : 'text-sm'])>
             <thead>
                 <tr class="bg-brand-600 text-xs font-semibold text-white uppercase">
-                    <th scope="col" class="px-3 py-2">Subject</th>
+                    <th scope="col" class="sticky left-0 bg-brand-600 px-3 py-2 print:static">Subject</th>
                     @foreach ($results->components as $component)
                         <th scope="col" class="px-2 py-2 text-center">{{ $component->short_name }} ({{ $component->max_score }})</th>
                     @endforeach
@@ -108,7 +115,7 @@
                     @continue(! isset($row['subjects'][$classSubject->id]))
                     @php($cell = $row['subjects'][$classSubject->id])
                     <tr class="border-b border-line">
-                        <th scope="row" class="px-3 py-1.5 text-left font-medium">{{ $classSubject->subject->name }}</th>
+                        <th scope="row" class="sticky left-0 bg-white px-3 py-1.5 text-left font-medium print:static">{{ $classSubject->subject->name }}</th>
                         @foreach ($results->components as $component)
                             <td class="px-2 py-1.5 text-center">{{ isset($cell['scores'][$component->id]) ? rtrim(rtrim(number_format($cell['scores'][$component->id], 1), '0'), '.') : '—' }}</td>
                         @endforeach
@@ -129,6 +136,7 @@
                 @endforeach
             </tbody>
         </table>
+        </div>
 
         <section @class(['mt-5 grid grid-cols-2 gap-3', $session ? 'sm:grid-cols-5' : 'sm:grid-cols-4'])>
             @foreach (array_filter([
@@ -151,12 +159,10 @@
             <div class="rounded-xl border border-line p-4">
                 <div class="text-xs font-semibold tracking-wide text-muted uppercase">Attendance</div>
                 <dl class="m-0 mt-2 grid grid-cols-[1fr_auto] gap-y-1">
-                    {{-- Typed on the remarks page, or else counted from the class register. --}}
-                    @php($opened = $term->school_days ?? ($registerDays ?: null))
-                    @php($present = $report?->days_present ?? ($register['days'] > 0 ? $register['present'] + $register['late'] : null))
-                    <dt class="text-muted">Times school opened</dt><dd class="m-0 text-right font-semibold">{{ $opened ?? '—' }}</dd>
-                    <dt class="text-muted">Times present</dt><dd class="m-0 text-right font-semibold">{{ $present ?? '—' }}</dd>
-                    <dt class="text-muted">Times absent</dt><dd class="m-0 text-right font-semibold">{{ $opened !== null && $present !== null ? max(0, $opened - $present) : '—' }}</dd>
+                    {{-- Counted from the class register, or typed on the remarks page when the register wasn't taken: the same figures the parent sees. --}}
+                    <dt class="text-muted">Times school opened</dt><dd class="m-0 text-right font-semibold">{{ $attendance['opened'] ?? '—' }}</dd>
+                    <dt class="text-muted">Times present</dt><dd class="m-0 text-right font-semibold">{{ $attendance['present'] ?? '—' }}</dd>
+                    <dt class="text-muted">Times absent</dt><dd class="m-0 text-right font-semibold">{{ $attendance['absent'] ?? '—' }}</dd>
                 </dl>
             </div>
             @foreach ($traits->groupBy(fn ($trait) => $trait->category->value) as $group)

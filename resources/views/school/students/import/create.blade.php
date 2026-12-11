@@ -98,7 +98,7 @@
                                 @foreach ($imports as $import)
                                     <tr class="border-t border-line hover:bg-canvas">
                                         <td class="px-5 py-3 font-medium">{{ $import->file_name }}</td>
-                                        <td class="px-3 py-3 text-sm text-muted">{{ $import->created_at->format('d/m/Y H:i') }} · {{ $import->user?->name ?? '—' }}</td>
+                                        <td class="px-3 py-3 text-sm text-muted">{{ $import->created_at->format('j M Y, g:ia') }} · {{ $import->user?->name ?? '—' }}</td>
                                         <td class="px-3 py-3"><x-badge :tone="$import->status->tone()">{{ $import->status->label() }}</x-badge></td>
                                         <td class="px-3 py-3 text-right">{{ $import->status === \App\Enums\ImportStatus::Completed ? $import->created_count : '—' }}</td>
                                         <td class="px-5 py-3 text-right"><a href="{{ route('school.students.import.show', $import) }}" class="inline-flex items-center gap-1 text-sm font-semibold text-brand-600 hover:text-ink">Open <x-lucide-chevron-right class="size-4" aria-hidden="true" /></a></td>

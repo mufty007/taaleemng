@@ -433,11 +433,18 @@ class DashboardController extends Controller
         $myStudents = Enrolment::query()->where('academic_session_id', $session?->id)->whereIn('class_arm_id', $armIds)->count();
         $subjects = ClassSubject::query()->where('teacher_id', $staff->id)->with('subject')->get();
         $formClass = $staff->formClasses()->with('level')->first();
+        // Every subject the number counts is named, or the hint says how many more there are.
+        $subjectNames = $subjects->pluck('subject.name')->unique()->sort()->values();
+        $subjectHint = match (true) {
+            $subjectNames->isEmpty() => 'None assigned yet',
+            $subjectNames->count() <= 3 => $subjectNames->join(', ', ' and '),
+            default => $subjectNames->take(2)->join(', ').' and '.($subjectNames->count() - 2).' more',
+        };
 
         return [
             ['label' => 'My students', 'value' => number_format($myStudents), 'hint' => 'Across all your classes', 'icon' => 'graduation-cap', 'tone' => 'brand'],
             ['label' => 'Classes I teach', 'value' => (string) count($armIds), 'hint' => $subjects->count().' class subjects', 'icon' => 'layers', 'tone' => 'sky'],
-            ['label' => 'Subjects', 'value' => (string) $subjects->pluck('subject_id')->unique()->count(), 'hint' => $subjects->pluck('subject.name')->unique()->take(2)->join(', ') ?: 'None assigned yet', 'icon' => 'book-open', 'tone' => 'naija'],
+            ['label' => 'Subjects', 'value' => (string) $subjects->pluck('subject_id')->unique()->count(), 'hint' => $subjectHint, 'icon' => 'book-open', 'tone' => 'naija'],
             ['label' => 'Form class', 'value' => $formClass?->displayName() ?? '—', 'hint' => $formClass ? 'You mark its register' : 'Not a form teacher', 'icon' => 'users', 'tone' => 'gold'],
         ];
     }

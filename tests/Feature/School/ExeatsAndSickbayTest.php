@@ -36,7 +36,7 @@ it('gives an exeat, prints the gate pass, and signs the student out and back in'
 
     $this->actingAs($this->headTeacher)->get(route('school.exeats.pass', [$this->school, $exeat]))
         ->assertOk()->assertSee($exeat->passCode())->assertSee('Ibrahim Bello (Father)')->assertSee('Mrs Adebayo');
-    $this->actingAs($this->headTeacher)->get(route('school.exeats.index', [$this->school, 'show' => 'upcoming']))->assertOk()->assertSee('Aisha Bello');
+    $this->actingAs($this->headTeacher)->get(route('school.exeats.index', [$this->school, 'show' => 'upcoming']))->assertOk()->assertSee('BELLO Aisha');
 
     $this->actingAs($this->headTeacher)->post(route('school.exeats.depart', [$this->school, $exeat]))->assertSessionHas('status');
     expect($exeat->fresh())->status->toBe(ExeatStatus::Out)->departed_at->not->toBeNull();
@@ -58,7 +58,7 @@ it('flags a student who is not back by the time on the exeat', function () {
     $this->travelTo('2026-11-08 18:30:00');
 
     expect($exeat->fresh()->isOverdue())->toBeTrue();
-    $this->get(route('school.exeats.index', [$this->school, 'show' => 'overdue']))->assertOk()->assertSee('Aisha Bello')->assertSee('Overdue');
+    $this->get(route('school.exeats.index', [$this->school, 'show' => 'overdue']))->assertOk()->assertSee('BELLO Aisha')->assertSee('Overdue');
 });
 
 it('cancels an exeat before the student leaves', function () {

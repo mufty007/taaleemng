@@ -62,7 +62,7 @@
                             @if ($lead->email)<a href="mailto:{{ $lead->email }}" class="text-brand-600 hover:text-ink">{{ $lead->email }}</a>@endif
                             @if ($lead->phone)<a href="tel:{{ $lead->phone }}" class="text-brand-600 hover:text-ink">{{ $lead->phone }}</a>@endif
                             <span>{{ $lead->sourceLabel() }}</span>
-                            <time datetime="{{ $lead->created_at->toIso8601String() }}">{{ $lead->created_at->format('d/m/Y H:i') }}</time>
+                            <time datetime="{{ $lead->created_at->toIso8601String() }}">{{ $lead->created_at->format('j M Y, g:ia') }}</time>
                         </div>
                         @if ($lead->message)
                             <p class="m-0 mt-2 max-w-3xl text-[15px] whitespace-pre-line">{{ $lead->message }}</p>

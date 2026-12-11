@@ -5,12 +5,14 @@ namespace App\Http\Controllers\School;
 use App\Enums\CommentAudience;
 use App\Enums\PromotionDecision;
 use App\Http\Controllers\Controller;
+use App\Models\AttendanceRecord;
 use App\Models\ClassArm;
 use App\Models\Enrolment;
 use App\Models\ReportTrait;
 use App\Models\Term;
 use App\Models\TermReport;
 use App\Models\User;
+use App\Support\Attendance\AttendanceSummary;
 use App\Support\Results\CommentBank;
 use App\Support\Results\PromotionRules;
 use App\Support\Results\ResultCalculator;
@@ -42,10 +44,12 @@ class ReportRemarksController extends Controller
         $traits = ReportTrait::query()->orderBy('category')->orderBy('position')->get();
         $finalClass = $classArm->level->isFinal();
         $passMark = PromotionRules::passMark();
+        $attendance = AttendanceSummary::forReports($term, $results->students->pluck('enrolment'));
 
-        $rows = $results->students->map(function (array $row) use ($reports, $comments, $cumulative, $finalClass, $passMark, $traits) {
+        $rows = $results->students->map(function (array $row) use ($reports, $comments, $cumulative, $finalClass, $passMark, $traits, $attendance) {
             $enrolment = $row['enrolment'];
             $report = $reports->get($enrolment->id);
+            $register = $attendance[$enrolment->id]['fromRegister'] ? $attendance[$enrolment->id] : null;
             $firstName = $row['student']->first_name;
             $cumulativeAverage = $cumulative[$enrolment->id]['average'] ?? null;
 
@@ -57,6 +61,8 @@ class ReportRemarksController extends Controller
                 'position' => isset($row['position']) ? ResultCalculator::ordinal($row['position']) : null,
                 'cumulative' => $cumulativeAverage,
                 'days_present' => $report?->days_present,
+                // Once the register is taken, the report card counts from it and nothing is typed.
+                'register' => $register ? ['present' => $register['present'], 'opened' => $register['opened']] : null,
                 'traits' => (object) ($report->traits ?? []),
                 'teacher_comment' => $report->teacher_comment ?? '',
                 'principal_comment' => $report->principal_comment ?? '',
@@ -68,7 +74,7 @@ class ReportRemarksController extends Controller
                     'teacher' => $row['complete'] ? $comments->optionsFor(CommentAudience::FormTeacher, $row['average'], $firstName) : [],
                     'principal' => $row['complete'] ? $comments->optionsFor(CommentAudience::Principal, $row['average'], $firstName) : [],
                 ],
-                'complete' => $report?->isComplete($traits->count()) ?? false,
+                'complete' => $report?->isComplete($traits->count(), attendanceFromRegister: $register !== null) ?? false,
             ];
         })->values();
 
@@ -76,6 +82,7 @@ class ReportRemarksController extends Controller
             'arm' => $classArm,
             'term' => $term,
             'terms' => Term::options(),
+            'registerTaken' => AttendanceSummary::daysTaken($term, $classArm->id) > 0,
             'rows' => $rows,
             'traits' => $traits,
             'isFinalTerm' => $isFinalTerm,
@@ -133,8 +140,9 @@ class ReportRemarksController extends Controller
         }
 
         $report = TermReport::query()->updateOrCreate(['term_id' => $term->id, 'enrolment_id' => $enrolment->id], $attributes);
+        $fromRegister = AttendanceRecord::query()->where('term_id', $term->id)->where('enrolment_id', $enrolment->id)->exists();
 
-        return response()->json(['complete' => $report->isComplete(count($traitIds))]);
+        return response()->json(['complete' => $report->isComplete(count($traitIds), attendanceFromRegister: $fromRegister)]);
     }
 
     /**

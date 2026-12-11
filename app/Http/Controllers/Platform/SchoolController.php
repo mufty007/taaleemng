@@ -73,7 +73,7 @@ class SchoolController extends Controller
                 ['label' => 'Students', 'value' => number_format(Student::query()->where('status', StudentStatus::Active)->count()), 'icon' => 'graduation-cap', 'tone' => 'brand'],
                 ['label' => 'Staff', 'value' => number_format((int) $school->staff_count), 'icon' => 'briefcase', 'tone' => 'naija'],
                 ['label' => 'Classes', 'value' => number_format(ClassArm::query()->count()), 'icon' => 'layers', 'tone' => 'sky'],
-                ['label' => 'Parents', 'value' => number_format(Guardian::query()->count()), 'icon' => 'users', 'tone' => 'gold'],
+                ['label' => 'Parents on record', 'value' => number_format(Guardian::query()->count()), 'icon' => 'users', 'tone' => 'gold'],
             ],
             'setupSteps' => SetupChecklist::for($school),
             'currentTerm' => Term::current(),

@@ -18,6 +18,8 @@ use Database\Seeders\Demo\DemoSchoolBuilder;
 use Database\Seeders\Demo\NigerianPeople;
 use Faker\Factory as Faker;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Spatie\Activitylog\Support\ActivityLogStatus;
 
@@ -63,6 +65,7 @@ class DatabaseSeeder extends Seeder
             $this->royalCrestCollege($people, $seedSchoolRoles),
         ]);
         $this->leads();
+        $this->settleDates($people);
 
         $activityLog->enable();
         $this->recentActivity($greenfield, $alNoor);
@@ -364,6 +367,47 @@ class DatabaseSeeder extends Seeder
             });
 
         $school->update(['status' => SchoolStatus::Suspended]);
+    }
+
+    /**
+     * Everything above is stamped "now". Give each school a believable history: it joined before
+     * its first session began (or when its trial started), its people joined soon after, and most
+     * have signed in lately, so the demo doesn't say "joined 1 hour ago" or "Last active: Never".
+     */
+    private function settleDates(NigerianPeople $people): void
+    {
+        foreach (School::query()->get() as $school) {
+            $firstSession = DB::table('academic_sessions')->where('school_id', $school->id)->min('starts_on');
+            $joined = match (true) {
+                $school->status === SchoolStatus::Trial && $school->trial_ends_at !== null => $school->trial_ends_at->copy()->subDays(30)->setTime(10, 0),
+                $firstSession !== null => Carbon::parse($firstSession)->subWeeks(3)->setTime(10, 0),
+                default => now()->subMonths(2),
+            };
+            $school->forceFill(['created_at' => $joined, 'updated_at' => $joined])->saveQuietly();
+
+            $roles = DB::table('model_has_roles')
+                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+                ->where('model_has_roles.school_id', $school->id)
+                ->where('model_has_roles.model_type', User::class)
+                ->pluck('roles.name', 'model_has_roles.model_id');
+
+            DB::table('school_user')->where('school_id', $school->id)->orderBy('id')->get(['id', 'user_id'])->each(function (object $membership) use ($roles, $people, $joined): void {
+                $role = SchoolRole::tryFrom((string) ($roles[$membership->user_id] ?? ''));
+                $isStaff = $role?->isStaff() ?? false;
+                // Staff are in every day; about two parents in three and half the students have looked lately.
+                $signsIn = $isStaff || $people->between(1, 100) <= ($role === SchoolRole::Parent ? 70 : 50);
+
+                DB::table('school_user')->where('id', $membership->id)->update([
+                    'joined_at' => $joined->copy()->addDays($people->between(0, 21))->setTime($people->between(8, 17), $people->between(0, 59)),
+                    'last_active_at' => $signsIn ? now()->subMinutes($people->between(15, $isStaff ? 60 * 48 : 60 * 24 * 14)) : null,
+                ]);
+            });
+        }
+
+        DB::table('users')
+            ->where('is_platform_admin', false)
+            ->whereExists(fn ($query) => $query->selectRaw('1')->from('school_user')->whereColumn('school_user.user_id', 'users.id'))
+            ->update(['created_at' => DB::raw('(select min(school_user.joined_at) from school_user where school_user.user_id = users.id)')]);
     }
 
     private function leads(): void

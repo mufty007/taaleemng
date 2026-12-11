@@ -158,7 +158,7 @@ final class LandingContent
     {
         return [
             ['name' => 'Chinedu Okafor', 'detail' => 'JSS 2A · paid online by card', 'paid' => '₦185,000', 'owing' => null, 'status' => 'Paid'],
-            ['name' => 'Aisha & Fatima Bello', 'detail' => 'JSS 2A & Primary 4 · sibling discount · bank transfer', 'paid' => '₦320,000', 'owing' => null, 'status' => 'Paid'],
+            ['name' => 'Kehinde & Taiwo Ojo', 'detail' => 'JSS 2A & Primary 4 · sibling discount · bank transfer', 'paid' => '₦320,000', 'owing' => null, 'status' => 'Paid'],
             ['name' => 'Tunde Adeyemi', 'detail' => 'JSS 2A · POS at the school', 'paid' => '₦120,000', 'owing' => '₦65,000', 'status' => 'Part-paid'],
             ['name' => 'Ngozi Eze', 'detail' => 'JSS 2A · reminder sent on WhatsApp', 'paid' => '₦0', 'owing' => '₦185,000', 'status' => 'Owing'],
         ];

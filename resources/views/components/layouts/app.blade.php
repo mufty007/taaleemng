@@ -42,7 +42,7 @@
     $membership = $currentSchool !== null && ! $inPlatform
         ? $user->schools()->where('schools.id', $currentSchool->id)->first()?->membership
         : null;
-    $roleTour = $membership && blank($membership->onboarding_completed_at)
+    $roleTour = \App\Support\Schools\RoleOnboarding::shouldShow($user, $membership)
         ? \App\Support\Schools\RoleOnboarding::for($user, $currentSchool)
         : null;
 @endphp
@@ -208,8 +208,8 @@
             </div>
         </aside>
 
-        {{-- TOPBAR --}}
-        <header class="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
+        {{-- TOPBAR: swapped on every in-app page change so the bell count and term chip stay current. --}}
+        <header data-app-topbar class="sticky top-0 z-30 border-b border-line bg-canvas/85 backdrop-blur-md">
             @if ($viewingAs)
                 {{-- A super admin seeing the school through someone else's eyes. --}}
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-danger px-4 py-2 text-sm text-white sm:px-6" role="status">

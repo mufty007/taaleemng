@@ -1,5 +1,11 @@
-{{-- This term's register for one student. Expects $attendance (summary or null) and $recentAttendance. --}}
+{{-- This term's register for one student. Expects $attendance (register summary or null), $termAttendance and $recentAttendance. --}}
 <div class="flex flex-col gap-4">
+    @if ($termAttendance && $termAttendance['opened'] !== null && $termAttendance['present'] !== null)
+        <p class="m-0 text-[15px] text-muted">
+            Present <b class="text-ink">{{ $termAttendance['present'] }} of {{ $termAttendance['opened'] }}</b> times the school opened this term ({{ $termAttendance['rate'] }}%).
+            {{ $termAttendance['fromRegister'] ? 'Late counts as present. These are the figures the report card shows.' : 'Taken from the report card.' }}
+        </p>
+    @endif
     @if ($attendance && $attendance['days'] > 0)
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
             @foreach (['present' => 'Present', 'late' => 'Late', 'absent' => 'Absent', 'excused' => 'Excused'] as $key => $label)
@@ -23,7 +29,7 @@
                 @endforeach
             </ul>
         </x-card>
-    @else
+    @elseif (! $termAttendance || $termAttendance['present'] === null)
         <x-card><x-empty-state icon="clipboard-check" title="No register yet this term" body="Once the form teacher takes the register, each day shows here." /></x-card>
     @endif
 </div>

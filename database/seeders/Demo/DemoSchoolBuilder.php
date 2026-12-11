@@ -1208,9 +1208,12 @@ final class DemoSchoolBuilder
     {
         $term = $this->currentTerm();
         $by = fn (string $key) => $this->staffMember($key)->user_id;
+        $examsStart = $term->ends_on->copy()->subWeeks(2)->startOfWeek();
+        // Posted a week before the exams begin, so the notice never announces a start date that had already passed.
+        $examNoticeDaysAgo = max(1, (int) $examsStart->copy()->subWeek()->diffInDays(today(), false));
 
         foreach ([
-            [$principal, 'Exam timetable is out', "The first term examinations start on {$term->ends_on->copy()->subWeeks(2)->startOfWeek()->format('l j F')}. The full timetable is on the portal under Exams. Students should come early with writing materials.", 'everyone', true, 1],
+            [$principal, 'Exam timetable is out', "The first term examinations start on {$examsStart->format('l j F')}. The full timetable is on the portal under Exams. Students should come early with writing materials.", 'everyone', true, $examNoticeDaysAgo],
             [$proprietor, 'PTA meeting this Saturday', 'All parents are invited to the termly PTA meeting on Saturday at 10am in the main hall. We will discuss the new school bus routes and the inter-house sports.', 'parents', false, 3],
             [$principal, 'Staff briefing on Monday', 'Short staff briefing at 7:15am on Monday in the staff room. Form teachers, please bring your register summaries.', 'staff', false, 4],
             [$principal, 'Inter-house sports: training schedule', 'House training holds on Tuesdays and Thursdays after school until 4pm. Bring your house T-shirt and trainers.', 'students', false, 6],
@@ -1268,7 +1271,7 @@ final class DemoSchoolBuilder
 
         DB::table('expenses')->insert($rows);
 
-        app(GenerateExamTimetable::class)->handle($term, $term->ends_on->copy()->subWeeks(2)->startOfWeek(), ['08:30', '11:30']);
+        app(GenerateExamTimetable::class)->handle($term, $examsStart, ['08:30', '11:30']);
         ExamPaper::query()->where('term_id', $term->id)->with('classLevel')->get()->each(fn (ExamPaper $paper) => $paper->update([
             'venue' => in_array($paper->classLevel->section, [ClassSection::Junior, ClassSection::Senior], true) ? 'Main hall' : $paper->classLevel->name.' classroom',
         ]));

@@ -4,7 +4,7 @@
  */
 const roster = [
     { name: 'Chinedu Okafor', tint: '#FFE7B3', scores: [[34, 52], [36, 49], [35, 55]] },
-    { name: 'Aisha Bello', tint: '#DCDDFD', scores: [[38, 55], [37, 57], [39, 56]] },
+    { name: 'Oluchi Agbaje', tint: '#DCDDFD', scores: [[38, 55], [37, 57], [39, 56]] },
     { name: 'Tunde Adeyemi', tint: '#CDEBDD', scores: [[29, 41], [31, 45], [33, 47]] },
     { name: 'Ngozi Eze', tint: '#FFD6D2', scores: [[36, 50], [35, 54], [37, 51]] },
     { name: 'Musa Ibrahim', tint: '#D5E8FF', scores: [[27, 38], [30, 42], [32, 44]] },

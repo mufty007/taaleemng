@@ -120,7 +120,7 @@
                                         <span class="block font-mono text-xs text-muted">{{ $applicant->guardian_phone }}</span>
                                     </td>
                                     <td class="px-3 py-3 text-sm text-muted">
-                                        {{ $applicant->created_at->format('d/m/Y') }}
+                                        {{ $applicant->created_at->format('j M Y') }}
                                         <span class="block text-xs">{{ $applicant->source === 'online' ? 'Online' : 'At the office' }}</span>
                                     </td>
                                     <td class="px-3 py-3 text-sm">

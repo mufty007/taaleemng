@@ -47,7 +47,7 @@
                     </div>
                     <div class="ml-10 rounded-2xl rounded-br-[4px] bg-ink-800 px-4 py-3 ring-1 ring-ink-600">
                         <div class="mb-1 text-[11px] text-ink-300">Results · JSS 2A</div>
-                        <div class="text-sm leading-snug">All 11 subjects approved. Report cards are ready to print.</div>
+                        <div class="text-sm leading-snug">Every score is in and results are published. Parents can open the report cards.</div>
                     </div>
                 </div>
             </div>

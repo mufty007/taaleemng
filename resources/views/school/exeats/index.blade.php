@@ -22,7 +22,7 @@
                     <li class="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-center gap-2">
-                                <span class="font-semibold">{{ $exeat->student->fullName() }}</span>
+                                <span class="font-semibold">{{ $exeat->student->registerName() }}</span>
                                 <span class="text-sm text-muted">{{ $exeat->student->currentEnrolment?->classArm?->displayName() }}</span>
                                 <x-badge :tone="$exeat->isOverdue() ? 'danger' : $exeat->status->tone()">{{ $exeat->isOverdue() ? 'Overdue' : $exeat->status->label() }}</x-badge>
                             </div>

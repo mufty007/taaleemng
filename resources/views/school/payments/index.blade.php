@@ -59,7 +59,7 @@
                     <tbody>
                         @foreach ($payments as $payment)
                             <tr class="border-t border-line hover:bg-canvas">
-                                <td class="px-5 py-3 text-sm whitespace-nowrap">{{ ($payment->paid_at ?? $payment->created_at)->format('d/m/Y H:i') }}</td>
+                                <td class="px-5 py-3 text-sm whitespace-nowrap">{{ ($payment->paid_at ?? $payment->created_at)->format('j M Y, g:ia') }}</td>
                                 <td class="px-3 py-3 font-mono text-sm">{{ $payment->receipt_no ?? '—' }}</td>
                                 <td class="px-3 py-3">
                                     <a href="{{ route('school.students.show', $payment->student).'#fees' }}" class="font-medium hover:text-brand-600">{{ $payment->student->registerName() }}</a>

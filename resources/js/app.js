@@ -123,6 +123,9 @@ Alpine.data('tabs', (names, initial) => ({
 
         // Links elsewhere on the page (e.g. "Edit" pointing at #settings) switch tabs too.
         window.addEventListener('hashchange', this.onHashChange);
+
+        // Lets parts of the page outside the tabs follow along (the settings save bar hides on Subscription).
+        this.$watch('tab', (name) => this.$dispatch('tab-changed', name));
     },
 
     destroy() {

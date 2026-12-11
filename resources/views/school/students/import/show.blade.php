@@ -117,7 +117,7 @@
                                             <span class="block font-mono text-xs font-normal text-muted">{{ $row['student']['admission_no'] ?? 'Number given on import' }}</span>
                                         </td>
                                         <td class="px-3 py-2.5">{{ $classNames[$row['class_arm_id']] ?? '—' }}</td>
-                                        <td class="px-3 py-2.5 text-sm text-muted">{{ isset($row['student']['date_of_birth']) ? \Illuminate\Support\Carbon::parse($row['student']['date_of_birth'])->format('d/m/Y') : '—' }}</td>
+                                        <td class="px-3 py-2.5 text-sm text-muted">{{ isset($row['student']['date_of_birth']) ? \Illuminate\Support\Carbon::parse($row['student']['date_of_birth'])->format('j M Y') : '—' }}</td>
                                         <td class="px-3 py-2.5 text-sm">{{ trim(($row['guardian']['title'] ?? '').' '.$row['guardian']['first_name'].' '.$row['guardian']['last_name']) }}</td>
                                         <td class="px-5 py-2.5 font-mono text-sm">{{ $row['guardian']['phone'] }}</td>
                                     </tr>

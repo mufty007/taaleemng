@@ -2,7 +2,7 @@
     <div class="flex flex-wrap justify-between gap-2.5 border-b border-line px-[18px] py-4">
         <div>
             <div class="text-xs text-muted">First Term Report · 2026/2027</div>
-            <div class="text-[17px] font-bold">Aisha Bello · JSS 2A</div>
+            <div class="text-[17px] font-bold">Oluchi Agbaje · JSS 2A</div>
         </div>
         <div class="text-right">
             <div class="text-xs text-muted">Position</div>
@@ -33,6 +33,6 @@
         </tbody>
     </table>
     <div class="border-t border-line bg-surface px-[18px] py-3 text-[13px] text-muted">
-        <b class="text-ink">Principal’s remark:</b> An excellent term. Keep it up, Aisha.
+        <b class="text-ink">Principal’s remark:</b> An excellent term. Keep it up, Oluchi.
     </div>
 </div>

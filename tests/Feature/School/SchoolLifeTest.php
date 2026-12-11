@@ -70,7 +70,7 @@ it('puts boarders in rooms, keeps hostels to their gender, and frees the bed on 
     $allocate($this->aisha->student->ulid, $hostel->rooms[1]->id)->assertSessionHasNoErrors();
 
     inSchool($this->school, fn () => expect(HostelAllocation::query()->whereNull('vacated_on')->sole()->hostel_room_id)->toBe($hostel->rooms[1]->id));
-    $this->actingAs($this->admin)->get(route('school.hostels.show', [$this->school, $hostel]))->assertOk()->assertSee('Aisha Bello');
+    $this->actingAs($this->admin)->get(route('school.hostels.show', [$this->school, $hostel]))->assertOk()->assertSee('BELLO Aisha');
     $this->actingAs($this->aisha->guardian->user)->get(route('school.portal.child', [$this->school, $this->aisha->student]))->assertSee('Queen Amina House, Room 2');
 });
 
@@ -142,7 +142,7 @@ it('edits hostels and rooms, bills boarders once, and only removes what is empty
     $this->actingAs($this->admin)->post(route('school.hostels.bill', [$this->school, $hostel]))->assertSessionHas('status', 'Boarding fee added to 0 invoices.');
     expect($invoice->fresh()->total)->toBe(190_000_00);
 
-    $this->actingAs($this->admin)->get(route('school.hostels.index', $this->school))->assertOk()->assertSee('Aisha Bello')->assertSee('Free beds');
+    $this->actingAs($this->admin)->get(route('school.hostels.index', $this->school))->assertOk()->assertSee('BELLO Aisha')->assertSee('Free beds');
     $this->actingAs($this->admin)->delete(route('school.hostels.destroy', [$this->school, $hostel]))->assertSessionHas('status', 'Students still sleep in Amina House. Move them out first.');
 });
 

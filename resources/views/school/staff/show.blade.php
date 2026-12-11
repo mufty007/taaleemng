@@ -73,7 +73,7 @@
                     <dt class="text-muted">Employment</dt>
                     <dd class="m-0 font-medium">{{ $staff->employment_type->label() }}</dd>
                     <dt class="text-muted">Joined</dt>
-                    <dd class="m-0 font-medium">{{ $staff->date_employed?->format('d/m/Y') ?? '—' }}</dd>
+                    <dd class="m-0 font-medium">{{ $staff->date_employed?->format('j M Y') ?? '—' }}</dd>
                     <dt class="text-muted">Qualification</dt>
                     <dd class="m-0 font-medium">{{ $staff->qualification ?? '—' }}</dd>
                 </dl>

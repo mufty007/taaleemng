@@ -40,7 +40,7 @@
                                 </td>
                                 <td class="px-3 py-3">
                                     @if (isset($published[$arm->id]))
-                                        <x-badge tone="naija">Published {{ \Illuminate\Support\Carbon::parse($published[$arm->id])->format('d/m/Y') }}</x-badge>
+                                        <x-badge tone="naija">Published {{ \Illuminate\Support\Carbon::parse($published[$arm->id])->format('j M Y') }}</x-badge>
                                     @else
                                         <x-badge>Not yet</x-badge>
                                     @endif

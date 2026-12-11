@@ -48,8 +48,12 @@ class TermReport extends Model
         return $this->belongsTo(Term::class);
     }
 
-    public function isComplete(int $traitCount): bool
+    /**
+     * Ready to print: a comment, every trait rated, and attendance, which is either typed here or
+     * counted from the class register.
+     */
+    public function isComplete(int $traitCount, bool $attendanceFromRegister = false): bool
     {
-        return filled($this->teacher_comment) && $this->days_present !== null && count($this->traits ?? []) >= $traitCount;
+        return filled($this->teacher_comment) && ($attendanceFromRegister || $this->days_present !== null) && count($this->traits ?? []) >= $traitCount;
     }
 }

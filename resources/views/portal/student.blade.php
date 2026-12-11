@@ -36,9 +36,9 @@
         @if ($ownProfile)
             <x-stat-card label="To hand in" :value="(string) $todo" icon="notebook-pen" tone="gold" :hint="$todo ? 'Assignments due soon' : 'All caught up'" :href="route('school.portal.classwork').'#todo'" />
             <x-stat-card label="Quizzes open" :value="(string) $openQuizzes" icon="monitor-check" :hint="$openQuizzes ? 'Take them in My work' : 'None right now'" :href="route('school.portal.classwork')" />
-            <x-stat-card label="Attendance this term" :value="$attendance && $attendance['rate'] !== null ? $attendance['rate'].'%' : '—'" icon="clipboard-check" tone="naija" :hint="$attendance ? $attendance['absent'].' days absent' : null" />
+            <x-stat-card label="Attendance this term" :value="$termAttendance && $termAttendance['rate'] !== null ? $termAttendance['rate'].'%' : '—'" icon="clipboard-check" tone="naija" :hint="$termAttendance && $termAttendance['absent'] !== null ? $termAttendance['absent'].' of '.$termAttendance['opened'].' days absent' : null" href="#attendance" />
         @else
-            <x-stat-card label="Attendance this term" :value="$attendance && $attendance['rate'] !== null ? $attendance['rate'].'%' : '—'" icon="clipboard-check" tone="naija" :hint="$attendance ? $attendance['absent'].' absent · '.$attendance['late'].' late' : null" />
+            <x-stat-card label="Attendance this term" :value="$termAttendance && $termAttendance['rate'] !== null ? $termAttendance['rate'].'%' : '—'" icon="clipboard-check" tone="naija" :hint="$termAttendance && $termAttendance['present'] !== null ? $termAttendance['present'].' of '.$termAttendance['opened'].' days present' : null" />
             <x-stat-card label="School fees" :value="$balance > 0 ? \App\Support\Money::format($balance) : 'Paid up'" icon="receipt-text" :tone="$balance > 0 ? 'gold' : 'naija'" :hint="$balance > 0 ? 'Outstanding' : null" />
             <x-stat-card label="Homework" :value="$submissions->count().' / '.$assignments->count()" icon="notebook-pen" tone="sky" hint="Handed in this term" />
         @endif

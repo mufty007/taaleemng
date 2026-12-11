@@ -17,7 +17,7 @@
 
     <x-print.toolbar :width="$width">{{ $actions ?? '' }}</x-print.toolbar>
 
-    <main {{ $attributes->class(['sheet relative mx-auto my-6 overflow-hidden rounded-2xl border border-line bg-white p-8 shadow-card', $width]) }}>
+    <main {{ $attributes->class(['sheet relative mx-auto my-3 overflow-hidden rounded-2xl border border-line bg-white p-4 shadow-card sm:my-6 sm:p-8', $width]) }}>
         <div class="mb-5 h-1.5 rounded-full bg-gradient-to-r from-brand-700 via-brand to-brand-200" aria-hidden="true"></div>
 
         <x-print.letterhead :school="$school" :document="$document">{{ $meta ?? '' }}</x-print.letterhead>

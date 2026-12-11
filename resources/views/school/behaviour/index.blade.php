@@ -33,7 +33,7 @@
                     <h2 class="m-0 border-b border-line px-5 py-3 text-base font-semibold">Three or more incidents</h2>
                     @foreach ($watch as $row)
                         <a href="{{ route('school.students.show', $row['student']) }}#behaviour" class="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-sm last:border-b-0 hover:bg-canvas">
-                            <span class="font-semibold">{{ $row['student']->fullName() }}</span>
+                            <span class="font-semibold">{{ $row['student']->registerName() }}</span>
                             <x-badge tone="danger">{{ $row['count'] }}</x-badge>
                         </a>
                     @endforeach
@@ -44,7 +44,7 @@
                     <h2 class="m-0 border-b border-line px-5 py-3 text-base font-semibold">Most merit points</h2>
                     @foreach ($stars as $row)
                         <a href="{{ route('school.students.show', $row['student']) }}#behaviour" class="flex items-center justify-between gap-3 border-b border-line px-5 py-2.5 text-sm last:border-b-0 hover:bg-canvas">
-                            <span class="font-semibold">{{ $row['student']->fullName() }}</span>
+                            <span class="font-semibold">{{ $row['student']->registerName() }}</span>
                             <x-badge tone="naija">+{{ $row['points'] }}</x-badge>
                         </a>
                     @endforeach

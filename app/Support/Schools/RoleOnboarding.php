@@ -3,6 +3,8 @@
 namespace App\Support\Schools;
 
 use App\Enums\SchoolRole;
+use App\Models\ClassArm;
+use App\Models\Membership;
 use App\Models\School;
 use App\Models\User;
 
@@ -86,10 +88,37 @@ final class RoleOnboarding
         }
 
         $default = self::defaults()[$role];
+        $steps = $custom['steps'] ?? $default['steps'];
+
+        // A subject teacher with no form class has no register to take.
+        if ($role === SchoolRole::Teacher->value && ! isset($custom['steps']) && ! self::hasFormClass($user)) {
+            $steps = [
+                'Enter scores and set classwork from your subjects.',
+                'Check My timetable for today’s lessons.',
+                'Read the notice board for staff news.',
+            ];
+        }
 
         return [
             'title' => (string) ($custom['title'] ?? $default['title']),
-            'steps' => array_values(array_filter(array_map('strval', $custom['steps'] ?? $default['steps']))),
+            'steps' => array_values(array_filter(array_map('strval', $steps))),
         ];
+    }
+
+    /**
+     * Whether to show the tour: once per person, not again in each school they join.
+     */
+    public static function shouldShow(User $user, ?Membership $membership): bool
+    {
+        return $membership !== null
+            && $membership->onboarding_completed_at === null
+            && ! $user->schools()->wherePivotNotNull('onboarding_completed_at')->exists();
+    }
+
+    private static function hasFormClass(User $user): bool
+    {
+        $staff = $user->staffRecord();
+
+        return $staff !== null && ClassArm::query()->where('form_teacher_id', $staff->id)->exists();
     }
 }

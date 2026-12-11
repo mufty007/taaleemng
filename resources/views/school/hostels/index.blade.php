@@ -53,7 +53,7 @@
                 @forelse ($boarders as $allocation)
                     @php $haystack = strtolower($allocation->student->fullName().' '.$allocation->student->currentEnrolment?->classArm?->displayName().' '.$allocation->room->hostel->name.' '.$allocation->room->name); @endphp
                     <a href="{{ route('school.hostels.show', $allocation->room->hostel) }}" class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-b-0 hover:bg-canvas" x-show="! q || @js($haystack).includes(q.toLowerCase())">
-                        <span class="min-w-0 flex-1"><span class="font-semibold">{{ $allocation->student->fullName() }}</span> <span class="text-sm text-muted">· {{ $allocation->student->currentEnrolment?->classArm?->displayName() }}</span></span>
+                        <span class="min-w-0 flex-1"><span class="font-semibold">{{ $allocation->student->registerName() }}</span> <span class="text-sm text-muted">· {{ $allocation->student->currentEnrolment?->classArm?->displayName() }}</span></span>
                         <span class="text-sm">{{ $allocation->room->hostel->name }} · {{ $allocation->room->name }}{{ $allocation->bed ? ', bed '.$allocation->bed : '' }}</span>
                         <span class="text-xs text-muted">since {{ $allocation->allocated_on->format('j M Y') }}</span>
                     </a>

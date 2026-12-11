@@ -27,7 +27,7 @@
                     <li class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-line px-5 py-3.5 last:border-b-0">
                         <x-avatar :person="$concession->student" class="size-10 rounded-xl text-sm" />
                         <div class="min-w-0 flex-1">
-                            <a href="{{ route('school.students.show', $concession->student) }}#fees" class="font-semibold hover:text-brand-600">{{ $concession->student->fullName() }}</a>
+                            <a href="{{ route('school.students.show', $concession->student) }}#fees" class="font-semibold hover:text-brand-600">{{ $concession->student->registerName() }}</a>
                             <span class="text-sm text-muted">· {{ $concession->student->currentEnrolment?->classArm?->displayName() ?? 'Not in a class' }}</span>
                             <div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                                 <x-badge :tone="$concession->kind->tone()">{{ $concession->kind->label() }}</x-badge>
