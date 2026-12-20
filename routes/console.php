@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Lets the platform Health page see that cron is running the scheduler.
 Schedule::command('taaleem:heartbeat')->everyMinute();
+
+// Nightly database and files backup. Health shows the newest copy.
+Schedule::command('taaleem:backup')->dailyAt('02:30')->timezone('Africa/Lagos')->withoutOverlapping()->onOneServer();

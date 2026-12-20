@@ -47,6 +47,8 @@ class AutofillTimetable
             ->mapWithKeys(fn (TimetableEntry $entry) => ["{$entry->classSubject->teacher_id}-{$entry->day}-{$entry->period_id}" => true])
             ->all();
 
+        $classSubjects->loadMissing('teacher');
+
         $need = [];
         $perDay = [];
 
@@ -70,7 +72,7 @@ class AutofillTimetable
                     continue;
                 }
 
-                $choice = $this->choose($classSubjects->all(), $need, $perDay, $teacherOf->all(), $busy, $day, $period->id);
+                $choice = $this->choose($classSubjects->all(), $need, $perDay, $teacherOf->all(), $busy, $day, $period);
 
                 if ($choice === null) {
                     continue;
@@ -91,7 +93,9 @@ class AutofillTimetable
             }
         }
 
-        DB::table('timetable_entries')->insert($rows);
+        if ($rows !== []) {
+            DB::table('timetable_entries')->insert($rows);
+        }
 
         return ['placed' => count($rows), 'empty' => $periods->count() * count(Period::DAYS) - count($taken)];
     }
@@ -106,10 +110,19 @@ class AutofillTimetable
      * @param  array<int, int|null>  $teacherOf
      * @param  array<string, bool>  $busy
      */
-    private function choose(array $classSubjects, array $need, array $perDay, array $teacherOf, array $busy, int $day, int $periodId): ?int
+    private function choose(array $classSubjects, array $need, array $perDay, array $teacherOf, array $busy, int $day, Period $period): ?int
     {
-        $free = array_filter($classSubjects, fn (ClassSubject $classSubject) => $teacherOf[$classSubject->id] === null
-            || ! isset($busy["{$teacherOf[$classSubject->id]}-{$day}-{$periodId}"]));
+        $free = array_filter($classSubjects, function (ClassSubject $classSubject) use ($teacherOf, $busy, $day, $period): bool {
+            if ($teacherOf[$classSubject->id] === null) {
+                return true;
+            }
+
+            if (isset($busy["{$teacherOf[$classSubject->id]}-{$day}-{$period->id}"])) {
+                return false;
+            }
+
+            return Timetable::otherSchoolClash($classSubject, $day, $period) === null;
+        });
 
         foreach ([fn (int $id) => $need[$id] > 0 && ($perDay[$id][$day] ?? 0) === 0, fn (int $id) => $need[$id] > 0 && ($perDay[$id][$day] ?? 0) < 2] as $rule) {
             $candidates = array_filter($free, fn (ClassSubject $classSubject) => $rule($classSubject->id));

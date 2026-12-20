@@ -134,7 +134,11 @@ it('hides payroll from teachers and principals without payroll.manage', function
 
     $this->actingAs($teacher)->get(route('school.payroll.index', $this->school))->assertForbidden();
     $this->actingAs($principal)->get(route('school.payroll.index', $this->school))->assertForbidden();
-    $this->actingAs($this->bursar)->get(route('school.payroll.index', $this->school))->assertOk()->assertSee('Prepare payroll');
+    $this->actingAs($this->bursar)->get(route('school.payroll.index', $this->school))
+        ->assertOk()
+        ->assertSee('Prepare payroll')
+        ->assertSee('No salary set')
+        ->assertSee('Skipped until the school admin sets basic salary in Staff');
 });
 
 it('lets an admin set salary details when editing staff', function () {

@@ -1,5 +1,5 @@
 <x-layouts.app title="Users & roles">
-    <x-page-header kicker="System" title="Users & roles" description="Everyone who can sign in to this school, and what their role lets them do. Disabling someone keeps all their records." />
+    <x-page-header kicker="System" title="Users & roles" :description="$selectedRole === \App\Enums\SchoolRole::Parent ? $roleCounts['parent'].' '.str('parent')->plural($roleCounts['parent']).' on record. '.$members->total().' can sign in.' : 'Everyone who can sign in to this school, and what their role lets them do. Disabling someone keeps all their records.'" />
 
     <div class="flex flex-wrap gap-2">
         <a href="{{ route('school.members.index') }}" @class(['rounded-full border px-3.5 py-1.5 text-sm font-semibold', 'border-ink bg-ink text-white' => ! $selectedRole, 'border-line bg-white text-muted hover:text-ink' => $selectedRole])>Everyone</a>

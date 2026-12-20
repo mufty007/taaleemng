@@ -75,7 +75,7 @@
             <section class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 @foreach ([
                     'Average so far' => $row['percent'] !== null ? $trim($row['percent']).'%' : '—',
-                    'Subjects with scores' => $row['subject_count'],
+                    'Subjects with scores' => $results->classSubjects->count() > $row['subject_count'] ? $row['subject_count'].' of '.$results->classSubjects->count() : $row['subject_count'],
                     'Still to come' => $missing->isNotEmpty() ? $missing->pluck('name')->join(', ') : 'Some scores',
                 ] as $label => $value)
                     <div class="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
@@ -143,7 +143,7 @@
                 'Total score' => $row['total'],
                 'Average' => $row['average'] ?? '—',
                 'Position' => $showPositions && isset($row['position']) ? ResultCalculator::ordinal($row['position']).' of '.$results->classSize : null,
-                'Subjects offered' => $session ? null : $row['subject_count'],
+                'Subjects with scores' => $results->classSubjects->count() > $row['subject_count'] ? $row['subject_count'].' of '.$results->classSubjects->count() : ($session ? null : $row['subject_count']),
                 'Session average' => $session ? ($session['average'] ?? '—') : null,
                 'Session position' => $showPositions && $session && isset($session['position']) ? ResultCalculator::ordinal($session['position']).' of '.$results->classSize : null,
             ], fn ($value) => $value !== null) as $label => $value)

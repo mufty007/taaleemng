@@ -2,6 +2,7 @@
 
 namespace App\Jobs;
 
+use App\Console\Commands\ReconcileMessageLog;
 use App\Enums\AttendanceStatus;
 use App\Enums\MessageChannel;
 use App\Enums\MessageKind;
@@ -51,6 +52,12 @@ class DeliverMessage implements ShouldQueue
 
         try {
             if ($message->channel === MessageChannel::Email) {
+                if (ReconcileMessageLog::mailGoesNowhere()) {
+                    $message->update(['status' => MessageStatus::Failed, 'error' => ReconcileMessageLog::NOT_SENT]);
+
+                    return;
+                }
+
                 Notification::route('mail', [$message->recipient => $message->recipient_name])->notifyNow(new ParentMessageMail(
                     schoolName: $school->name,
                     schoolEmail: $school->email,

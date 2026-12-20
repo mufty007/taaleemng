@@ -39,7 +39,7 @@ final class RoleOnboarding
                 'title' => 'Welcome, bursar',
                 'steps' => [
                     'Set fee items for this term under Fees.',
-                    'Record payments as parents pay, or let them pay online.',
+                    'Record payments as parents pay at the bursary.',
                     'Use Debtors to chase balances before exams.',
                 ],
             ],

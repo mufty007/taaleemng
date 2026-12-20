@@ -85,7 +85,7 @@
     <div class="mt-6 grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
         <div class="rounded-xl border border-line p-4">
             <div class="text-xs font-semibold tracking-wide text-muted uppercase">How to pay</div>
-            <p class="m-0 mt-1.5">Pay online from the parents’ portal, or at the bursary by cash, transfer or POS. Quote the invoice number <span class="font-mono font-semibold">{{ $invoice->invoice_no }}</span>.</p>
+            <p class="m-0 mt-1.5">{{ \App\Support\Finance\FeeStatement::offersLiveOnlinePayment() ? 'Pay online from the parents’ portal, or at the bursary by cash, transfer or POS.' : 'Pay at the bursary by cash, transfer or POS.' }} Quote the invoice number <span class="font-mono font-semibold">{{ $invoice->invoice_no }}</span>.</p>
             @if ($invoice->notes)<p class="m-0 mt-2 whitespace-pre-line">{{ $invoice->notes }}</p>@endif
         </div>
         <div class="flex flex-col justify-end rounded-xl border border-line p-4">

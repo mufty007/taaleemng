@@ -32,6 +32,7 @@ use App\Models\MessageLog;
 use App\Models\ResultPin;
 use App\Models\ResultPublication;
 use App\Models\SchemeEntry;
+use App\Models\School;
 use App\Models\SickbayVisit;
 use App\Models\Staff;
 use App\Models\Student;
@@ -42,6 +43,7 @@ use App\Models\TransportRoute;
 use App\Models\User;
 use App\Support\Chat\Chat;
 use App\Support\Messaging\Sms\Sms;
+use App\Support\Results\ReportCard;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -378,8 +380,9 @@ final class DemoSchoolLife
     public function messageLog(User $bursar): void
     {
         $smsOn = Sms::configured();
-        $resultsOut = ResultPublication::query()->where('term_id', Term::current()?->id ?? 0)->exists();
-        $students = $this->onRoll()->load('guardians')
+        $school = School::query()->find($this->schoolId);
+        $resultsOut = ResultPublication::query()->exists();
+        $students = $this->onRoll()->load(['guardians', 'enrolments'])
             ->filter(fn (Student $student) => $student->guardians->isNotEmpty() && ($smsOn || filled($student->guardians->first()->email)))
             ->take(18)->values();
 
@@ -395,13 +398,19 @@ final class DemoSchoolLife
             $email = filled($guardian->email);
             $failed = $index === 7;
             $at = now()->subHours($this->people->between(1, 240));
+            $publishedTerm = $kind === MessageKind::ResultsPublished ? $this->latestPublishedTerm($student) : null;
+            $link = $publishedTerm && $school ? ReportCard::link($school, $student, $publishedTerm) : null;
 
             $log = MessageLog::query()->create([
                 'kind' => $kind, 'channel' => $email ? MessageChannel::Email : MessageChannel::Sms, 'student_id' => $student->id, 'guardian_id' => $guardian->id,
                 'recipient' => $email ? $guardian->email : ltrim((string) $guardian->phone, '+'), 'recipient_name' => $guardian->fullName(),
-                'subject' => $email ? $subject : null, 'body' => $subject.'.', 'status' => $failed ? MessageStatus::Failed : MessageStatus::Sent,
-                'error' => $failed ? ($email ? '550 5.1.1 The email account that you tried to reach does not exist.' : 'Insufficient balance') : null, 'units' => $email ? null : 1,
-                'sent_by' => $kind === MessageKind::PaymentReceipt ? $bursar->id : null, 'sent_at' => $failed ? null : $at,
+                'subject' => $email ? $subject : null,
+                'body' => $link && ! $email ? $subject.'. View: '.$link : $subject.'.',
+                'action_text' => $link && $email ? 'Open the report card' : null,
+                'action_url' => $link && $email ? $link : null,
+                'status' => $failed || ($email && config('mail.default') === 'log') ? MessageStatus::Failed : MessageStatus::Sent,
+                'error' => $failed ? ($email ? '550 5.1.1 The email account that you tried to reach does not exist.' : 'Insufficient balance') : (($email && config('mail.default') === 'log') ? 'Email is not set up on this server, so the message was not sent.' : null), 'units' => $email ? null : 1,
+                'sent_by' => $kind === MessageKind::PaymentReceipt ? $bursar->id : null, 'sent_at' => $failed || ($email && config('mail.default') === 'log') ? null : $at,
             ]);
             $log->timestamps = false;
             $log->forceFill(['created_at' => $at, 'updated_at' => $at])->save();
@@ -537,6 +546,34 @@ final class DemoSchoolLife
                 'notes' => $sentHome ? 'Collected by a parent.' : null,
             ]);
         }
+    }
+
+    /**
+     * The newest term whose class results are out for this student.
+     */
+    private function latestPublishedTerm(Student $student): ?Term
+    {
+        $enrolments = $student->enrolments;
+
+        if ($enrolments->isEmpty()) {
+            return null;
+        }
+
+        $publication = ResultPublication::query()
+            ->whereIn('class_arm_id', $enrolments->pluck('class_arm_id'))
+            ->orderByDesc('published_at')
+            ->orderByDesc('id')
+            ->get()
+            ->first(function (ResultPublication $publication) use ($enrolments): bool {
+                $term = Term::query()->find($publication->term_id);
+
+                return $term !== null && $enrolments->contains(
+                    fn ($enrolment): bool => (int) $enrolment->class_arm_id === (int) $publication->class_arm_id
+                        && (int) $enrolment->academic_session_id === (int) $term->academic_session_id,
+                );
+            });
+
+        return $publication === null ? null : Term::query()->with('academicSession')->find($publication->term_id);
     }
 
     /**

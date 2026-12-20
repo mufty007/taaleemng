@@ -134,3 +134,20 @@ it('shows results so far, without grades or positions, until the exam is in', fu
 
     $this->actingAs($admin)->get($this->reportCard)->assertOk()->assertSee('Report card')->assertDontSee('In progress')->assertSee('Position');
 });
+
+it('says how many subjects were scored when the class offers more', function () {
+    $admin = memberOf($this->school);
+
+    $this->actingAs($admin)->post(route('school.results.publish', [$this->school, $this->arm]))->assertRedirect();
+
+    $this->actingAs($this->parent)->get(route('school.portal.child', [$this->school, $this->student]))
+        ->assertOk()
+        ->assertSee('1 subject scored of 16 offered');
+    $this->actingAs($admin)->get($this->reportCard)
+        ->assertOk()
+        ->assertSee('Subjects with scores')
+        ->assertSee('1 of 16');
+    $this->actingAs($admin)->get(route('school.results.show', [$this->school, $this->arm]))
+        ->assertOk()
+        ->assertSee('16 subjects offered');
+});

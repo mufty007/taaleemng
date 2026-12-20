@@ -19,6 +19,15 @@ class Paystack
     }
 
     /**
+     * Live keys move real money. Test keys can still run checkout, but public pages must not
+     * claim that parents pay online until the platform is live.
+     */
+    public function isLive(): bool
+    {
+        return str_starts_with((string) config('services.paystack.secret_key'), 'sk_live_');
+    }
+
+    /**
      * Whether a school must have its own payout subaccount before parents can pay it.
      * Always in production, so a school's fees never settle anywhere but its own bank.
      */

@@ -20,7 +20,7 @@
             <x-marketing.lead-form source="hero" />
 
             <ul class="m-0 flex list-none flex-wrap gap-5 p-0 text-sm text-muted">
-                @foreach (['Set up before resumption', 'We move your records for you', 'Parents pay fees online'] as $promise)
+                @foreach (['Set up before resumption', 'We move your records for you', 'Parents see fees and results online'] as $promise)
                     <li class="flex items-center gap-2"><span class="size-2 rounded-full bg-naija" aria-hidden="true"></span>{{ $promise }}</li>
                 @endforeach
             </ul>
@@ -89,7 +89,7 @@
                 <span class="grid size-9 place-items-center rounded-[10px] bg-naija-50 font-bold text-naija">₦</span>
                 <div>
                     <div class="text-sm font-semibold">First Term fees received</div>
-                    <div class="text-xs text-muted">Chinedu’s parent · ₦185,000 · paid online</div>
+                    <div class="text-xs text-muted">Chinedu’s parent · ₦185,000 · receipt issued</div>
                 </div>
             </div>
             <div data-float class="absolute top-0 -right-1 hidden max-w-[230px] rotate-2 rounded-2xl rounded-br-[4px] bg-ink px-4 py-3 text-white shadow-float sm:block" aria-hidden="true">
@@ -367,7 +367,7 @@
             <div class="flex flex-col gap-3 rounded-[26px] border border-line bg-white p-[26px]" data-reveal>
                 <h3 class="m-0 text-xl font-semibold">What’s in every plan</h3>
                 <ul class="m-0 grid list-none grid-cols-1 gap-2.5 p-0 text-[15px] sm:grid-cols-2">
-                    @foreach (['Every core module, CBT and payroll included', 'Free data migration from Excel or old software', 'Online fee payment for parents', 'Staff training before resumption', 'Nightly backups and role-based access', $trialDays.'-day free trial, no card needed'] as $included)
+                    @foreach (['Every core module, CBT and payroll included', 'Free data migration from Excel or old software', 'Fee records and receipts for parents', 'Staff training before resumption', 'Nightly backups and role-based access', $trialDays.'-day free trial, no card needed'] as $included)
                         <li class="flex items-start gap-2.5">
                             <span class="mt-0.5 grid size-5 flex-none place-items-center rounded-md bg-naija-50 text-naija" aria-hidden="true"><x-lucide-check class="size-3" stroke-width="3" /></span>
                             {{ $included }}

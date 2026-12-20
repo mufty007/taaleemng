@@ -25,13 +25,13 @@
     <x-card :padding="false">
         <form method="GET" class="flex flex-wrap items-end gap-3 border-b border-line px-5 py-4" role="search">
             @if ($method)<input type="hidden" name="method" value="{{ $method->value }}">@endif
-            <div class="flex w-40 flex-col gap-1.5">
+            <div class="flex w-44 flex-col gap-1.5">
                 <label for="from" class="text-sm font-semibold">From</label>
-                <input id="from" name="from" type="date" value="{{ $from->toDateString() }}" class="field">
+                <input id="from" name="from" type="text" value="{{ $from->format('j M Y') }}" placeholder="1 Dec 2026" class="field" autocomplete="off">
             </div>
-            <div class="flex w-40 flex-col gap-1.5">
+            <div class="flex w-44 flex-col gap-1.5">
                 <label for="to" class="text-sm font-semibold">To</label>
-                <input id="to" name="to" type="date" value="{{ $to->toDateString() }}" class="field">
+                <input id="to" name="to" type="text" value="{{ $to->format('j M Y') }}" placeholder="19 Dec 2026" class="field" autocomplete="off">
             </div>
             <div class="flex min-w-56 flex-1 flex-col gap-1.5">
                 <label for="q" class="text-sm font-semibold">Search</label>
@@ -41,10 +41,10 @@
         </form>
 
         @if ($payments->isEmpty())
-            <x-empty-state icon="banknote-arrow-down" title="No payments in this period" body="Payments are recorded from a student’s invoice, or come in online through the parent portal." />
+            <x-empty-state icon="banknote-arrow-down" title="No payments in this period" body="Payments are recorded from a student’s invoice. Parents see the balance in their portal." />
         @else
             <div class="overflow-x-auto">
-                <table class="w-full min-w-[820px] border-collapse text-left text-[15px]">
+                <table class="w-full min-w-[980px] border-collapse text-left text-[15px]">
                     <thead>
                         <tr class="text-xs font-semibold tracking-[0.05em] text-muted uppercase">
                             <th scope="col" class="px-5 py-3 font-semibold">Date</th>
@@ -53,7 +53,7 @@
                             <th scope="col" class="px-3 py-3 font-semibold">Method</th>
                             <th scope="col" class="px-3 py-3 text-right font-semibold">Amount</th>
                             <th scope="col" class="px-3 py-3 font-semibold">Status</th>
-                            <th scope="col" class="px-5 py-3"><span class="sr-only">Actions</span></th>
+                            <th scope="col" class="w-52 px-5 py-3 font-semibold whitespace-nowrap">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -62,7 +62,7 @@
                                 <td class="px-5 py-3 text-sm whitespace-nowrap">{{ ($payment->paid_at ?? $payment->created_at)->format('j M Y, g:ia') }}</td>
                                 <td class="px-3 py-3 font-mono text-sm">{{ $payment->receipt_no ?? '—' }}</td>
                                 <td class="px-3 py-3">
-                                    <a href="{{ route('school.students.show', $payment->student).'#fees' }}" class="font-medium hover:text-brand-600">{{ $payment->student->registerName() }}</a>
+                                    <a href="{{ route('school.students.show', $payment->student).'#fees' }}" class="font-medium hover:text-brand-600">{{ $payment->student->fullName() }}</a>
                                     <span class="block text-xs text-muted">{{ $payment->method === \App\Enums\PaymentMethod::Paystack ? 'Paid online' : 'By '.($payment->recorder?->name ?? '—') }}</span>
                                 </td>
                                 <td class="px-3 py-3 text-sm">
@@ -71,7 +71,7 @@
                                 </td>
                                 <td class="px-3 py-3 text-right font-semibold">{{ Money::format($payment->amount) }}</td>
                                 <td class="px-3 py-3"><x-badge :tone="$payment->status->tone()">{{ $payment->status->label() }}</x-badge></td>
-                                <td class="px-5 py-3">
+                                <td class="w-52 px-5 py-3 whitespace-nowrap">
                                     <div class="flex justify-end gap-1">
                                         @if (in_array($payment->status, [PaymentStatus::Confirmed, PaymentStatus::Reversed], true))
                                             <x-button data-native variant="ghost" size="sm" icon="printer" :href="route('school.payments.receipt', $payment)">Receipt</x-button>
@@ -96,8 +96,8 @@
 
     @can('payments.record')
         <div x-data="editPanel('reverse')">
-            <x-drawer name="reverse" title="Reverse a payment" title-expression="'Reverse receipt ' + (values.receipt ?? '')" description="For a bounced cheque or a payment entered twice. The receipt stays on record, marked reversed, and the invoices it paid reopen.">
-                <form method="POST" :action="action" class="flex flex-col gap-4" id="reverse-form">
+            <x-drawer name="reverse" title="Reverse a payment" title-expression="'Reverse receipt ' + (values.receipt ?? '')" description="For a bounced cheque or a payment entered twice. The receipt stays on record, marked reversed, and the invoices it paid reopen." :show="$errors->reverse->isNotEmpty()">
+                <form method="POST" :action="action" class="flex flex-col gap-4" id="reverse-form" data-confirm="Reverse this payment? The invoices it paid will open again, and the reversal is written in the Finance log." data-confirm-title="Reverse this payment?" data-confirm-action="Reverse payment">
                     @csrf
                     <p class="m-0 rounded-xl bg-canvas px-4 py-3 text-[15px]">Amount: <b x-text="values.amount"></b></p>
                     <x-field label="Reason" name="reason" bag="reverse" placeholder="e.g. Cheque returned unpaid" required />

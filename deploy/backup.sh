@@ -22,7 +22,7 @@ env_value() {
 
 # BACKUP_PATH in .env is also where the platform Health page looks, so both agree.
 BACKUP_DIR="${BACKUP_DIR:-$(env_value BACKUP_PATH)}"
-BACKUP_DIR="${BACKUP_DIR:-$HOME/backups}"
+BACKUP_DIR="${BACKUP_DIR:-$APP_DIR/storage/app/backups}"
 KEEP_DAYS="${KEEP_DAYS:-14}"
 STAMP="$(date +%F-%H%M)"
 
@@ -36,7 +36,7 @@ MYSQL_PWD="$(env_value DB_PASSWORD)" mysqldump \
     -h "$(env_value DB_HOST)" -P "$(env_value DB_PORT)" -u "$(env_value DB_USERNAME)" \
     "$(env_value DB_DATABASE)" | gzip > "$BACKUP_DIR/db-$STAMP.sql.gz"
 
-tar -czf "$BACKUP_DIR/files-$STAMP.tar.gz" -C "$APP_DIR/storage" app
+tar --exclude='app/backups' -czf "$BACKUP_DIR/files-$STAMP.tar.gz" -C "$APP_DIR/storage" app
 
 find "$BACKUP_DIR" -name '*.gz' -mtime +"$KEEP_DAYS" -delete
 

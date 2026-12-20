@@ -31,6 +31,11 @@ rm -f public/hot
 echo "==> Database"
 php artisan migrate --force
 php artisan taaleem:sync-roles
+php artisan taaleem:link-guardian-logins
+php artisan taaleem:backfill-finance-log
+php artisan taaleem:resolve-cross-school-clashes
+php artisan taaleem:reconcile-message-log
+php artisan taaleem:backup
 
 echo "==> Caches"
 php artisan optimize

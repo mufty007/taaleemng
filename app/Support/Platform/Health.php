@@ -35,7 +35,7 @@ final class Health
         $beat = self::time(Cache::get(self::HEARTBEAT_KEY));
 
         return match (true) {
-            $beat === null => self::check('Scheduler', 'clock', 'fail', 'Has never run. On the server, cron runs it every minute from /etc/cron.d/taaleem (deploy/setup-server.sh sets this up).'),
+            $beat === null => self::check('Scheduler', 'clock', 'fail', 'Has never run. Cron on the server must run the scheduler every minute.'),
             $beat->lt(now()->subMinutes(5)) => self::check('Scheduler', 'clock', 'warn', 'Last ran '.$beat->diffForHumans().'. Check cron on the server.'),
             default => self::check('Scheduler', 'clock', 'ok', 'Running. Last ran '.$beat->diffForHumans().'.'),
         };
@@ -53,7 +53,7 @@ final class Health
 
         return match (true) {
             $failed > 0 => self::check('Background jobs', 'list-checks', 'fail', "{$failed} failed (emails, imports). Retry them below once the cause is fixed. {$waiting} waiting."),
-            $stuck => self::check('Background jobs', 'list-checks', 'warn', "{$waiting} waiting, the oldest for over 10 minutes. Is the queue worker running? (sudo supervisorctl status)"),
+            $stuck => self::check('Background jobs', 'list-checks', 'warn', "{$waiting} waiting, the oldest for over 10 minutes. Is the queue worker running?"),
             default => self::check('Background jobs', 'list-checks', 'ok', $waiting === 0 ? 'Nothing waiting, nothing failed.' : "{$waiting} waiting, nothing failed."),
         };
     }
@@ -146,9 +146,9 @@ final class Health
         $latest = self::latestBackup();
 
         return match (true) {
-            $latest === null => self::check('Backups', 'database-backup', 'fail', 'No backups found in '.config('taaleem.backup_path').'. Run deploy/backup.sh once by hand, check the 02:30 line in /etc/cron.d, and make sure BACKUP_PATH in .env is the folder the script writes to.'),
-            $latest['at']->lt(now()->subHours(26)) => self::check('Backups', 'database-backup', 'warn', 'The newest backup is from '.$latest['at']->diffForHumans().'. Check the backup cron and its log.'),
-            default => self::check('Backups', 'database-backup', 'ok', 'Last backup '.$latest['at']->diffForHumans().' ('.$latest['size'].').'),
+            $latest === null => self::check('Backups', 'database-backup', 'fail', 'No backups yet. Nightly backups run at 02:30, and the last one will show here.'),
+            $latest['at']->lt(now()->subHours(26)) => self::check('Backups', 'database-backup', 'warn', 'The newest backup is from '.$latest['at']->diffForHumans().'. Check that nightly backups are running.'),
+            default => self::check('Backups', 'database-backup', 'ok', 'Last backup '.$latest['at']->timezone(config('app.timezone'))->format('j M Y, g:ia').' WAT ('.$latest['size'].').'),
         };
     }
 

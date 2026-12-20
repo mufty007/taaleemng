@@ -20,7 +20,9 @@
                             @endif
                         </p>
                     </div>
-                    <x-button :variant="$register->isTaken() ? 'secondary' : 'brand'" icon="clipboard-check" :href="route('school.classes.show', $register->arm).'#register'">{{ $register->isTaken() ? 'View register' : 'Take register' }}</x-button>
+                    @unless ($register->locked && ! $register->isTaken())
+                        <x-button :variant="$register->isTaken() ? 'secondary' : 'brand'" icon="clipboard-check" :href="route('school.classes.show', $register->arm).'#register'">{{ $register->isTaken() ? 'View register' : 'Take register' }}</x-button>
+                    @endunless
                 </div>
             </x-card>
         @endforeach

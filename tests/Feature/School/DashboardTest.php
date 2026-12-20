@@ -108,4 +108,11 @@ it('puts what needs doing first for each role', function () {
         ->assertSee('Collected today')
         ->assertSee('Quick actions')
         ->assertDontSee('Today’s registers');
+
+    $this->travelTo(inSchool($school, fn () => Term::current()->ends_on->copy()->addDay()->setTime(10, 0)));
+
+    $this->actingAs($teacher->user)->get(route('school.dashboard', $school))
+        ->assertOk()
+        ->assertDontSee('Take today’s register for JSS 1A')
+        ->assertDontSee('JSS 1A register');
 });

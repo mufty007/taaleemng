@@ -81,6 +81,15 @@ final class FeeStatement
     }
 
     /**
+     * Public pages and printed invoices may say parents pay online only when live Paystack
+     * keys can take real money. Test keys stay on Health as a warning.
+     */
+    public static function offersLiveOnlinePayment(): bool
+    {
+        return self::canPayOnline() && app(Paystack::class)->isLive();
+    }
+
+    /**
      * The school's bank account for parents who pay by transfer, from Settings > Payouts.
      * Saved even before online payment is switched on, so parents always have somewhere to pay.
      *

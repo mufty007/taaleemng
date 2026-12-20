@@ -34,11 +34,16 @@ it('shows the annual price, the free trial and a per-student example in pricing'
         ->assertSee('From 159 students, the flat fee costs less.');
 });
 
-it('tells buyers that parents pay online and answers the common questions', function () {
+it('tells buyers what parents can do today and answers the common questions', function () {
     $this->get(route('home'))
         ->assertOk()
-        ->assertSee('Parents pay fees online')
-        ->assertSee('Online payment through Paystack, with automatic receipts')
+        ->assertSee('Parents see fees and results online')
+        ->assertSee('Receipts for every confirmed payment')
+        ->assertSee('Nightly backups and role-based access')
+        ->assertDontSee('Parents pay fees online')
+        ->assertDontSee('paid online by card')
+        ->assertDontSee('without clashes')
+        ->assertDontSee('a pay link')
         ->assertSeeInOrder([
             'How much does Ta’aleem cost?',
             'Growth is ₦95,000 a term for up to 500 students',

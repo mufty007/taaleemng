@@ -130,6 +130,18 @@ class PaymentController extends Controller
             return null;
         }
 
+        foreach (['Y-m-d', 'j M Y', 'd M Y', 'd/m/Y'] as $format) {
+            try {
+                $parsed = Carbon::createFromFormat('!'.$format, $value);
+
+                if ($parsed !== false) {
+                    return $parsed;
+                }
+            } catch (\Throwable) {
+                // Try the next format the payments page accepts.
+            }
+        }
+
         try {
             return Carbon::parse($value);
         } catch (\Throwable) {

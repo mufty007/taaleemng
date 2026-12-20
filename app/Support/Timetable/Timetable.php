@@ -98,6 +98,54 @@ final class Timetable
     }
 
     /**
+     * A lesson this teacher already has at another school whose clock time overlaps this period.
+     *
+     * @return array{school: string, class: string, starts_at: string, ends_at: string}|null
+     */
+    public static function otherSchoolClash(ClassSubject $classSubject, int $day, Period $period): ?array
+    {
+        $teacher = $classSubject->teacher;
+
+        if ($teacher === null || $teacher->user_id === null) {
+            return null;
+        }
+
+        $otherStaffIds = Staff::query()->withoutGlobalScopes()
+            ->where('user_id', $teacher->user_id)
+            ->where('school_id', '!=', $teacher->school_id)
+            ->whereNull('deleted_at')
+            ->pluck('id');
+
+        if ($otherStaffIds->isEmpty()) {
+            return null;
+        }
+
+        $match = TimetableEntry::query()->withoutGlobalScopes()
+            ->with([
+                'period' => fn ($query) => $query->withoutGlobalScopes(),
+                'classArm' => fn ($query) => $query->withoutGlobalScopes()->with(['level' => fn ($query) => $query->withoutGlobalScopes()]),
+                'school',
+            ])
+            ->where('day', $day)
+            ->whereHas('classSubject', fn ($query) => $query->withoutGlobalScopes()->whereIn('teacher_id', $otherStaffIds))
+            ->get()
+            ->first(fn (TimetableEntry $there) => $there->period !== null
+                && $there->period->starts_at < $period->ends_at
+                && $period->starts_at < $there->period->ends_at);
+
+        if ($match === null) {
+            return null;
+        }
+
+        return [
+            'school' => (string) $match->school?->name,
+            'class' => $match->classArm?->displayName() ?? '',
+            'starts_at' => (string) $match->period->starts_at,
+            'ends_at' => (string) $match->period->ends_at,
+        ];
+    }
+
+    /**
      * Where a teacher who also works at other schools on Ta'aleem is booked there at the same
      * time as here: same weekday, overlapping lesson times. Each school keeps its own bell
      * times, so periods are compared by the clock, not by number.

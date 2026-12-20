@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Actions\Platform\SeedSchoolRoles;
 use App\Actions\Platform\SyncPermissions;
+use App\Actions\Timetable\ResolveCrossSchoolClashes;
 use App\Enums\DemoRequestKind;
 use App\Enums\SchoolRole;
 use App\Enums\SchoolStatus;
@@ -64,6 +65,7 @@ class DatabaseSeeder extends Seeder
             $this->alNoorModelSchool($people, $seedSchoolRoles),
             $this->royalCrestCollege($people, $seedSchoolRoles),
         ]);
+        app(ResolveCrossSchoolClashes::class)->handle();
         $this->leads();
         $this->settleDates($people);
 
@@ -441,6 +443,8 @@ class DatabaseSeeder extends Seeder
             [$greenfield, 'office@greenfield.test', 'people', 'enrolled Chinedu Okafor', '102.89.40.7', 8],
             [$greenfield, 'teacher@greenfield.test', 'auth', 'signed in to the school', '197.210.53.90', 3],
             [$greenfield, 'bursar@greenfield.test', 'auth', 'signed in to the school', '102.89.34.55', 1],
+            [$greenfield, 'bursar@greenfield.test', 'fees', 'recorded ₦50,000 (Cash) for Aisha Zainab Bello, receipt GFA-0142', '102.89.34.55', 1],
+            [$alNoor, 'bursar@alnoor.test', 'fees', 'recorded ₦40,000 (Transfer) for Maryam Hafsat Bello, receipt ANM-0088', '105.113.7.21', 5],
             [$alNoor, 'admin@alnoor.test', 'auth', 'signed in to the school', '105.113.7.21', 6],
             [$alNoor, 'admin@alnoor.test', 'academics', 'made First Term 2026/2027 the current term', '105.113.7.21', 6],
         ];

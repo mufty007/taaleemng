@@ -68,7 +68,9 @@ it('publishes the school’s page with its story, classes, admissions, results a
         ->assertSee(route('apply.show', $this->school))
         ->assertSee(route('results.check', $this->school))
         ->assertSee('https://wa.me/2348037654321')
-        ->assertSee('tel:+2348031234567', false);
+        ->assertSee('tel:+2348031234567', false)
+        ->assertSee('See report cards, attendance and fees')
+        ->assertDontSee('and pay online');
 });
 
 it('leaves out the admission and result buttons when they are off', function () {

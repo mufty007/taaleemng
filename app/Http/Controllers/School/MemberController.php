@@ -7,6 +7,7 @@ use App\Actions\People\SendInvitation;
 use App\Enums\MembershipStatus;
 use App\Enums\SchoolRole;
 use App\Http\Controllers\Controller;
+use App\Models\Guardian;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
 use App\Support\Tenancy\CurrentSchool;
@@ -46,7 +47,9 @@ class MemberController extends Controller
             ->withQueryString();
 
         $roleCounts = collect(SchoolRole::cases())->mapWithKeys(fn (SchoolRole $schoolRole) => [
-            $schoolRole->value => $rolesByUser->filter(fn ($names) => in_array($schoolRole->value, $names, true))->count(),
+            $schoolRole->value => $schoolRole === SchoolRole::Parent
+                ? Guardian::query()->count()
+                : $rolesByUser->filter(fn ($names) => in_array($schoolRole->value, $names, true))->count(),
         ]);
 
         return view('school.members.index', [

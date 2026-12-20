@@ -1,13 +1,31 @@
 <?php
 
 use App\Actions\People\ChangeMemberRole;
+use App\Actions\People\EnsureGuardianLogin;
 use App\Enums\SchoolRole;
+use App\Models\Guardian;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     $this->school = schoolWithStructure(['short_code' => 'GFA', 'slug' => 'greenfield']);
     $this->admin = memberOf($this->school);
+});
+
+it('counts parents on record the same way the platform does', function () {
+    $enrolment = enrol($this->school, 'JSS 1', 'A', guardian: ['first_name' => 'Amina', 'last_name' => 'Bello', 'phone' => '+2348021234567']);
+    inSchool($this->school, function () use ($enrolment) {
+        $second = Guardian::query()->create([
+            'first_name' => 'Musa', 'last_name' => 'Bello', 'relationship' => 'father', 'phone' => '+2348037654321',
+        ]);
+        $enrolment->student->guardians()->attach($second->id, ['is_primary' => false]);
+        app(EnsureGuardianLogin::class)->handle($second);
+    });
+
+    $this->actingAs($this->admin)
+        ->get(route('school.members.index', [$this->school, 'role' => 'parent']))
+        ->assertOk()
+        ->assertSee('2 parents on record');
 });
 
 it('lists school members for admins and hides the page from teachers', function () {
@@ -20,7 +38,9 @@ it('lists school members for admins and hides the page from teachers', function 
 
     $this->actingAs($teacher->user)
         ->get(route('school.members.index', $this->school))
-        ->assertForbidden();
+        ->assertForbidden()
+        ->assertSee('This page isn’t part of your role')
+        ->assertSee('Your account doesn’t have access to this page. Ask your school admin if you need it.');
 });
 
 it('changes a staff member’s role and keeps parent access when they have both', function () {

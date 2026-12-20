@@ -48,7 +48,7 @@ final class LandingContent
             ['Admissions & Enrolment', 'Students & staff', 'user-plus', 'Online applications, entrance exams and admission letters families accept online, then enrol straight into a class.', 'admissions'],
             ['Student Management', 'Students & staff', 'graduation-cap', 'Every student’s profile, parents or guardians, medical notes and class history across sessions.'],
             ['Staff & Payroll', 'Students & staff', 'briefcase', 'Staff records and salary structures, with PAYE, pension and NHF worked out, payslips and a bank payment file.', 'payroll'],
-            ['School Fees Management', 'Money', 'receipt-text', 'Fee items per class and term, sibling discounts and part-payments. Parents pay online by card, transfer or USSD and get a receipt.'],
+            ['School Fees Management', 'Money', 'receipt-text', 'Fee items per class and term, sibling discounts and part-payments. The bursar records cash, POS and transfer, and parents see the balance and receipt.'],
             ['Cashflow & Finance', 'Money', 'wallet', 'Income and expenses, bank and cash balances, and clear reports for the proprietor.', 'expenses'],
             ['Inventory Management', 'Money', 'package', 'Uniforms, textbooks and store items, with stock levels and sales to students.', 'inventory'],
             ['Exams & CBT', 'Academics', 'monitor-check', 'A shared question bank and timed computer-based tests that mark themselves, for classwork, entrance and WAEC/JAMB practice.', 'classwork'],
@@ -57,7 +57,7 @@ final class LandingContent
             ['Attendance (Staff & Students)', 'Academics', 'clipboard-check', 'Daily class registers for students and clock-in for staff, with absence reports.'],
             ['Classes & Subjects', 'Academics', 'layers', 'Nursery to SS 3, class arms like JSS 1A and 1B, and subjects linked to their teachers.'],
             ['Sessions & Terms', 'Academics', 'calendar-range', 'Set up each session with First, Second and Third Term, then promote students at the end.'],
-            ['Time Table Management', 'Academics', 'calendar-days', 'Build class and teacher timetables without clashes.', 'timetable'],
+            ['Time Table Management', 'Academics', 'calendar-days', 'Build class and teacher timetables, with a warning when a teacher is booked twice.', 'timetable'],
             ['Lesson Notes & Schemes', 'Academics', 'notebook-text', 'Schemes of work for every subject and weekly lesson notes, reviewed and approved by the principal.', 'lesson-notes'],
             ['Behaviour & Discipline', 'Students & staff', 'shield-check', 'Merits and incidents, actions taken, and notes to parents when it matters.', 'behaviour'],
             ['ID Cards & Certificates', 'Students & staff', 'id-card', 'Student and staff ID cards, transcripts and leaving certificates, each with a QR code anyone can scan to check it is genuine.', 'id-cards'],
@@ -65,7 +65,7 @@ final class LandingContent
             ['Hostels & Boarding', 'Students & staff', 'bed-double', 'Boarding houses, rooms and beds, and who sleeps where this session.', 'hostel'],
             ['Exeats & Sickbay', 'Students & staff', 'stethoscope', 'Leave passes for boarders signed out and back in at the gate, and a sickbay register with each child’s health notes.', 'sickbay'],
             ['School Bus', 'Money', 'bus', 'Routes, stops and riders, driver manifests, and bus fees added to invoices.', 'transport'],
-            ['Parent Messages (SMS, email & WhatsApp)', 'Admin & control', 'send', 'Receipts, results and absence alerts go out by email and SMS on their own. Fee reminders and report cards go to WhatsApp in one tap.'],
+            ['Parent Messages (SMS, email & WhatsApp)', 'Admin & control', 'send', 'Receipts, results and absence alerts go out by email. SMS can be switched on when a gateway is set up. Fee reminders and report cards go to WhatsApp in one tap.'],
             ['Staff Chat', 'Admin & control', 'messages-square', 'Channels and direct messages for staff, with files, threads and @mentions.', 'chat'],
             ['School Information', 'Admin & control', 'school', 'Your school’s name, logo, address, motto and signatures on every report card and receipt.'],
             ['School Web Page', 'Admin & control', 'globe', 'A simple public page for your school, with admissions, the result checker and how to reach you.', 'web-page'],
@@ -80,7 +80,7 @@ final class LandingContent
      */
     public static function fits(): array
     {
-        return ['3-term sessions', 'CA + exam scoring', 'Nursery to SS 3', 'Fees in Naira', 'Card, transfer & USSD payments', 'WAEC, NECO & JAMB practice', 'Islamiyya subjects'];
+        return ['3-term sessions', 'CA + exam scoring', 'Nursery to SS 3', 'Fees in Naira', 'Fee balances & receipts', 'WAEC, NECO & JAMB practice', 'Islamiyya subjects'];
     }
 
     /**
@@ -112,8 +112,8 @@ final class LandingContent
                 'label' => 'School fees',
                 'kicker' => 'School fees · Cashflow & finance',
                 'title' => 'Know who has paid, who is owing, and how much.',
-                'body' => 'Set fees per class and term once. Parents pay online by card, bank transfer or USSD, straight into the school’s account, and the payment lands on the right invoice with a receipt. Cash, POS and bank-teller payments are recorded in seconds.',
-                'points' => ['Online payment through Paystack, with automatic receipts', 'Debtors’ list with one-tap WhatsApp reminders and pay links', 'Sibling discounts, scholarships and part-payments'],
+                'body' => 'Set fees per class and term once. Cash, POS and bank-teller payments are recorded in seconds, and each payment lands on the right invoice with a receipt. Parents see the balance from their phone.',
+                'points' => ['Receipts for every confirmed payment', 'Debtors’ list with one-tap WhatsApp reminders', 'Sibling discounts, scholarships and part-payments'],
             ],
             [
                 'key' => 'payroll',
@@ -157,7 +157,7 @@ final class LandingContent
     public static function invoices(): array
     {
         return [
-            ['name' => 'Chinedu Okafor', 'detail' => 'JSS 2A · paid online by card', 'paid' => '₦185,000', 'owing' => null, 'status' => 'Paid'],
+            ['name' => 'Chinedu Okafor', 'detail' => 'JSS 2A · bank transfer', 'paid' => '₦185,000', 'owing' => null, 'status' => 'Paid'],
             ['name' => 'Kehinde & Taiwo Ojo', 'detail' => 'JSS 2A & Primary 4 · sibling discount · bank transfer', 'paid' => '₦320,000', 'owing' => null, 'status' => 'Paid'],
             ['name' => 'Tunde Adeyemi', 'detail' => 'JSS 2A · POS at the school', 'paid' => '₦120,000', 'owing' => '₦65,000', 'status' => 'Part-paid'],
             ['name' => 'Ngozi Eze', 'detail' => 'JSS 2A · reminder sent on WhatsApp', 'paid' => '₦0', 'owing' => '₦185,000', 'status' => 'Owing'],
@@ -245,7 +245,7 @@ final class LandingContent
             ['tag' => 'Proprietor & principal', 'tagClass' => 'bg-brand-200', 'title' => 'The whole school on one dashboard.', 'body' => 'Enrolment, results, fees and staff at a glance, with reports for board meetings and PTA.', 'items' => ['Dashboards', 'Results overview', 'Activity log']],
             ['tag' => 'Bursar & accounts', 'tagClass' => 'bg-gold-200', 'title' => 'Every naira accounted for.', 'body' => 'Fees, receipts, debtors, expenses and payroll, without a separate ledger book.', 'items' => ['School fees', 'Cashflow', 'Payroll']],
             ['tag' => 'Teachers', 'tagClass' => 'bg-[#BFE8D3]', 'title' => 'Scores in, report cards out.', 'body' => 'Mark the register, enter CA and exam scores and set CBT questions from any device.', 'items' => ['Registers', 'Score entry', 'CBT']],
-            ['tag' => 'Parents & students', 'tagClass' => 'bg-sky-100', 'title' => 'Results and fees, without coming to school.', 'body' => 'Parents check results and attendance and pay fees from their phone. Students write CBT exams and practice tests.', 'items' => ['Online results', 'Pay fees online', 'CBT']],
+            ['tag' => 'Parents & students', 'tagClass' => 'bg-sky-100', 'title' => 'Results and fees, without coming to school.', 'body' => 'Parents check results, attendance and fee balances from their phone. Students write CBT exams and practice tests.', 'items' => ['Online results', 'Fee balances', 'CBT']],
         ];
     }
 
@@ -374,11 +374,11 @@ final class LandingContent
         return array_map(fn (array $faq): array => ['question' => $faq[0], 'answer' => $faq[1]], array_values(array_filter([
             ['How much does Ta’aleem cost?', self::priceAnswer()],
             ['Is there a free trial?', "Yes. Every new school gets {$trialDays} days free, with every module and add-on switched on. You don’t need a card to start, and you pay nothing until you choose a plan."],
-            ['Can parents pay school fees online?', 'Yes. Parents pay from their portal, or from the pay link in a fee reminder, by card, bank transfer or USSD through Paystack. The money settles into the school’s own bank account, the payment is marked on the student’s invoice straight away, and the parent gets a receipt. The bursar still records cash, POS and bank-teller payments by hand.'],
-            ['Can we reach parents on WhatsApp?', 'Yes. From the debtors’ list, the bursar sends each parent a WhatsApp message with the balance and a pay link in one tap; report cards, admission letters and entrance exam codes can be shared the same way. The message opens on the sender’s phone, ready to send. Receipts, results and absence alerts also go out by email, and by SMS when SMS is switched on.'],
-            ['Is there an app for parents?', 'Parents don’t need to install anything. Ta’aleem works in the browser on any smartphone, and parents can add it to their home screen. They log in with their phone number to see results, fee balances and attendance, pay fees and message the school.'],
+            ['Can parents pay school fees online?', 'Parents see invoices, balances and receipts in their portal. Online card payment is switched on only when the platform has live Paystack keys. Until then the bursar records cash, POS and bank-teller payments, and parents can still get a WhatsApp reminder with the balance.'],
+            ['Can we reach parents on WhatsApp?', 'Yes. From the debtors’ list, the bursar sends each parent a WhatsApp message with the balance in one tap; report cards, admission letters and entrance exam codes can be shared the same way. The message opens on the sender’s phone, ready to send. Receipts, results and absence alerts also go out by email, and by SMS when SMS is switched on.'],
+            ['Is there an app for parents?', 'Parents don’t need to install anything. Ta’aleem works in the browser on any smartphone, and parents can add it to their home screen. They log in with their phone number to see results, fee balances and attendance, and message the school.'],
             ['What happens when the internet is poor?', 'Ta’aleem needs an internet connection, but ordinary phone data is enough. During a CBT exam each answer is saved as the student picks it, so if the connection drops nothing is lost: the student logs back in and carries on until time runs out.'],
-            ['Is our school’s data safe?', 'Each school’s records are kept apart from every other school’s. Everyone logs in with their own account and sees only what their role allows, staff can turn on two-step login, every change to a score or payment is in the activity log, connections are encrypted and the data is backed up every night. We handle personal data in line with the Nigeria Data Protection Act 2023, and your school can download its lists and reports as spreadsheets at any time.'],
+            ['Is our school’s data safe?', 'Each school’s records are kept apart from every other school’s. Everyone logs in with their own account and sees only what their role allows, staff can turn on two-step login, every change to a score or payment is in the activity log, connections are encrypted, the data is backed up every night, and the school can download its lists and reports as spreadsheets at any time. We handle personal data in line with the Nigeria Data Protection Act 2023.'],
             ['Does it follow the Nigerian school calendar?', 'Yes. You set up each academic session with First, Second and Third Term. At the end of the session you promote students to their next class in one step.'],
             ['Can it compute results the way our school does?', 'Yes. You choose your CA and exam weights, your grading scale (A1 to F9 or your own), and whether to show positions. Ta’aleem works out totals, averages, positions and cumulative results for you.'],
             ['Can students write CBT exams on it?', 'Yes. Teachers set objective questions with a time limit, and the scores are marked automatically. You can also run entrance exams and WAEC, NECO or JAMB practice exams under Special Exams.'],

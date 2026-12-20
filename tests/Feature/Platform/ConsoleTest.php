@@ -24,7 +24,9 @@ it('shows the platform at a glance, with trials about to end', function () {
         ->assertSee('Greenfield Academy')
         ->assertSee('5 days left')
         ->assertSee('Schools active each day')
-        ->assertSee('Platform status');
+        ->assertSee('Platform status')
+        ->assertSee('0 active · 1 on trial · 1 suspended')
+        ->assertSee('Greenfield Academy');
 });
 
 it('lists schools with their numbers, and filters by status, state and search', function () {

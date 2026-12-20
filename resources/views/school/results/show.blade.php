@@ -16,7 +16,7 @@
         <span class="text-ink">{{ $arm->displayName() }}</span>
     </div>
 
-    <x-page-header :kicker="$term->name.' · '.$term->academicSession->name" :title="$arm->displayName().' broadsheet'" :description="$results->classSize.' students · '.$results->classSubjects->count().' '.Str::plural('subject', $results->classSubjects->count()).($unscoredSubjects ? ' ('.$unscoredSubjects.' with no scores yet)' : '').' · '.$results->completion().'% of scores entered · '.$results->scheme->name">
+    <x-page-header :kicker="$term->name.' · '.$term->academicSession->name" :title="$arm->displayName().' broadsheet'" :description="$results->classSize.' students · '.$results->classSubjects->count().' '.Str::plural('subject', $results->classSubjects->count()).' offered'.($unscoredSubjects ? ' ('.$unscoredSubjects.' with no scores yet)' : '').' · '.$results->completion().'% of scores entered · '.$results->scheme->name">
         <x-slot:actions>
             <form method="GET">
                 <label for="term" class="sr-only">Term</label>

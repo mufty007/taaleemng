@@ -60,7 +60,7 @@ class Term extends Model
     }
 
     /**
-     * Every term, newest first, labelled for a picker ("Second Term · 2026/2027").
+     * Terms that have started (newest first), then terms still to come, labelled for a picker.
      *
      * @return array<int, string>
      */
@@ -68,10 +68,16 @@ class Term extends Model
     {
         $options = [];
 
-        foreach (AcademicSession::query()->with('terms')->orderByDesc('starts_on')->get() as $session) {
-            foreach ($session->terms->sortByDesc('sequence') as $term) {
-                $options[$term->id] = $term->name.' · '.$session->name;
-            }
+        $terms = AcademicSession::query()->with('terms')->orderByDesc('starts_on')->get()
+            ->flatMap(fn (AcademicSession $session) => $session->terms->map(fn (self $term) => [$term, $session]));
+
+        $started = $terms->filter(fn (array $pair) => $pair[0]->starts_on->lte(today()))
+            ->sortByDesc(fn (array $pair) => $pair[0]->starts_on->toDateString().'-'.$pair[0]->sequence);
+        $future = $terms->filter(fn (array $pair) => $pair[0]->starts_on->gt(today()))
+            ->sortBy(fn (array $pair) => $pair[0]->starts_on->toDateString().'-'.$pair[0]->sequence);
+
+        foreach ($started->concat($future) as [$term, $session]) {
+            $options[$term->id] = $term->name.' · '.$session->name;
         }
 
         return $options;

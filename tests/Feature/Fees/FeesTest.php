@@ -138,6 +138,33 @@ it('reverses a payment and reopens the invoice, keeping the receipt on record', 
     expect($payment->fresh()->status)->toBe(PaymentStatus::Reversed)
         ->and(($this->invoice)()->status)->toBe(InvoiceStatus::Unpaid);
     $this->actingAs($this->bursar)->get(route('school.payments.receipt', [$this->school, $payment]))->assertOk()->assertSee('Reversed');
+    $this->actingAs(memberOf($this->school))->get(route('school.activity.index', [$this->school, 'log' => 'finance']))
+        ->assertOk()
+        ->assertSee('reversed receipt')
+        ->assertSee('Cheque bounced');
+});
+
+it('asks for a reason before a payment can be reversed', function () {
+    ($this->issue)();
+    ($this->pay)('170,000');
+    $payment = inSchool($this->school, fn () => Payment::query()->sole());
+
+    $this->actingAs($this->bursar)->post(route('school.payments.reverse', [$this->school, $payment]), [])
+        ->assertSessionHasErrors('reason', errorBag: 'reverse');
+    expect($payment->fresh()->status)->toBe(PaymentStatus::Confirmed);
+});
+
+it('shows payments with the app date format, full names and a reverse confirmation', function () {
+    ($this->issue)();
+    ($this->pay)('50,000');
+
+    $this->actingAs($this->bursar)->get(route('school.payments.index', $this->school))
+        ->assertOk()
+        ->assertSee(now()->startOfMonth()->format('j M Y'))
+        ->assertSee('Aisha Bello')
+        ->assertDontSee('BELLO Aisha')
+        ->assertSee('data-confirm="Reverse this payment?', false)
+        ->assertSee('Actions');
 });
 
 it('leaves a paused fee item off new invoices but keeps its amounts', function () {
@@ -195,7 +222,9 @@ it('prints a school-branded invoice for the bursary and the family only', functi
     $print = route('school.invoices.print', [$this->school, ($this->invoice)()]);
 
     $this->actingAs($this->bursar)->get($print)->assertOk()
-        ->assertSee('School fees invoice')->assertSee('Powered by')->assertSee('One hundred and seventy thousand naira only');
+        ->assertSee('School fees invoice')->assertSee('Powered by')->assertSee('One hundred and seventy thousand naira only')
+        ->assertSee('Pay at the bursary by cash, transfer or POS.')
+        ->assertDontSee('Pay online from the parents’ portal');
     $this->actingAs($this->aisha->guardian->user)->get($print)->assertOk();
     $this->actingAs(enrol($this->school, 'JSS 1', 'A')->guardian->user)->get($print)->assertForbidden();
     $this->actingAs(staffOf($this->school)->user)->get($print)->assertForbidden();

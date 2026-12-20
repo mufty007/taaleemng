@@ -162,7 +162,7 @@ class PortalController extends Controller
                 $row = $classResults->forStudent($student->id);
 
                 if ($row && $row['subject_count'] > 0) {
-                    $publishedResults[] = ['term' => $resultTerm, 'arm' => $enrolment->classArm, 'row' => $row, 'size' => $classResults->classSize];
+                    $publishedResults[] = ['term' => $resultTerm, 'arm' => $enrolment->classArm, 'row' => $row, 'size' => $classResults->classSize, 'offered' => $classResults->classSubjects->count()];
                 }
             });
 

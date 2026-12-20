@@ -97,7 +97,7 @@
                         <div class="flex flex-wrap items-start justify-between gap-3">
                             <div class="min-w-0">
                                 <div class="font-semibold">{{ $result['term']->name }} · {{ $result['term']->academicSession->name }}</div>
-                                <div class="text-sm text-muted">{{ $result['arm']->displayName() }} · {{ $result['row']['subject_count'] }} subjects</div>
+                                <div class="text-sm text-muted">{{ $result['arm']->displayName() }} · {{ $result['row']['subject_count'] }} {{ str('subject')->plural($result['row']['subject_count']) }} scored{{ ($result['offered'] ?? 0) > $result['row']['subject_count'] ? ' of '.$result['offered'].' offered' : '' }}</div>
                             </div>
                             <x-button data-native variant="soft" icon="file-text" :href="route('school.results.report', [$student, 'term' => $result['term']->id])">{{ $result['row']['complete'] ? 'Report card' : 'Results so far' }}</x-button>
                         </div>

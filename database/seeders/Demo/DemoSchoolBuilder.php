@@ -19,6 +19,7 @@ use App\Actions\Inventory\RecordStockMovement;
 use App\Actions\Payroll\PreparePayroll;
 use App\Actions\People\AddStaffMember;
 use App\Actions\People\EnrolStudent;
+use App\Actions\People\EnsureGuardianLogin;
 use App\Actions\Timetable\AutofillTimetable;
 use App\Enums\ApplicantStatus;
 use App\Enums\ClassSection;
@@ -379,6 +380,7 @@ final class DemoSchoolBuilder
             if ($spec['second_guardian'] && ! $result->student->guardians()->where('phone', $spec['second_guardian']['phone'])->exists()) {
                 $second = Guardian::query()->firstOrCreate(['phone' => $spec['second_guardian']['phone']], $spec['second_guardian']);
                 $result->student->guardians()->syncWithoutDetaching([$second->id => ['is_primary' => false]]);
+                app(EnsureGuardianLogin::class)->handle($second, self::PASSWORD);
             }
 
             // Students who were here last session get last session's class too.

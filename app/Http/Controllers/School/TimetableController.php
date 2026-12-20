@@ -108,6 +108,14 @@ class TimetableController extends Controller
             ]);
         }
 
+        $period = Period::query()->findOrFail($slot['period_id']);
+
+        if ($other = Timetable::otherSchoolClash($classSubject, $slot['day'], $period)) {
+            throw ValidationException::withMessages([
+                'class_subject_id' => "{$classSubject->teacher?->fullName()} already teaches {$other['class']} at {$other['school']} then.",
+            ]);
+        }
+
         TimetableEntry::query()->updateOrCreate($slot, ['class_subject_id' => $classSubject->id]);
 
         return response()->json([

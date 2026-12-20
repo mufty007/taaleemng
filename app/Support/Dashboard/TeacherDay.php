@@ -53,7 +53,9 @@ final class TeacherDay
     public function registers(): Collection
     {
         return ClassArm::query()->with(['level', 'formTeacher'])->where('form_teacher_id', $this->staff->id)->get()
-            ->map(fn (ClassArm $arm) => ClassRegister::for($arm, ClassRegister::schoolDay(null)));
+            ->map(fn (ClassArm $arm) => ClassRegister::for($arm, today()))
+            ->filter(fn (ClassRegister $register) => ! $register->locked || $register->isTaken())
+            ->values();
     }
 
     /**

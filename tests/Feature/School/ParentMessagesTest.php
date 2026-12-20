@@ -101,13 +101,80 @@ it('opens a shared report card link only for someone who gives the parent’s ph
     $this->get($link)->assertOk()->assertDontSee('confirm you are the parent')->assertSee('Aisha');
 });
 
+it('marks logged texts as not sent when SMS is not set up', function () {
+    config(['services.sms.provider' => null]);
+
+    inSchool($this->school, fn () => MessageLog::query()->create([
+        'kind' => MessageKind::PaymentReceipt,
+        'channel' => MessageChannel::Sms,
+        'student_id' => $this->aisha->id,
+        'recipient' => '2348021234567',
+        'recipient_name' => 'Amina Bello',
+        'body' => 'Payment received.',
+        'status' => MessageStatus::Sent,
+        'sent_at' => now(),
+    ]));
+
+    $this->artisan('taaleem:reconcile-message-log')->assertSuccessful();
+
+    expect(inSchool($this->school, fn () => MessageLog::query()->where('channel', MessageChannel::Sms)->sole()))
+        ->status->toBe(MessageStatus::Failed)
+        ->error->toBe('SMS is not set up on the platform.');
+});
+
+it('does not mark an email as sent when the mailer only writes to the log', function () {
+    config(['mail.default' => 'log']);
+
+    $this->actingAs($this->bursar)->post(route('school.payments.store', [$this->school, $this->aisha]), [
+        'amount' => '40,000', 'method' => 'cash', 'paid_at' => today()->toDateString(),
+    ])->assertSessionHasNoErrors();
+
+    $message = ($this->messages)()->sole();
+
+    expect($message->status)->toBe(MessageStatus::Failed)
+        ->and($message->plainError())->toBe('Email is not set up on this server, so the message was not sent.');
+});
+
 it('shows the plain reason a message failed, not the provider’s words', function () {
     $log = new MessageLog(['channel' => MessageChannel::Sms, 'error' => 'Termii: Insufficient balance']);
     $email = new MessageLog(['channel' => MessageChannel::Email, 'error' => 'Expected response code "250" but got code "550", with message "550 5.1.1 User unknown"']);
 
     expect($log->plainError())->toBe('The SMS account is out of credit. Ta’aleem support needs to top it up.')
         ->and($email->plainError())->toBe('This email address does not exist. Check it on the parent’s record.')
+        ->and((new MessageLog(['channel' => MessageChannel::Email, 'error' => 'Termii: Insufficient balance']))->plainError())->toBe('The email could not be sent. Try again later, or contact Ta’aleem support if it keeps happening.')
         ->and((new MessageLog(['channel' => MessageChannel::Email]))->plainError())->toBeNull();
+});
+
+it('rewrites a failed email that still carries an SMS error when mail only goes to the log', function () {
+    config(['mail.default' => 'log']);
+
+    inSchool($this->school, fn () => MessageLog::query()->create([
+        'kind' => MessageKind::AbsenceAlert,
+        'channel' => MessageChannel::Email,
+        'student_id' => $this->aisha->id,
+        'recipient' => 'amina@family.test',
+        'recipient_name' => 'Amina Bello',
+        'body' => 'Absent today.',
+        'status' => MessageStatus::Failed,
+        'error' => 'Termii: Insufficient balance',
+    ]));
+
+    $this->artisan('taaleem:reconcile-message-log')->assertSuccessful();
+
+    expect(inSchool($this->school, fn () => MessageLog::query()->where('channel', MessageChannel::Email)->sole()))
+        ->status->toBe(MessageStatus::Failed)
+        ->error->toBe('Email is not set up on this server, so the message was not sent.');
+});
+
+it('adds the report-card link to a results message that was logged without one', function () {
+    $principal = memberOf($this->school, SchoolRole::Principal);
+    $this->actingAs($principal)->post(route('school.results.publish', [$this->school, $this->arm, 'term' => $this->term->id]));
+
+    inSchool($this->school, fn () => MessageLog::query()->update(['action_url' => null, 'action_text' => null]));
+
+    $this->artisan('taaleem:reconcile-message-log')->assertSuccessful();
+
+    expect(($this->messages)()->sole()->action_url)->toContain('/report/greenfield/');
 });
 
 it('tells parents when results are published, with a link to the report card', function () {

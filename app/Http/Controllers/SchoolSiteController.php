@@ -9,6 +9,7 @@ use App\Models\Hostel;
 use App\Models\School;
 use App\Models\SchoolSetting;
 use App\Models\Term;
+use App\Support\Finance\FeeStatement;
 use App\Support\Schools\SchoolSite;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Contracts\View\View;
@@ -49,7 +50,7 @@ class SchoolSiteController extends Controller
             'admissionsSession' => $admissionsSession,
             'term' => Term::current(),
             'facts' => $this->facts($school, $site, $sections),
-            'onlinePayments' => ! in_array('online-payments', $school->modulesOff(), true),
+            'onlinePayments' => FeeStatement::offersLiveOnlinePayment(),
         ]);
     }
 

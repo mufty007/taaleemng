@@ -138,7 +138,7 @@ class DashboardController extends Controller
         $attention = [];
 
         foreach ($registers as $register) {
-            if (! $register->locked && ! $register->isTaken()) {
+            if (! $register->locked && ! $register->isTaken() && today()->isWeekday()) {
                 $attention[] = [
                     'tone' => 'gold', 'icon' => 'clipboard-check',
                     'title' => 'Take today’s register for '.$register->arm->displayName(),

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Support\Platform\PlatformSettings;
 use App\Support\Platform\SchoolDirectory;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -24,7 +25,8 @@ class DashboardController extends Controller
         $trialsEnding = SchoolDirectory::query()
             ->where('status', SchoolStatus::Trial)
             ->whereNotNull('trial_ends_at')
-            ->where('trial_ends_at', '<=', now()->addDays(14))
+            ->whereDate('trial_ends_at', '>=', today())
+            ->whereDate('trial_ends_at', '<=', today()->addDays(14))
             ->orderBy('trial_ends_at')
             ->limit(6)
             ->get();
@@ -32,7 +34,7 @@ class DashboardController extends Controller
 
         return view('platform.dashboard', [
             'stats' => [
-                ['label' => 'Schools', 'value' => number_format(array_sum($statusCounts)), 'hint' => $statusCounts['active'].' active · '.$statusCounts['trial'].' on trial', 'icon' => 'school', 'tone' => 'brand', 'url' => route('platform.schools.index')],
+                ['label' => 'Schools', 'value' => number_format(array_sum($statusCounts)), 'hint' => self::schoolHint($statusCounts), 'icon' => 'school', 'tone' => 'brand', 'url' => route('platform.schools.index')],
                 ['label' => 'Students on Ta’aleem', 'value' => number_format(SchoolDirectory::totalStudents()), 'hint' => number_format(User::query()->count()).' people can sign in', 'icon' => 'graduation-cap', 'tone' => 'naija'],
                 ['label' => 'Trials ending soon', 'value' => number_format($trialsEnding->count()), 'hint' => 'In the next 14 days', 'icon' => 'hourglass', 'tone' => 'gold', 'url' => route('platform.schools.index', ['status' => 'trial'])],
                 ['label' => 'New leads', 'value' => number_format(DemoRequest::query()->unhandled()->count()), 'hint' => 'Demo requests to follow up', 'icon' => 'inbox', 'tone' => 'sky', 'url' => route('platform.leads.index')],
@@ -59,23 +61,46 @@ class DashboardController extends Controller
     }
 
     /**
-     * New schools in each of the last 12 months, oldest first.
+     * @param  array<string, int>  $statusCounts
+     */
+    private static function schoolHint(array $statusCounts): string
+    {
+        $parts = [$statusCounts['active'].' active', $statusCounts['trial'].' on trial'];
+
+        if (($statusCounts['suspended'] ?? 0) > 0) {
+            $parts[] = $statusCounts['suspended'].' suspended';
+        }
+
+        return implode(' · ', $parts);
+    }
+
+    /**
+     * New schools by month, from the first school (up to 24 months) or the last 12 months.
      *
      * @return list<array{label: string, value: int, display: string, current: bool}>
      */
     private function signups(): array
     {
+        $first = School::query()->min('created_at');
         $since = now()->startOfMonth()->subMonths(11);
+
+        if ($first !== null) {
+            $joined = Carbon::parse($first)->startOfMonth();
+            $earliest = now()->startOfMonth()->subMonths(23);
+            $since = $joined->lt($since) ? ($joined->gt($earliest) ? $joined : $earliest) : $since;
+        }
+
+        $months = (int) $since->diffInMonths(now()->startOfMonth());
         $counts = School::query()
             ->where('created_at', '>=', $since)
             ->get(['created_at'])
             ->countBy(fn (School $school): string => $school->created_at->format('Y-m'));
 
-        return collect(range(0, 11))->map(function (int $offset) use ($since, $counts): array {
+        return collect(range(0, $months))->map(function (int $offset) use ($since, $counts, $months): array {
             $month = $since->copy()->addMonths($offset);
             $value = (int) ($counts[$month->format('Y-m')] ?? 0);
 
-            return ['label' => $month->format('M'), 'value' => $value, 'display' => $value.' '.str('school')->plural($value).' in '.$month->format('F Y'), 'current' => $offset === 11];
+            return ['label' => $month->format('M'), 'value' => $value, 'display' => $value.' '.str('school')->plural($value).' in '.$month->format('F Y'), 'current' => $offset === $months];
         })->all();
     }
 

@@ -74,8 +74,8 @@ class MessageLog extends Model
 
         return match (true) {
             // Ta'aleem's own reasons are already plain.
-            in_array($this->error, ['No longer true when it was due to go out.', 'SMS is not set up on the platform.'], true) => (string) $this->error,
-            Str::contains($error, ['insufficient', 'balance', 'credit']) => 'The SMS account is out of credit. Ta’aleem support needs to top it up.',
+            in_array($this->error, ['No longer true when it was due to go out.', 'SMS is not set up on the platform.', 'Email is not set up on this server, so the message was not sent.'], true) => (string) $this->error,
+            $this->channel === MessageChannel::Sms && Str::contains($error, ['insufficient', 'balance', 'credit']) => 'The SMS account is out of credit. Ta’aleem support needs to top it up.',
             Str::contains($error, ['does not exist', 'user unknown', 'no such user', 'mailbox unavailable', '550']) => 'This email address does not exist. Check it on the parent’s record.',
             Str::contains($error, ['invalid', 'not a valid']) && Str::contains($error, ['number', 'phone', 'msisdn', 'recipient']) => 'This phone number is not valid. Check it on the parent’s record.',
             Str::contains($error, ['dnd', 'do not disturb', 'blacklist']) => 'This number blocks promotional texts (DND). Ask the parent to use email or WhatsApp.',
