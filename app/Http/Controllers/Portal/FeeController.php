@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Student;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -30,9 +31,9 @@ class FeeController extends Controller
         try {
             return redirect()->away($start->handle($invoice->load('student'), $request->user()));
         } catch (ValidationException $exception) {
-            return back()->with('status', $exception->validator->errors()->first());
-        } catch (RequestException) {
-            return back()->with('status', 'Online payment is not available right now. Please try again in a few minutes, or pay at the school.');
+            return back()->with('status', $exception->validator->errors()->first())->with('status_tone', 'danger');
+        } catch (RequestException|ConnectionException) {
+            return back()->with('status', 'Online payment is not available right now. Please try again in a few minutes, or pay at the school.')->with('status_tone', 'danger');
         }
     }
 
@@ -52,9 +53,9 @@ class FeeController extends Controller
         try {
             return redirect()->away($start->forStudent($student, $email, $guardian, route('school.portal.payments.callback'), $user));
         } catch (ValidationException $exception) {
-            return back()->with('status', $exception->validator->errors()->first());
-        } catch (RequestException) {
-            return back()->with('status', 'Online payment is not available right now. Please try again in a few minutes, or pay at the school.');
+            return back()->with('status', $exception->validator->errors()->first())->with('status_tone', 'danger');
+        } catch (RequestException|ConnectionException) {
+            return back()->with('status', 'Online payment is not available right now. Please try again in a few minutes, or pay at the school.')->with('status_tone', 'danger');
         }
     }
 
@@ -74,10 +75,12 @@ class FeeController extends Controller
         $child = $payment?->student_id ? $payment->student()->first() : null;
         $destination = $child ? route('school.portal.child', $child).'#fees' : route('school.portal');
 
-        return redirect($destination)->with('status', match ($payment?->status) {
-            PaymentStatus::Confirmed => 'Thank you. '.Money::format($payment->amount).' received, receipt '.$payment->receipt_no.'.',
-            PaymentStatus::Failed => 'The payment did not go through. Nothing was taken; you can try again.',
-            default => 'We are waiting for Paystack to confirm your payment. It will show here within a few minutes.',
-        });
+        return redirect($destination)
+            ->with('status', match ($payment?->status) {
+                PaymentStatus::Confirmed => 'Thank you. '.Money::format($payment->amount).' received, receipt '.$payment->receipt_no.'.',
+                PaymentStatus::Failed => 'The payment did not go through. Nothing was taken; you can try again.',
+                default => 'We are waiting for Paystack to confirm your payment. It will show here within a few minutes.',
+            })
+            ->with('status_tone', $payment?->status === PaymentStatus::Confirmed ? 'ok' : 'danger');
     }
 }

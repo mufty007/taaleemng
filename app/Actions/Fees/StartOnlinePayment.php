@@ -15,6 +15,7 @@ use App\Support\Payments\Paystack;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Throwable;
 
 /**
  * A parent pays an invoice online: record a pending payment and get the
@@ -36,7 +37,8 @@ class StartOnlinePayment
         return $this->start(
             student: $invoice->student,
             amount: $amount,
-            email: $payer->email ?? preg_replace('/\D/', '', (string) $payer->phone).'@parents.taaleem.ng',
+            email: (string) $payer->email,
+            phone: $payer->phone ?? $payer->guardianRecord()?->phone,
             guardianId: $payer->guardianRecord()?->id,
             callbackUrl: route('school.portal.payments.callback'),
             meta: ['invoice_no' => $invoice->invoice_no, 'payer_user_id' => $payer->id],
@@ -59,6 +61,7 @@ class StartOnlinePayment
             student: $student,
             amount: $statement->owed(),
             email: $email,
+            phone: $guardian?->phone ?? $payer?->phone,
             guardianId: $guardian?->id,
             callbackUrl: $callbackUrl ?? route('pay.callback'),
             meta: array_filter([
@@ -73,7 +76,7 @@ class StartOnlinePayment
     /**
      * @param  array<string, mixed>  $meta
      */
-    private function start(Student $student, int $amount, string $email, ?int $guardianId, string $callbackUrl, array $meta): string
+    private function start(Student $student, int $amount, string $email, ?string $phone, ?int $guardianId, string $callbackUrl, array $meta): string
     {
         if (! $this->paystack->isConfigured()) {
             throw ValidationException::withMessages(['invoice' => 'Online payments are not available right now. Pay at the bursary instead.']);
@@ -97,18 +100,24 @@ class StartOnlinePayment
             'meta' => $meta,
         ]);
 
-        $checkout = $this->paystack->initialize(
-            email: $email,
-            amount: $amount,
-            reference: $payment->reference,
-            callbackUrl: $callbackUrl,
-            metadata: [
-                'school' => $school->name,
-                'student' => $student->fullName(),
-                'invoice_no' => $meta['invoice_no'] ?? null,
-            ],
-            subaccount: filled($subaccount) ? (string) $subaccount : null,
-        );
+        try {
+            $checkout = $this->paystack->initialize(
+                email: $this->paystack->checkoutEmail($email, $phone),
+                amount: $amount,
+                reference: $payment->reference,
+                callbackUrl: $callbackUrl,
+                metadata: [
+                    'school' => $school->name,
+                    'student' => $student->fullName(),
+                    'invoice_no' => $meta['invoice_no'] ?? null,
+                ],
+                subaccount: filled($subaccount) ? (string) $subaccount : null,
+            );
+        } catch (Throwable $exception) {
+            $payment->update(['status' => PaymentStatus::Failed]);
+
+            throw $exception;
+        }
 
         return $checkout['authorization_url'];
     }

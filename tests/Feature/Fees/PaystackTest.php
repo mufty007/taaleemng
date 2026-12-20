@@ -67,7 +67,7 @@ it('sends the parent to Paystack with a pending payment for the balance', functi
 
     Http::assertSent(fn (HttpRequest $request) => $request->url() === 'https://api.paystack.test/transaction/initialize'
         && $request['amount'] === 150_000_00
-        && $request['email'] === 'amina@family.test'
+        && $request['email'] === preg_replace('/\D/', '', (string) $this->parent->phone).'@parents.taaleem.ng'
         && $request['subaccount'] === 'ACCT_school123'
         && $request['callback_url'] === route('school.portal.payments.callback', $this->school)
         && $request->hasHeader('Authorization', 'Bearer sk_test_secret'));
@@ -174,6 +174,42 @@ it('confirms a payment that succeeds with another card after a failed attempt', 
     expect($payment->fresh())
         ->status->toBe(PaymentStatus::Confirmed)
         ->receipt_no->not->toBeNull();
+});
+
+it('sends Paystack a phone fallback email when the parent signs in with a demo address', function () {
+    ($this->fakePaystack)();
+
+    $this->actingAs($this->parent)->post(route('school.portal.children.pay', [$this->school, $this->enrolled->student]))
+        ->assertRedirect('https://checkout.paystack.com/abc123');
+
+    Http::assertSent(fn (HttpRequest $request) => $request->url() === 'https://api.paystack.test/transaction/initialize'
+        && $request['email'] === preg_replace('/\D/', '', (string) $this->parent->phone).'@parents.taaleem.ng');
+});
+
+it('keeps a real parent email on the Paystack checkout', function () {
+    $this->parent->update(['email' => 'amina.bello@family.ng']);
+    ($this->fakePaystack)();
+
+    $this->actingAs($this->parent)->post(route('school.portal.invoices.pay', [$this->school, $this->invoice]))
+        ->assertRedirect('https://checkout.paystack.com/abc123');
+
+    Http::assertSent(fn (HttpRequest $request) => $request->url() === 'https://api.paystack.test/transaction/initialize'
+        && $request['email'] === 'amina.bello@family.ng');
+});
+
+it('tells the parent when Paystack cannot start checkout, and marks that payment failed', function () {
+    Http::fake([
+        'api.paystack.test/transaction/initialize' => Http::response(['status' => false, 'message' => 'Invalid'], 400),
+    ]);
+
+    $this->actingAs($this->parent)
+        ->from(route('school.portal.child', [$this->school, $this->enrolled->student]))
+        ->post(route('school.portal.invoices.pay', [$this->school, $this->invoice]))
+        ->assertRedirect(route('school.portal.child', [$this->school, $this->enrolled->student]))
+        ->assertSessionHas('status', 'Online payment is not available right now. Please try again in a few minutes, or pay at the school.')
+        ->assertSessionHas('status_tone', 'danger');
+
+    expect(inSchool($this->school, fn () => Payment::query()->sole()->status))->toBe(PaymentStatus::Failed);
 });
 
 it('only lets the child’s own parent pay, and only when Paystack is set up', function () {

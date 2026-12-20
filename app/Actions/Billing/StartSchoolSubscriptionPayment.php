@@ -27,7 +27,10 @@ class StartSchoolSubscriptionPayment
         abort_unless($invoice->amount > 0, 422, 'This invoice has nothing to pay.');
 
         $reference = $invoice->paystack_reference ?: 'tal-sub-'.$invoice->ulid.'-'.Str::lower(Str::random(8));
-        $email = $payer->email ?: $invoice->school->email ?: 'billing@taaleem.ng';
+        $email = $this->paystack->checkoutEmail(
+            $payer->email ?: $invoice->school->email ?: 'billing@taaleem.ng',
+            $payer->phone ?: $invoice->school->phone,
+        );
 
         $checkout = $this->paystack->initialize(
             $email,

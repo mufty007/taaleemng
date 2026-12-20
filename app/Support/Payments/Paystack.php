@@ -4,6 +4,7 @@ namespace App\Support\Payments;
 
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /**
  * Platform Paystack: fee checkout and school payout subaccounts.
@@ -25,6 +26,35 @@ class Paystack
     public function isLive(): bool
     {
         return str_starts_with((string) config('services.paystack.secret_key'), 'sk_live_');
+    }
+
+    /**
+     * Paystack rejects reserved demo domains such as family.test. Use a real-looking
+     * fallback so checkout can still open for those accounts.
+     */
+    public function checkoutEmail(?string $email, ?string $phone = null): string
+    {
+        $email = Str::lower(trim((string) $email));
+
+        if ($this->acceptsCheckoutEmail($email)) {
+            return $email;
+        }
+
+        $digits = preg_replace('/\D/', '', (string) $phone) ?: 'parent';
+
+        return $digits.'@parents.taaleem.ng';
+    }
+
+    public function acceptsCheckoutEmail(string $email): bool
+    {
+        if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
+            return false;
+        }
+
+        $domain = Str::lower((string) substr(strrchr($email, '@') ?: '', 1));
+        $tld = Str::lower((string) substr(strrchr($domain, '.') ?: '', 1));
+
+        return $tld !== '' && ! in_array($tld, ['test', 'example', 'invalid', 'localhost', 'local'], true);
     }
 
     /**

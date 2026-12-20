@@ -15,6 +15,7 @@ use App\Support\Marketing\CompanyDetails;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
 use App\Support\Tenancy\CurrentSchool;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -42,9 +43,9 @@ class SubscriptionPaymentController extends Controller
         try {
             return redirect()->away($start->handle($invoice, $request->user()));
         } catch (ValidationException $exception) {
-            return back()->with('status', $exception->validator->errors()->first());
-        } catch (RequestException) {
-            return back()->with('status', 'Online payment is not available right now. Try again shortly, or pay by transfer.');
+            return back()->with('status', $exception->validator->errors()->first())->with('status_tone', 'danger');
+        } catch (RequestException|ConnectionException) {
+            return back()->with('status', 'Online payment is not available right now. Try again shortly, or pay by transfer.')->with('status_tone', 'danger');
         }
     }
 
@@ -80,9 +81,10 @@ class SubscriptionPaymentController extends Controller
 
         try {
             return redirect()->away($start->handle($invoice, $request->user()));
-        } catch (RequestException) {
+        } catch (RequestException|ConnectionException) {
             return redirect()->to(route('school.settings.edit').'#subscription')
-                ->with('status', 'Paystack could not be reached. Your invoice '.$invoice->number.' is saved — try “Pay online” again shortly.');
+                ->with('status', 'Paystack could not be reached. Your invoice '.$invoice->number.' is saved — try “Pay online” again shortly.')
+                ->with('status_tone', 'danger');
         }
     }
 
@@ -112,8 +114,9 @@ class SubscriptionPaymentController extends Controller
 
         try {
             return redirect()->away($start->handle($invoice, $request->user()));
-        } catch (RequestException) {
-            return $back->with('status', 'Paystack could not be reached. Your invoice '.$invoice->number.' is saved. Try “Pay online” again shortly.');
+        } catch (RequestException|ConnectionException) {
+            return $back->with('status', 'Paystack could not be reached. Your invoice '.$invoice->number.' is saved. Try “Pay online” again shortly.')
+                ->with('status_tone', 'danger');
         }
     }
 

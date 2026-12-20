@@ -126,13 +126,13 @@ it('opens the pay link without signing in and sends the payer to Paystack for th
         ->assertSee('Pay ₦150,000 now')
         ->assertSee('amina@family.test');
 
-    $this->post($link, ['email' => 'Payer@Example.test'])->assertRedirect('https://checkout.paystack.com/abc123');
+    $this->post($link, ['email' => 'Payer@Example.com'])->assertRedirect('https://checkout.paystack.com/abc123');
 
     $payment = inSchool($this->school, fn () => Payment::query()->sole());
     expect($payment->status)->toBe(PaymentStatus::Pending)->and($payment->amount)->toBe(150_000_00);
 
     Http::assertSent(fn (HttpRequest $request) => $request->url() === 'https://api.paystack.test/transaction/initialize'
-        && $request['email'] === 'payer@example.test'
+        && $request['email'] === 'payer@example.com'
         && $request['callback_url'] === route('pay.callback', ['school' => 'greenfield']));
 
     $this->get(route('pay.callback', ['school' => 'greenfield', 'reference' => $payment->reference]))

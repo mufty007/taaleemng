@@ -10,6 +10,7 @@ use App\Support\Finance\FeeStatement;
 use App\Support\Payments\Paystack;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -49,7 +50,7 @@ class PayLinkController extends Controller
             return redirect()->away($start->forStudent($student, Str::lower($data['email']), $this->guardian($student)));
         } catch (ValidationException $exception) {
             return back()->withInput()->with('status', $exception->validator->errors()->first());
-        } catch (RequestException) {
+        } catch (RequestException|ConnectionException) {
             return back()->withInput()->with('status', 'Online payment is not available right now. Please try again in a few minutes, or pay at the school.');
         }
     }
