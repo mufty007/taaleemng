@@ -170,7 +170,11 @@ class School extends Model
 
     public function logoUrl(): ?string
     {
-        return $this->logo_path ? Storage::disk('public')->url($this->logo_path) : null;
+        if (! $this->logo_path || ! Storage::disk('public')->exists($this->logo_path)) {
+            return null;
+        }
+
+        return '/storage/'.ltrim(str_replace('\\', '/', $this->logo_path), '/');
     }
 
     public function initials(): string

@@ -3,10 +3,13 @@
 namespace App\Support\Attendance;
 
 use App\Enums\AttendanceStatus;
+use App\Enums\PeriodKind;
 use App\Models\AcademicSession;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceRegisterReopen;
 use App\Models\ClassArm;
 use App\Models\Enrolment;
+use App\Models\Period;
 use App\Models\Term;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -48,8 +51,60 @@ final class ClassRegister
                 'note' => $records->get($enrolment->id)->note ?? '',
                 'rate' => $summary[$enrolment->id]['rate'] ?? null,
             ])->values(),
-            $term === null || $term->isClosed() || $date->isFuture() || $date->isWeekend(),
+            self::isLocked($arm, $date, $term),
         );
+    }
+
+    public static function isLocked(ClassArm $arm, Carbon $date, ?Term $term = null): bool
+    {
+        $term ??= self::termFor($date);
+
+        if ($term === null || $term->isClosed() || $date->isFuture() || $date->isWeekend()) {
+            return true;
+        }
+
+        return self::termHasEnded($term) && ! self::isReopened($arm, $date);
+    }
+
+    public static function termHasEnded(?Term $term): bool
+    {
+        return $term !== null && today()->gt($term->ends_on);
+    }
+
+    public static function isReopened(ClassArm $arm, Carbon $date): bool
+    {
+        return AttendanceRegisterReopen::query()
+            ->where('class_arm_id', $arm->id)
+            ->whereDate('date', $date)
+            ->exists();
+    }
+
+    /**
+     * The first lesson of the school day has finished, so a missing register is late.
+     */
+    public static function firstLessonHasEnded(): bool
+    {
+        $first = Period::query()->where('kind', PeriodKind::Lesson)->orderBy('position')->orderBy('starts_at')->first();
+
+        if ($first === null) {
+            return now()->hour >= 9;
+        }
+
+        return now()->format('H:i:s') >= substr((string) $first->ends_at, 0, 8);
+    }
+
+    /**
+     * The next weekday after today, for empty “no school today” pages.
+     */
+    public static function nextSchoolDay(?Carbon $from = null): Carbon
+    {
+        $day = ($from ?? today())->copy()->addDay()->startOfDay();
+
+        while ($day->isWeekend()) {
+            $day->addDay();
+        }
+
+        return $day;
     }
 
     /**

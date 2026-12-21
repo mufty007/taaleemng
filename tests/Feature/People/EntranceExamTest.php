@@ -253,7 +253,7 @@ it('takes typed scores for a paper exam and copies the percentage onto the appli
 
     $this->actingAs($this->admin)->get(route('school.admissions.exams.show', [$this->school, $exam]))
         ->assertOk()
-        ->assertSeeInOrder(['YUSUF Aisha', '85%', 'Passed', 'YUSUF Musa', '37.5%', 'Below pass'])
+        ->assertSeeInOrder(['Aisha Yusuf', '85%', 'Passed', 'Musa Yusuf', '37.5%', 'Below pass'])
         ->assertSee('selected = '.Js::from(collect([$first->ulid])), false)
         ->assertDontSee('@js', false);
 

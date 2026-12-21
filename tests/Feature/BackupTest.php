@@ -18,3 +18,17 @@ it('writes a nightly backup the Health page can show', function () {
 
     File::deleteDirectory($directory);
 });
+
+it('shows Problem when no backup ran in the last 26 hours', function () {
+    $directory = storage_path('framework/testing/backups-'.uniqid());
+    config(['taaleem.backup_path' => $directory]);
+    File::ensureDirectoryExists($directory);
+    $file = $directory.'/db-old.sql.gz';
+    File::put($file, 'old');
+    touch($file, now()->subHours(27)->getTimestamp());
+
+    expect(Health::backups()['status'])->toBe('fail')
+        ->and(Health::backups()['detail'])->toContain('No backup ran in the last 26 hours');
+
+    File::deleteDirectory($directory);
+});

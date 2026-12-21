@@ -21,7 +21,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * The timetable: the bell schedule, each class's week (built by hand or filled
@@ -59,7 +58,18 @@ class TimetableController extends Controller
                 'target' => Timetable::weeklyTarget($classSubject),
             ]),
             'canManage' => $canManage,
+            'schoolClashes' => $canManage ? Timetable::schoolClashes() : collect(),
         ]);
+    }
+
+    private function refusedSlot(string $message, ClassSubject $classSubject, int $day): JsonResponse
+    {
+        return response()->json([
+            'message' => $message,
+            'errors' => ['class_subject_id' => [$message]],
+            'free_slots' => Timetable::freeSlots($classSubject, $day),
+            'reverted' => true,
+        ], 422);
     }
 
     public function teacher(Request $request, Staff $staff): View
@@ -100,20 +110,24 @@ class TimetableController extends Controller
 
         abort_unless(Period::query()->findOrFail($data['period_id'])->kind->isLesson(), 422, 'Breaks can’t have lessons.');
 
-        $classSubject = ClassSubject::query()->with(['subject', 'teacher'])->findOrFail($data['class_subject_id']);
+        $classSubject = ClassSubject::query()->with(['subject', 'teacher.school', 'school'])->findOrFail($data['class_subject_id']);
 
         if ($clash = Timetable::clash($classSubject, $slot['day'], $slot['period_id'])) {
-            throw ValidationException::withMessages([
-                'class_subject_id' => "{$classSubject->teacher?->fullName()} already teaches {$clash->classArm->displayName()} then.",
-            ]);
+            return $this->refusedSlot(
+                "{$classSubject->teacher?->fullName()} already teaches {$clash->classArm->displayName()} then. The dropdown went back.",
+                $classSubject,
+                $slot['day'],
+            );
         }
 
         $period = Period::query()->findOrFail($slot['period_id']);
 
         if ($other = Timetable::otherSchoolClash($classSubject, $slot['day'], $period)) {
-            throw ValidationException::withMessages([
-                'class_subject_id' => "{$classSubject->teacher?->fullName()} already teaches {$other['class']} at {$other['school']} then.",
-            ]);
+            return $this->refusedSlot(
+                "{$classSubject->teacher?->fullName()} already teaches {$other['class']} at {$other['school']} then. The dropdown went back.",
+                $classSubject,
+                $slot['day'],
+            );
         }
 
         TimetableEntry::query()->updateOrCreate($slot, ['class_subject_id' => $classSubject->id]);

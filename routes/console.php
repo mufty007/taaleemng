@@ -13,3 +13,6 @@ Schedule::command('taaleem:heartbeat')->everyMinute();
 
 // Nightly database and files backup. Health shows the newest copy.
 Schedule::command('taaleem:backup')->dailyAt('02:30')->timezone('Africa/Lagos')->withoutOverlapping()->onOneServer();
+
+// Confirm waiting Paystack fee payments, or close them after 24 hours.
+Schedule::command('taaleem:settle-pending-payments')->hourly()->withoutOverlapping()->onOneServer();

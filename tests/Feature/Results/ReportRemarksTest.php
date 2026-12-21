@@ -56,7 +56,7 @@ it('lets the form teacher record attendance, ratings and a comment', function ()
 
     $this->actingAs($this->formTeacher->user)->get(route('school.remarks.edit', [$this->school, $this->arm]))
         ->assertOk()
-        ->assertSee('BELLO Aisha')
+        ->assertSee('Aisha Bello')
         ->assertSee('Aisha is diligent', escape: false);
 
     ($this->saveRemarks)($this->formTeacher->user, [

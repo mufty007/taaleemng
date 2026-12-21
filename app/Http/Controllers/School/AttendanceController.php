@@ -4,15 +4,15 @@ namespace App\Http\Controllers\School;
 
 use App\Actions\Attendance\MarkRemainingPresent;
 use App\Enums\AttendanceStatus;
-use App\Enums\MessageKind;
+use App\Enums\SchoolRole;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicSession;
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceRegisterReopen;
 use App\Models\ClassArm;
 use App\Models\User;
 use App\Support\Attendance\ClassRegister;
 use App\Support\Messaging\ParentMessages;
-use App\Support\Messaging\ParentMessenger;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -132,6 +132,10 @@ class AttendanceController extends Controller
             throw ValidationException::withMessages(['date' => "{$term->name} is closed. Ask an admin to reopen it to change the register."]);
         }
 
+        if (ClassRegister::isLocked($classArm, $date, $term)) {
+            throw ValidationException::withMessages(['date' => 'This term has ended. Ask a school admin to open the register again.']);
+        }
+
         $enrolmentIds = ClassRegister::enrolments($classArm, $term)->pluck('id')->all();
 
         $data = $request->validate([
@@ -152,7 +156,7 @@ class AttendanceController extends Controller
         });
 
         // Today's register: tell the parents of children marked absent (after a short wait, in case it is corrected).
-        if ($date->isToday() && ParentMessenger::wants(MessageKind::AbsenceAlert)) {
+        if ($date->isToday()) {
             $absent = AttendanceRecord::query()
                 ->with('enrolment.student')
                 ->where('class_arm_id', $classArm->id)
@@ -167,7 +171,35 @@ class AttendanceController extends Controller
             }
         }
 
+        if (ClassRegister::termHasEnded($term)) {
+            activity('attendance')->performedOn($classArm)->causedBy($user)
+                ->log("changed {$classArm->displayName()} register for {$date->toDateString()} after term end");
+        }
+
         return response()->json(['saved' => count($data['records'])]);
+    }
+
+    /**
+     * A school admin opens a register that locked when the term ended.
+     */
+    public function reopen(Request $request, ClassArm $classArm): RedirectResponse
+    {
+        abort_unless($request->user()->hasRole(SchoolRole::SchoolAdmin->value), 403);
+
+        $date = ClassRegister::schoolDay((string) $request->input('date', $request->query('date')));
+        $term = ClassRegister::termFor($date);
+
+        abort_unless($term !== null && ClassRegister::termHasEnded($term), 422, 'This register is not locked by the term end.');
+
+        AttendanceRegisterReopen::query()->updateOrCreate(
+            ['class_arm_id' => $classArm->id, 'date' => $date->toDateString()],
+            ['reopened_by' => $request->user()->id, 'reopened_at' => now()],
+        );
+
+        activity('attendance')->performedOn($classArm)->causedBy($request->user())
+            ->log("reopened {$classArm->displayName()} register for {$date->toDateString()}");
+
+        return back()->with('status', "{$classArm->displayName()} register for {$date->format('j M Y')} is open again.");
     }
 
     public static function canTake(User $user, ClassArm $classArm): bool

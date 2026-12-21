@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $published_at
  * @property Carbon|null $expires_at
  */
-#[Fillable(['title', 'body', 'audience', 'class_arm_id', 'is_pinned', 'published_at', 'expires_at', 'created_by'])]
+#[Fillable(['title', 'body', 'audience', 'class_arm_id', 'recipient_user_id', 'is_pinned', 'published_at', 'expires_at', 'created_by'])]
 class Announcement extends Model
 {
     use BelongsToSchool, HasUlids;
@@ -92,9 +92,12 @@ class Announcement extends Model
     public function scopeVisibleTo(Builder $query, User $user): void
     {
         $query->where('published_at', '<=', now())
-            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()));
+            ->where(fn (Builder $query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
+            ->where(fn (Builder $query) => $query->whereNull('recipient_user_id')->orWhere('recipient_user_id', $user->id));
 
         if ($user->can('academics.manage')) {
+            $query->whereNull('recipient_user_id');
+
             return;
         }
 
@@ -118,8 +121,12 @@ class Announcement extends Model
         ]));
 
         $query->where(fn (Builder $query) => $query
-            ->whereIn('audience', $audiences)
-            ->orWhere(fn (Builder $query) => $query->where('audience', AnnouncementAudience::ClassArm)->whereIn('class_arm_id', $classIds)));
+            ->where('recipient_user_id', $user->id)
+            ->orWhere(fn (Builder $query) => $query
+                ->whereNull('recipient_user_id')
+                ->where(fn (Builder $query) => $query
+                    ->whereIn('audience', $audiences)
+                    ->orWhere(fn (Builder $query) => $query->where('audience', AnnouncementAudience::ClassArm)->whereIn('class_arm_id', $classIds)))));
     }
 
     /**

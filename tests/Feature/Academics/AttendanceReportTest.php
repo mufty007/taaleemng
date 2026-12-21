@@ -65,7 +65,7 @@ it('shows the office term rates, chronic absentees and staff presence', function
         ->assertOk()
         ->assertSee('Term report')
         ->assertSee('Chronic absentees')
-        ->assertSee('OKAFOR Chidi')
+        ->assertSee('Chidi Okafor')
         ->assertSee($this->teacher->fullName())
         ->assertSee('JSS 1A');
 

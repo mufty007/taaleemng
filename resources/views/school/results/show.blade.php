@@ -28,7 +28,16 @@
                 <x-button variant="secondary" icon="message-square-text" :href="route('school.remarks.edit', [$arm, 'term' => $term->id])">Remarks</x-button>
             @endif
             @can('results.publish')
-                <form method="POST" action="{{ route('school.results.publish', [$arm, 'term' => $term->id]) }}">
+                <form
+                    method="POST"
+                    action="{{ route('school.results.publish', [$arm, 'term' => $term->id]) }}"
+                    @unless ($publication)
+                        data-confirm="Publish {{ $arm->displayName() }} {{ $term->name }} results? {{ $parentCount }} {{ \Illuminate\Support\Str::plural('parent', $parentCount) }} will get a message."
+                        data-confirm-title="Publish results?"
+                        data-confirm-action="Publish"
+                        data-confirm-tone="brand"
+                    @endunless
+                >
                     @csrf
                     @if ($publication)
                         <x-button variant="secondary" icon="eye">Published · withdraw</x-button>

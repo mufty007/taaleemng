@@ -72,7 +72,7 @@ it('shows a teacher the broadsheet of their own class only', function () {
     inSchool($this->school, fn () => $this->arm->classSubjects()->first()->update(['teacher_id' => $teacher->id]));
     $otherArm = inSchool($this->school, fn () => ClassArm::query()->whereHas('level', fn ($query) => $query->where('name', 'SSS 1'))->where('name', 'A')->sole());
 
-    $this->actingAs($teacher->user)->get(route('school.results.show', [$this->school, $this->arm]))->assertOk()->assertSee('BELLO Aisha');
+    $this->actingAs($teacher->user)->get(route('school.results.show', [$this->school, $this->arm]))->assertOk()->assertSee('Aisha Bello');
     $this->actingAs($teacher->user)->get(route('school.results.show', [$this->school, $otherArm]))->assertForbidden();
     $this->actingAs($teacher->user)->post(route('school.results.publish', [$this->school, $this->arm]))->assertForbidden();
 });

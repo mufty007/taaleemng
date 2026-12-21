@@ -155,11 +155,11 @@ class Student extends Model
     }
 
     /**
-     * Surname first, the way Nigerian school registers list students.
+     * First name first, the same order as the rest of the app.
      */
     public function registerName(): string
     {
-        return trim(Str::upper($this->last_name).' '.$this->first_name.' '.($this->middle_name ?? ''));
+        return $this->fullName();
     }
 
     public function initials(): string

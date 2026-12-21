@@ -28,7 +28,7 @@ use Illuminate\Support\Carbon;
  */
 final class ParentMessages
 {
-    public function __construct(private ParentMessenger $messenger, private CurrentSchool $currentSchool) {}
+    public function __construct(private ParentMessenger $messenger, private ParentAlerts $alerts, private CurrentSchool $currentSchool) {}
 
     /**
      * "Payment received": after the bursar records money, or a parent pays online.
@@ -40,6 +40,12 @@ final class ParentMessages
         $balance = FeeStatement::for($student)->owed();
         $amount = Money::format($payment->amount);
 
+        $this->alerts->send(
+            $student,
+            "Payment received: {$amount} for {$student->fullName()}",
+            "{$school->name} has received {$amount} for {$student->fullName()}’s school fees. Receipt number {$payment->receipt_no}. ".($balance > 0 ? 'The balance still owed is '.Money::format($balance).'.' : 'All invoices issued so far are paid in full.'),
+        );
+
         return $this->messenger->send($student, MessageKind::PaymentReceipt, new ParentMessage(
             subject: "Payment received: {$amount} for {$student->fullName()}",
             paragraphs: [
@@ -49,6 +55,33 @@ final class ParentMessages
             sms: $this->short("{$school->name}: received ".self::smsMoney($payment->amount)." for {$student->first_name}, receipt {$payment->receipt_no}. ".($balance > 0 ? 'Balance: '.self::smsMoney($balance).'.' : 'Fees fully paid. Thank you.')),
             actionText: 'View the receipt',
             actionUrl: route('school.payments.receipt', ['school' => $school->slug, 'payment' => $payment]),
+        ), $payment, $by);
+    }
+
+    /**
+     * "Payment reversed": when an admin undoes a receipt. Always shown in the notice bell.
+     */
+    public function paymentReversed(Payment $payment, string $reason, ?User $by = null): int
+    {
+        $school = $this->school();
+        $student = $payment->student;
+        $balance = FeeStatement::for($student)->owed();
+        $amount = Money::format($payment->amount);
+
+        $this->alerts->send(
+            $student,
+            "Payment reversed: receipt {$payment->receipt_no}",
+            "{$school->name} reversed receipt {$payment->receipt_no} for {$amount}. Reason: {$reason}. The amount now owed is ".Money::format($balance).'.',
+        );
+
+        return $this->messenger->send($student, MessageKind::PaymentReversed, new ParentMessage(
+            subject: "Payment reversed: receipt {$payment->receipt_no}",
+            paragraphs: [
+                "{$school->name} has reversed receipt {$payment->receipt_no} for {$amount}, paid for {$student->fullName()}.",
+                "Reason: {$reason}.",
+                'The amount now owed is '.Money::format($balance).'.',
+            ],
+            sms: $this->short("{$school->name}: receipt {$payment->receipt_no} for ".self::smsMoney($payment->amount)." was reversed. Reason: {$reason}. Now owed: ".self::smsMoney($balance).'.'),
         ), $payment, $by);
     }
 
@@ -70,6 +103,12 @@ final class ParentMessages
         foreach ($enrolments as $enrolment) {
             $student = $enrolment->student;
             $link = ReportCard::link($school, $student, $term);
+
+            $this->alerts->send(
+                $student,
+                "{$student->first_name}’s {$term->name} results are out",
+                "{$student->fullName()}’s {$term->name} report card ({$classArm->displayName()}) is ready. Open it from the child’s page. The link asks for the phone number you gave the school.",
+            );
 
             $queued += $this->messenger->send($student, MessageKind::ResultsPublished, new ParentMessage(
                 subject: "{$student->first_name}’s {$term->name} results are out",
@@ -94,6 +133,12 @@ final class ParentMessages
     {
         $school = $this->school();
         $day = Carbon::parse($record->date)->format('l j F');
+
+        $this->alerts->send(
+            $student,
+            "{$student->first_name} was marked absent today",
+            "{$student->fullName()} was marked absent from school on {$day}. If you know why, please let the school know.",
+        );
 
         return $this->messenger->send($student, MessageKind::AbsenceAlert, new ParentMessage(
             subject: "{$student->first_name} was marked absent today",

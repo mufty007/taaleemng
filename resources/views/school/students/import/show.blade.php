@@ -113,7 +113,7 @@
                                     <tr class="border-t border-line">
                                         <td class="px-5 py-2.5 text-sm text-muted">{{ $row['line'] }}</td>
                                         <td class="px-3 py-2.5 font-medium">
-                                            {{ str($row['student']['last_name'])->upper() }} {{ $row['student']['first_name'] }} {{ $row['student']['middle_name'] ?? '' }}
+                                            {{ trim(implode(' ', array_filter([$row['student']['first_name'], $row['student']['middle_name'] ?? null, $row['student']['last_name']]))) }}
                                             <span class="block font-mono text-xs font-normal text-muted">{{ $row['student']['admission_no'] ?? 'Number given on import' }}</span>
                                         </td>
                                         <td class="px-3 py-2.5">{{ $classNames[$row['class_arm_id']] ?? '—' }}</td>

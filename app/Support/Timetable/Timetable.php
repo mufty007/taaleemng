@@ -199,6 +199,85 @@ final class Timetable
     }
 
     /**
+     * Periods this teacher can still take on that weekday, here and at their other schools.
+     *
+     * @return list<string>
+     */
+    public static function freeSlots(ClassSubject $classSubject, int $day): array
+    {
+        $teacher = $classSubject->teacher;
+
+        if ($teacher === null) {
+            return [];
+        }
+
+        $slots = self::freeSlotsAtSchool($teacher, $day, (string) $classSubject->school?->name ?: 'This school');
+
+        if ($teacher->user_id === null) {
+            return $slots;
+        }
+
+        $others = Staff::query()->withoutGlobalScopes()
+            ->with('school')
+            ->where('user_id', $teacher->user_id)
+            ->where('school_id', '!=', $teacher->school_id)
+            ->whereNull('deleted_at')
+            ->get();
+
+        foreach ($others as $other) {
+            $slots = [...$slots, ...self::freeSlotsAtSchool($other, $day, (string) $other->school?->name)];
+        }
+
+        return $slots;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function freeSlotsAtSchool(Staff $staff, int $day, string $schoolName): array
+    {
+        $periods = Period::query()->withoutGlobalScopes()
+            ->where('school_id', $staff->school_id)
+            ->orderBy('position')
+            ->orderBy('starts_at')
+            ->get()
+            ->filter(fn (Period $period) => $period->kind->isLesson());
+
+        $busy = TimetableEntry::query()->withoutGlobalScopes()
+            ->with(['period' => fn ($query) => $query->withoutGlobalScopes()])
+            ->where('day', $day)
+            ->whereHas('classSubject', fn ($query) => $query->withoutGlobalScopes()->where('teacher_id', $staff->id))
+            ->get();
+
+        return $periods
+            ->reject(fn (Period $period) => $busy->contains(fn (TimetableEntry $entry) => $entry->period !== null
+                && $entry->period->starts_at < $period->ends_at
+                && $period->starts_at < $entry->period->ends_at))
+            ->map(fn (Period $period) => "{$schoolName} · ".(Period::DAYS[$day] ?? 'Day')." {$period->name} ({$period->times()})")
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Every clash between this school's teachers and their other schools.
+     *
+     * @return Collection<int, array{teacher: string, day: int, here: TimetableEntry, school: string, starts_at: string, ends_at: string, class: string}>
+     */
+    public static function schoolClashes(): Collection
+    {
+        return Staff::query()
+            ->whereNotNull('user_id')
+            ->orderBy('last_name')
+            ->orderBy('first_name')
+            ->get()
+            ->flatMap(fn (Staff $staff) => self::otherSchoolClashes($staff)->map(fn (array $clash) => [
+                ...$clash,
+                'teacher' => $staff->fullName(),
+            ]))
+            ->values();
+    }
+
+    /**
      * How many lessons a week a subject usually gets.
      */
     public static function weeklyTarget(ClassSubject $classSubject): int

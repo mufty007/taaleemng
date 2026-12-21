@@ -34,6 +34,10 @@ final class MarkRemainingPresent
             throw ValidationException::withMessages(['date' => "{$term->name} is closed. Ask an admin to reopen it to change the register."]);
         }
 
+        if (ClassRegister::termHasEnded($term)) {
+            throw ValidationException::withMessages(['date' => 'This term has ended. Open each class register before changing it.']);
+        }
+
         $students = 0;
         $classes = 0;
         $staff = 0;

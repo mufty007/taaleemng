@@ -41,7 +41,8 @@ it('checks a list, then enrols it on the queue and hands out the logins once', f
     $this->actingAs($this->admin)->get(route('school.students.import.show', [$this->school, $import]))
         ->assertOk()
         ->assertSee('Import 3 students')
-        ->assertSee('BELLO Aisha')
+        ->assertSee('Aisha Bello')
+        ->assertDontSee('BELLO Aisha')
         ->assertSee('Pry 4A');
 
     $this->actingAs($this->admin)->post(route('school.students.import.start', [$this->school, $import]))->assertRedirect();

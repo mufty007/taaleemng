@@ -116,10 +116,10 @@ it('ranks candidates by total, shares tied positions and leaves out those with n
 
     $this->actingAs($this->principal)->get(route('school.special-exams.show', [$this->school, ($this->exam)()]))
         ->assertOk()
-        ->assertSeeInOrder(['BELLO Aisha', 'OKAFOR Chidi', 'ADE Tunde'])
+        ->assertSeeInOrder(['Aisha Bello', 'Chidi Okafor', 'Tunde Ade'])
         ->assertSee('130 / 200');
     $this->actingAs($this->principal)->get(route('school.special-exams.print', [$this->school, ($this->exam)()]))->assertOk()->assertSee('Exams officer');
-    $this->actingAs($this->principal)->get(route('school.special-exams.slips', [$this->school, ($this->exam)()]))->assertOk()->assertSee('1st of 2')->assertDontSee('ADE Tunde');
+    $this->actingAs($this->principal)->get(route('school.special-exams.slips', [$this->school, ($this->exam)()]))->assertOk()->assertSee('1st of 2')->assertDontSee('Tunde Ade');
 });
 
 it('shows results on the portal only once they are published', function () {

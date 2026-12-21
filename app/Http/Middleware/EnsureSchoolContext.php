@@ -39,6 +39,7 @@ class EnsureSchoolContext
         $request->route()->forgetParameter('school');
 
         $this->touchMembership($request, $school);
+        $this->rememberSchool($request, $school);
 
         return $next($request);
     }
@@ -59,5 +60,14 @@ class EnsureSchoolContext
 
         $request->user()->schools()->updateExistingPivot($school->id, ['last_active_at' => now()]);
         $request->session()->put($key, now()->getTimestamp());
+    }
+
+    private function rememberSchool(Request $request, School $school): void
+    {
+        $request->session()->put('last_school', $school->slug);
+
+        if ($request->user()->last_school_slug !== $school->slug) {
+            $request->user()->forceFill(['last_school_slug' => $school->slug])->save();
+        }
     }
 }

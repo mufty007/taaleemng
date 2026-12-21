@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 
 /**
  * A child applying for a place, with the parent who applied for them.
@@ -109,7 +108,7 @@ class Applicant extends Model
 
     public function registerName(): string
     {
-        return trim(Str::upper($this->last_name).' '.$this->first_name.' '.($this->middle_name ?? ''));
+        return $this->fullName();
     }
 
     public function guardianName(): string

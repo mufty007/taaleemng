@@ -62,6 +62,9 @@ it('asks a member of several schools which one to open, then remembers the last 
 
     $this->actingAs($teacher)->get('/app/beta')->assertOk();
     $this->actingAs($teacher)->get(route('app'))->assertRedirect('/app/beta');
+
+    $this->flushSession();
+    $this->actingAs($teacher->fresh())->get(route('app'))->assertRedirect('/app/beta');
 });
 
 it('sends a platform admin with no school to the platform console', function () {

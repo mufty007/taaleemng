@@ -12,7 +12,7 @@
     </div>
     <div class="flex flex-col gap-5 p-5">
         <div>
-            <div class="flex items-center justify-between text-sm"><span class="font-semibold">{{ $fees['rate'] ?? 0 }}% of this term’s bills paid</span><span class="text-muted">{{ Money::format(max(0, $fees['billed'] - $fees['paid'])) }} still owed</span></div>
+            <div class="flex items-center justify-between text-sm"><span class="font-semibold">{{ $fees['rate'] ?? 0 }}% of this term’s bills paid</span><span class="text-muted">{{ Money::format(max(0, $fees['billed'] - $fees['paid'])) }} of this term’s bills still unpaid</span></div>
             <div class="mt-2 h-3 overflow-hidden rounded-full bg-chip" role="progressbar" aria-valuenow="{{ $fees['rate'] ?? 0 }}" aria-valuemin="0" aria-valuemax="100" aria-label="Share of this term’s bills paid">
                 <div class="h-full rounded-full bg-naija" style="width: {{ min(100, $fees['rate'] ?? 0) }}%"></div>
             </div>

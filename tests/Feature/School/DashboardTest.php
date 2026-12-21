@@ -114,5 +114,6 @@ it('puts what needs doing first for each role', function () {
     $this->actingAs($teacher->user)->get(route('school.dashboard', $school))
         ->assertOk()
         ->assertDontSee('Take today’s register for JSS 1A')
-        ->assertDontSee('JSS 1A register');
+        ->assertDontSee('JSS 1A register')
+        ->assertDontSee('(0 days)');
 });

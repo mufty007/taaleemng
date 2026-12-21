@@ -47,6 +47,11 @@ final class ParentMessenger
         }
     }
 
+    public static function isMuted(): bool
+    {
+        return self::$muted;
+    }
+
     /**
      * Whether the school sends this kind of message automatically.
      */

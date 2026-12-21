@@ -250,7 +250,7 @@ it('lists debtors largest first, and exports them', function () {
 
     $this->actingAs($this->bursar)->get(route('school.debtors.index', $this->school))
         ->assertOk()
-        ->assertSeeInOrder(['OKAFOR Chidi', '₦170,000', 'BELLO Aisha', '₦50,000']);
+        ->assertSeeInOrder(['Chidi Okafor', '₦170,000', 'Aisha Bello', '₦50,000']);
 
     $csv = $this->actingAs($this->bursar)->get(route('school.debtors.index', [$this->school, 'export' => 'csv']))->streamedContent();
     expect($csv)->toContain('Chidi Okafor')->toContain('170000')->toContain($chidi->guardian->phone);

@@ -262,6 +262,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/attendance/{classArm}', [School\AttendanceController::class, 'register'])->name('attendance.register');
                 Route::put('/attendance/{classArm}', [School\AttendanceController::class, 'save'])->name('attendance.save');
             });
+            Route::post('/attendance/{classArm}/reopen', [School\AttendanceController::class, 'reopen'])->name('attendance.reopen');
 
             // Fees
             Route::middleware('can:fees.manage')->group(function () {

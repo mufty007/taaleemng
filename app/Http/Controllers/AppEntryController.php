@@ -17,7 +17,7 @@ class AppEntryController extends Controller
         $user = $request->user();
         $schools = $user->activeSchools()->orderBy('name')->get();
 
-        $lastSlug = $request->session()->get('last_school');
+        $lastSlug = $request->session()->get('last_school') ?: $user->last_school_slug;
         $lastSchool = $schools->firstWhere('slug', $lastSlug);
 
         return match (true) {

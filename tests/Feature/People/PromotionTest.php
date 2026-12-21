@@ -59,7 +59,7 @@ it('pre-fills the principal’s decision and the class above', function () {
 
     $this->actingAs($this->admin)->get(route('school.promotion.show', [$this->school, $this->jss1a]))
         ->assertOk()
-        ->assertSee('OBI Ada')
+        ->assertSee('Ada Obi')
         ->assertSee('Promoted students go to JSS 2A', escape: false)
         ->assertSee('"repeat"', escape: false);
 });

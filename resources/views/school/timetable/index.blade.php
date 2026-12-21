@@ -20,6 +20,21 @@
 
     @include('school.timetable._tabs', ['current' => 'classes'])
 
+    @if ($canManage && $schoolClashes->isNotEmpty())
+        <div class="flex items-start gap-3 rounded-2xl border border-danger/30 bg-danger-50 px-5 py-4 text-sm" role="alert">
+            <x-lucide-triangle-alert class="mt-0.5 size-5 flex-none text-danger" aria-hidden="true" />
+            <div class="min-w-0 flex-1">
+                <p class="m-0 font-semibold text-ink">{{ $schoolClashes->count() }} {{ \Illuminate\Support\Str::plural('lesson', $schoolClashes->count()) }} {{ $schoolClashes->count() === 1 ? 'clashes' : 'clash' }} with a teacher’s other school</p>
+                <ul class="m-0 mt-1.5 list-none p-0 text-muted">
+                    @foreach ($schoolClashes->take(12) as $clash)
+                        <li>{{ $clash['teacher'] }} · {{ \App\Models\Period::DAYS[$clash['day']] }} {{ $clash['here']->period->times() }}: {{ $clash['here']->classSubject->subject->name }} {{ $clash['here']->classArm->displayName() }} here, {{ $clash['class'] }} at {{ $clash['school'] }}</li>
+                    @endforeach
+                </ul>
+                <p class="m-0 mt-1.5 text-muted">Move these lessons, or agree the days with the other school.</p>
+            </div>
+        </div>
+    @endif
+
     @if ($periods->isEmpty())
         <x-card>
             <x-empty-state icon="clock" title="Set the school day first" body="Add the periods and breaks of a school day. You can start from a standard day and change the times.">
@@ -71,7 +86,7 @@
                 class="grid grid-cols-1 items-start gap-5 2xl:grid-cols-[minmax(0,1fr)_18rem]"
             >
                 <x-card :padding="false">
-                    <div x-show="error" x-cloak class="m-4 rounded-xl bg-danger-50 px-4 py-2.5 text-sm font-medium text-danger" role="alert" x-text="error"></div>
+                    <div x-show="error && ! errorKey" x-cloak class="m-4 rounded-xl bg-danger-50 px-4 py-2.5 text-sm font-medium text-danger" role="alert" x-text="error"></div>
                     <div class="overflow-x-auto">
                         <table class="w-full min-w-[860px] table-fixed border-collapse text-left text-sm">
                             <thead>
@@ -112,6 +127,10 @@
                                                         @endforeach
                                                     </select>
                                                     <span class="mt-0.5 block truncate px-1 text-[11px] text-muted" x-text="teachers[slots[@js($key)]] ?? ''"></span>
+                                                    <div x-show="errorKey === @js($key)" x-cloak class="mt-1 rounded-lg bg-danger-50 px-2 py-1.5 text-[11px] font-medium text-danger" role="alert">
+                                                        <p class="m-0" x-text="error"></p>
+                                                        <p class="m-0 mt-1 font-normal" x-show="freeSlots.length">Free periods: <span x-text="freeSlots.join('; ')"></span></p>
+                                                    </div>
                                                 </td>
                                             @endforeach
                                         </tr>

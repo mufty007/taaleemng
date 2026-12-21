@@ -3,7 +3,7 @@
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2" data-stagger>
         @foreach ($schools as $school)
-            @php($isCurrent = session('last_school') === $school->slug)
+            @php($isCurrent = (session('last_school') ?: auth()->user()->last_school_slug) === $school->slug)
             <a href="{{ route('school.dashboard', $school) }}" @if ($isCurrent) aria-current="true" @endif @class(['group flex items-center gap-4 rounded-2xl border bg-white p-5 transition hover:border-brand', 'border-brand-600 ring-1 ring-brand-600' => $isCurrent, 'border-line' => ! $isCurrent])>
                 <span class="grid size-12 flex-none place-items-center rounded-xl bg-brand-50 text-base font-bold text-brand-600">{{ $school->initials() }}</span>
                 <span class="min-w-0 flex-1">

@@ -8,6 +8,7 @@ namespace App\Enums;
 enum MessageKind: string
 {
     case PaymentReceipt = 'payment_receipt';
+    case PaymentReversed = 'payment_reversed';
     case ResultsPublished = 'results_published';
     case AbsenceAlert = 'absence_alert';
     case FeeReminder = 'fee_reminder';
@@ -18,6 +19,7 @@ enum MessageKind: string
     {
         return match ($this) {
             self::PaymentReceipt => 'Payment receipt',
+            self::PaymentReversed => 'Payment reversed',
             self::ResultsPublished => 'Results are out',
             self::AbsenceAlert => 'Absence alert',
             self::FeeReminder => 'Fee reminder',
@@ -30,6 +32,7 @@ enum MessageKind: string
     {
         return match ($this) {
             self::PaymentReceipt => 'receipt-text',
+            self::PaymentReversed => 'receipt-text',
             self::ResultsPublished => 'file-text',
             self::AbsenceAlert => 'user-x',
             self::FeeReminder => 'hand-coins',
@@ -44,7 +47,7 @@ enum MessageKind: string
     public function setting(): ?string
     {
         return match ($this) {
-            self::PaymentReceipt => 'notify_payment_receipts',
+            self::PaymentReceipt, self::PaymentReversed => 'notify_payment_receipts',
             self::ResultsPublished => 'notify_results',
             self::AbsenceAlert => 'notify_absence',
             self::Behaviour => 'notify_behaviour',

@@ -4,11 +4,13 @@ namespace App\Http\Controllers\School;
 
 use App\Http\Controllers\Controller;
 use App\Models\ClassArm;
+use App\Models\Enrolment;
 use App\Models\ResultPublication;
 use App\Models\School;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\TermReport;
+use App\Support\Messaging\ParentAlerts;
 use App\Support\Messaging\ParentMessages;
 use App\Support\Results\ReportCard;
 use App\Support\Results\ResultCalculator;
@@ -69,6 +71,9 @@ class ResultController extends Controller
             'canRemark' => ReportRemarksController::canRemark($request->user(), $classArm),
             // Once published, each report card can be sent to the parent on WhatsApp.
             'shares' => $publication ? $this->whatsAppShares($results->students->pluck('student'), $term, $currentSchool->getOrFail()) : [],
+            'parentCount' => ParentAlerts::parentCount(
+                Enrolment::query()->where('class_arm_id', $classArm->id)->where('academic_session_id', $term->academic_session_id)->pluck('student_id')->all()
+            ),
         ]);
     }
 

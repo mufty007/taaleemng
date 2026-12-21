@@ -29,7 +29,7 @@
         <meta property="og:description" content="{{ \Illuminate\Support\Str::limit($summary, 155) }}">
         <meta property="og:url" content="{{ url()->current() }}">
         @if ($site->coverUrl() ?? $school->logoUrl())
-            <meta property="og:image" content="{{ $site->coverUrl() ?? $school->logoUrl() }}">
+            <meta property="og:image" content="{{ $site->coverUrl() ?? url($school->logoUrl()) }}">
         @endif
         <meta name="twitter:card" content="{{ $site->coverUrl() ? 'summary_large_image' : 'summary' }}">
     </x-slot:head>

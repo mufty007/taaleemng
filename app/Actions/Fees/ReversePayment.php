@@ -6,6 +6,7 @@ use App\Enums\PaymentStatus;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\User;
+use App\Support\Messaging\ParentMessages;
 use App\Support\Money;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
  */
 class ReversePayment
 {
-    public function __construct(private AllocatePayments $allocate) {}
+    public function __construct(private AllocatePayments $allocate, private ParentMessages $messages) {}
 
     public function handle(Payment $payment, User $by, string $reason): void
     {
@@ -39,5 +40,7 @@ class ReversePayment
 
         activity('fees')->performedOn($payment)->causedBy($by)
             ->log('reversed receipt '.$payment->receipt_no.' ('.Money::format($payment->amount)."): {$reason}");
+
+        $this->messages->paymentReversed($payment->fresh(['student']), $reason, $by);
     }
 }

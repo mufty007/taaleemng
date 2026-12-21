@@ -35,7 +35,7 @@ it('lets the form teacher take the register and totals it for the term', functio
     $this->actingAs($this->formTeacher->user)->get(route('school.attendance.index', $this->school))
         ->assertRedirect(route('school.attendance.register', [$this->school, $this->arm, 'date' => $this->day->toDateString()]));
 
-    $this->actingAs($this->formTeacher->user)->get(route('school.attendance.register', [$this->school, $this->arm]))->assertOk()->assertSee('BELLO Aisha');
+    $this->actingAs($this->formTeacher->user)->get(route('school.attendance.register', [$this->school, $this->arm]))->assertOk()->assertSee('Aisha Bello');
 
     ($this->save)($this->formTeacher->user, [
         ['enrolment' => $this->enrolments[0], 'status' => 'present'],
@@ -102,7 +102,7 @@ it('puts today’s register on the class page: editable for the form teacher, re
     ($this->save)($this->formTeacher->user, [['enrolment' => $this->enrolments[0], 'status' => 'absent']])->assertOk();
 
     $this->actingAs($this->formTeacher->user)->get(route('school.classes.show', [$this->school, $this->arm]))
-        ->assertOk()->assertSee('Today’s register')->assertSee('Mark the rest present')->assertSee('BELLO Aisha');
+        ->assertOk()->assertSee('Today’s register')->assertSee('Mark the rest present')->assertSee('Aisha Bello');
 
     $this->actingAs($subjectTeacher->user)->get(route('school.classes.show', [$this->school, $this->arm]))
         ->assertOk()->assertSee('Today’s register')->assertDontSee('Mark the rest present')->assertSee('takes this class’s register');

@@ -34,7 +34,17 @@
 
     @if ($register->locked && ! $readOnly)
         <div class="rounded-2xl border border-gold-200 bg-gold-50 px-5 py-3 text-[15px] text-gold">
-            @if (! $register->term) {{ $register->date->format('j F') }} is not within a term. @elseif ($register->term->isClosed()) {{ $register->term->name }} is closed; the register can be viewed but not changed. @else The register can’t be taken for a future day. @endif
+            @if (! $register->term) {{ $register->date->format('j F') }} is not within a term. Next school day is {{ \App\Support\Attendance\ClassRegister::nextSchoolDay()->format('l j F') }}.
+            @elseif ($register->term->isClosed()) {{ $register->term->name }} is closed; the register can be viewed but not changed.
+            @elseif (\App\Support\Attendance\ClassRegister::termHasEnded($register->term)) {{ $register->term->name }} ended on {{ $register->term->ends_on->format('j F Y') }}. The register is locked. A school admin can open it again.
+            @else The register can’t be taken for a future day. @endif
+            @if (\App\Support\Attendance\ClassRegister::termHasEnded($register->term) && auth()->user()?->hasRole(\App\Enums\SchoolRole::SchoolAdmin->value))
+                <form method="POST" action="{{ route('school.attendance.reopen', $register->arm) }}" class="mt-3">
+                    @csrf
+                    <input type="hidden" name="date" value="{{ $register->date->toDateString() }}">
+                    <x-button variant="secondary" size="sm">Open this register again</x-button>
+                </form>
+            @endif
         </div>
     @elseif ($readOnly)
         <div class="rounded-2xl border border-line bg-canvas px-5 py-3 text-[15px] text-muted">The form teacher, {{ $register->arm->formTeacher?->fullName() ?? 'once assigned' }}, takes this class’s register. You can see it here.</div>

@@ -39,6 +39,8 @@ beforeEach(function () {
         $this->jss1a = ClassArm::query()->whereHas('level', fn ($query) => $query->where('name', 'JSS 1'))->where('name', 'A')->sole();
     });
 
+    $this->travelTo($this->term->starts_on->copy()->addWeeks(3)->setTime(10, 0));
+
     $this->report = fn (string $key, array $query = []) => $this->actingAs($this->admin)->get(route('school.reports.show', [$this->school, $key, ...$query]));
     $this->figures = fn (string $key, array $query = []) => ($this->report)($key, $query)->assertOk()->viewData('figures');
     $this->csv = fn (string $key, array $query = []) => ($this->report)($key, [...$query, 'export' => 'csv'])->assertOk()->streamedContent();
@@ -178,12 +180,12 @@ it('ranks classes and subjects, and flags students below the pass mark overall o
 
     expect($figures['stats'])->toMatchArray(['scored' => 4, 'pass_rate' => 75])
         ->and($figures['subjects']->firstWhere('subject', 'Mathematics'))->toMatchArray(['entries' => 4, 'average' => 72.5, 'pass_rate' => 75, 'credit_rate' => 75])
-        ->and($figures['atRisk']->pluck('name')->map(fn (string $name) => strtok($name, ' '))->all())->toBe(['BELLO', 'DANJUMA'])
+        ->and($figures['atRisk']->pluck('name')->all())->toBe([$students['Bello']->registerName(), $students['Danjuma']->registerName()])
         ->and($figures['atRisk']->last())->toMatchArray(['failed' => 3, 'percent' => 47.5])
         // Only Adamu is scored in at least half his subjects, so only he can top the school.
-        ->and($figures['top']->pluck('name')->map(fn (string $name) => strtok($name, ' '))->all())->toBe(['ADAMU']);
+        ->and($figures['top']->pluck('name')->all())->toBe([$students['Adamu']->registerName()]);
 
-    expect(($this->csv)('academic'))->toContain('"BELLO')->toContain('Subjects below pass mark');
+    expect(($this->csv)('academic'))->toContain('"'.$students['Bello']->registerName())->toContain('Subjects below pass mark');
 });
 
 it('reports what was billed, collected and still owed, by class, item, age of debt and who took the money', function () {
@@ -207,7 +209,7 @@ it('reports what was billed, collected and still owed, by class, item, age of de
         ->and($figures['recorders'])->toBe([['name' => 'Grace Udo', 'payments' => 2, 'amount' => 200_000_00]])
         ->and($figures['largest']->sole()->student->is($chidi))->toBeTrue();
 
-    expect(($this->csv)('fees'))->toContain('"OKAFOR Chidi"')->toContain(',150000,50000,100000,');
+    expect(($this->csv)('fees'))->toContain('"Chidi Okafor"')->toContain(',150000,50000,100000,');
 });
 
 it('sets fees in against spending out and compares the term with the one before', function () {
@@ -257,7 +259,7 @@ it('breaks attendance down by week and weekday and counts chronic absentees', fu
         ->and($weekdays['Monday'])->toBe(100)
         ->and($weekdays['Tuesday'])->toBe(50);
 
-    expect(($this->csv)('attendance'))->toContain('"OKAFOR Chidi",5,1,0,4,0,20');
+    expect(($this->csv)('attendance'))->toContain('"Chidi Okafor",5,1,0,4,0,20');
 });
 
 it('follows applications from form to enrolment', function () {

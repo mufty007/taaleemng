@@ -25,7 +25,7 @@
                 <dd class="m-0 font-medium">{{ $term->mid_term_starts_on->format('j M') }} – {{ $term->mid_term_ends_on?->format('j M') }}</dd>
             @endif
             <dt class="text-muted">Vacation</dt>
-            <dd class="m-0 font-medium">{{ $term->ends_on->format('D j M Y') }} <span class="text-sm text-muted">({{ (int) max(0, now()->diffInDays($term->ends_on, false)) }} days)</span></dd>
+            <dd class="m-0 font-medium">{{ $term->ends_on->format('D j M Y') }}@php($daysLeft = (int) now()->startOfDay()->diffInDays($term->ends_on, false)) @if ($daysLeft > 0)<span class="text-sm text-muted"> ({{ $daysLeft }} {{ \Illuminate\Support\Str::plural('day', $daysLeft) }})</span>@endif</dd>
             @if ($term->next_term_begins_on)
                 <dt class="text-muted">Next term begins</dt>
                 <dd class="m-0 font-medium">{{ $term->next_term_begins_on->format('D j M Y') }}</dd>

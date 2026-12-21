@@ -22,6 +22,7 @@ use App\Models\Student;
 use App\Models\Subject;
 use App\Models\Term;
 use App\Models\User;
+use App\Support\Attendance\ClassRegister;
 use App\Support\Dashboard\SchoolPulse;
 use App\Support\Dashboard\StorePulse;
 use App\Support\Dashboard\TeacherDay;
@@ -138,7 +139,7 @@ class DashboardController extends Controller
         $attention = [];
 
         foreach ($registers as $register) {
-            if (! $register->locked && ! $register->isTaken() && today()->isWeekday()) {
+            if (! $register->locked && ! $register->isTaken() && today()->isWeekday() && ClassRegister::firstLessonHasEnded()) {
                 $attention[] = [
                     'tone' => 'gold', 'icon' => 'clipboard-check',
                     'title' => 'Take today’s register for '.$register->arm->displayName(),
@@ -205,7 +206,7 @@ class DashboardController extends Controller
     {
         $attention = [];
 
-        if ($today && $today['open'] && $today['waiting']->isNotEmpty() && now()->hour >= 9) {
+        if ($today && $today['open'] && $today['waiting']->isNotEmpty() && ClassRegister::firstLessonHasEnded()) {
             $attention[] = [
                 'tone' => 'gold', 'icon' => 'clipboard-x',
                 'title' => $today['waiting']->count().' '.Str::plural('class', $today['waiting']->count()).' haven’t taken today’s register',
@@ -235,8 +236,8 @@ class DashboardController extends Controller
         if ($fees && $fees['debtors'] > 0) {
             $attention[] = [
                 'tone' => 'danger', 'icon' => 'hand-coins',
-                'title' => Money::format($fees['outstanding']).' owed by '.$fees['debtors'].' '.Str::plural('student', $fees['debtors']),
-                'body' => 'See who owes, call or text parents, and record payments as they come in.',
+                'title' => Money::format($fees['outstanding']).' still owed on unpaid invoices by '.$fees['debtors'].' '.Str::plural('student', $fees['debtors']),
+                'body' => 'This counts every unpaid invoice, including earlier terms. See who owes, call or text parents, and record payments as they come in.',
                 'url' => route('school.debtors.index'),
             ];
         }
@@ -301,7 +302,7 @@ class DashboardController extends Controller
             ['label' => 'Students', 'value' => number_format($studentCount), 'hint' => $session ? "Enrolled in {$session->name}" : 'No session yet', 'icon' => 'graduation-cap', 'tone' => 'brand', 'url' => route('school.students.index')],
             $today ? [
                 'label' => 'In school today', 'value' => $today['rate'] !== null ? $today['rate'].'%' : '—', 'icon' => 'clipboard-check', 'tone' => 'naija', 'url' => route('school.attendance.index'),
-                'hint' => $today['open'] ? $today['taken'].' of '.$today['classes'].' registers taken · '.$today['absent'].' absent' : 'No school today',
+                'hint' => $today['open'] ? $today['taken'].' of '.$today['classes'].' registers taken · '.$today['absent'].' absent' : 'No school today. Next school day is '.ClassRegister::nextSchoolDay()->format('l j F').'.',
             ] : ['label' => 'Staff', 'value' => number_format($staffCount), 'hint' => 'Active staff', 'icon' => 'briefcase', 'tone' => 'naija'],
             match (true) {
                 $fees !== null => [

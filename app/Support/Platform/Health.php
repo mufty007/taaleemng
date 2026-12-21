@@ -146,8 +146,8 @@ final class Health
         $latest = self::latestBackup();
 
         return match (true) {
-            $latest === null => self::check('Backups', 'database-backup', 'fail', 'No backups yet. Nightly backups run at 02:30, and the last one will show here.'),
-            $latest['at']->lt(now()->subHours(26)) => self::check('Backups', 'database-backup', 'warn', 'The newest backup is from '.$latest['at']->diffForHumans().'. Check that nightly backups are running.'),
+            $latest === null => self::check('Backups', 'database-backup', 'fail', 'No backup ran in the last 26 hours. Nightly backups run at 02:30, and the last one will show here.'),
+            $latest['at']->lt(now()->subHours(26)) => self::check('Backups', 'database-backup', 'fail', 'No backup ran in the last 26 hours. The newest backup is from '.$latest['at']->diffForHumans().'. Check that nightly backups are running.'),
             default => self::check('Backups', 'database-backup', 'ok', 'Last backup '.$latest['at']->timezone(config('app.timezone'))->format('j M Y, g:ia').' WAT ('.$latest['size'].').'),
         };
     }
