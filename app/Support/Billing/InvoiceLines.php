@@ -6,6 +6,7 @@ use App\Enums\BillingModel;
 use App\Enums\Plan;
 use App\Models\School;
 use App\Models\SchoolAddon;
+use App\Models\SchoolInvoice;
 use App\Support\Platform\Modules;
 
 /**
@@ -102,5 +103,49 @@ final class InvoiceLines
     public static function total(array $lines): int
     {
         return (int) array_sum(array_column($lines, 'amount'));
+    }
+
+    /**
+     * Line items for an invoice. Older plan invoices stored only the total; if that
+     * total is the plan fee plus the school's renewing add-ons, those lines are rebuilt.
+     *
+     * @return list<Line>
+     */
+    public static function listedFor(SchoolInvoice $invoice): array
+    {
+        if (is_array($invoice->lines) && $invoice->lines !== []) {
+            return $invoice->lines;
+        }
+
+        $invoice->loadMissing(['school.addons']);
+        $school = $invoice->school;
+        $plan = $invoice->plan ?? $school->plan;
+        $model = BillingModel::tryFrom((string) ($invoice->billing_model ?: '')) ?? $school->billing_model ?? BillingModel::Flat;
+        $cycle = $invoice->billing_cycle ?: ($school->billing_cycle ?: 'termly');
+        $students = (int) $invoice->students;
+        $planAmount = $invoice->coversPlan()
+            ? PlanCatalog::invoiceAmount($plan, $model, $cycle, $students, $school->price_per_student)
+            : null;
+        $addonLines = $invoice->coversPlan() ? self::addons($school, self::renewing($school), self::monthsFor($cycle)) : [];
+
+        if ($planAmount !== null && $addonLines !== [] && $planAmount + self::total($addonLines) === (int) $invoice->amount) {
+            return [self::plan($plan, $model, $students, $planAmount, $invoice->period), ...$addonLines];
+        }
+
+        if ($planAmount !== null && $planAmount === (int) $invoice->amount) {
+            return [self::plan($plan, $model, $students, $planAmount, $invoice->period)];
+        }
+
+        return [[
+            'type' => $invoice->coversPlan() ? 'plan' : 'addon',
+            'module' => null,
+            'description' => $invoice->coversPlan()
+                ? 'Ta’aleem '.$plan->label().' plan · '.$invoice->period
+                : $invoice->period,
+            'quantity' => $invoice->coversPlan() && $model === BillingModel::PerStudent ? $students : 1,
+            'unit_price' => (int) $invoice->unit_price,
+            'amount' => (int) $invoice->amount,
+            'months' => null,
+        ]];
     }
 }

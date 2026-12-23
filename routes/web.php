@@ -581,6 +581,7 @@ Route::middleware('auth')->group(function () {
                 Route::post('/settings/subscription/addons', [School\SubscriptionPaymentController::class, 'addons'])->name('settings.subscription.addons');
                 Route::post('/settings/subscription/addons/{module}/renew', [School\SubscriptionPaymentController::class, 'renew'])->name('settings.subscription.renew');
                 Route::post('/settings/invoices/{invoice}/pay', [School\SubscriptionPaymentController::class, 'pay'])->name('settings.subscription.pay');
+                Route::get('/settings/invoices/{invoice}', [School\SubscriptionPaymentController::class, 'print'])->name('settings.subscription.invoice');
                 Route::get('/settings/subscription/callback', [School\SubscriptionPaymentController::class, 'callback'])->name('settings.subscription.callback');
                 Route::get('/school-information', [School\SchoolProfileController::class, 'edit'])->name('profile.edit');
                 Route::put('/school-information', [School\SchoolProfileController::class, 'update'])->name('profile.update');

@@ -238,7 +238,7 @@ class BillingController extends Controller
             'students' => $lines[0]['type'] === 'plan' ? $students : 0,
             'unit_price' => $lines[0]['type'] === 'plan' ? $unit : $total,
             'amount' => $total,
-            'lines' => $planOnly ? null : $lines,
+            'lines' => $lines,
             'status' => SchoolInvoiceStatus::Draft,
             'due_on' => $data['due_on'],
             'notes' => $data['notes'] ?? null,

@@ -4,6 +4,9 @@ namespace App\Models;
 
 use App\Enums\Plan;
 use App\Enums\SchoolInvoiceStatus;
+use App\Support\Billing\InvoiceLines;
+use App\Support\Money;
+use App\Support\Platform\Modules;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -77,15 +80,31 @@ class SchoolInvoice extends Model
      */
     public function items(): array
     {
-        return $this->lines ?? [[
-            'type' => 'plan',
-            'module' => null,
-            'description' => 'Ta’aleem '.($this->plan ?? $this->school->plan)->label().' plan · '.$this->period,
-            'quantity' => $this->students,
-            'unit_price' => $this->unit_price,
-            'amount' => $this->amount,
-            'months' => null,
-        ]];
+        return InvoiceLines::listedFor($this);
+    }
+
+    /**
+     * Dashboard copy for an overdue invoice: the total, and each plan or add-on line.
+     */
+    public function overdueCopy(): string
+    {
+        $due = $this->due_on->format('j M Y');
+        $items = collect($this->items());
+        $addons = $items->where('type', 'addon');
+
+        if ($addons->isEmpty()) {
+            return Money::format($this->amount).' for '.$this->period.', due '.$due.'. Pay to keep the school’s access.';
+        }
+
+        $bits = $items->map(function (array $line): string {
+            $label = $line['type'] === 'plan'
+                ? (($this->plan ?? $this->school->plan)?->label() ?? 'Plan').' plan'
+                : (Modules::ALL[$line['module'] ?? '']['label'] ?? 'Add-on');
+
+            return Money::format((int) $line['amount']).' '.$label;
+        })->join(', ');
+
+        return Money::format($this->amount).' for '.$this->period.': '.$bits.'. Due '.$due.'. Pay to keep the school’s access.';
     }
 
     /**

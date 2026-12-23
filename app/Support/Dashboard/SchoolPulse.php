@@ -84,8 +84,9 @@ final class SchoolPulse
 
     /**
      * The share of students in school on each of the last school days with a register.
+     * The rate counts only classes that took a register that day.
      *
-     * @return Collection<int, array{date: Carbon, rate: int}>
+     * @return Collection<int, array{date: Carbon, rate: int, taken: int, classes: int}>
      */
     public function attendanceTrend(int $days = 10): Collection
     {
@@ -93,18 +94,25 @@ final class SchoolPulse
             return collect();
         }
 
+        $classes = $this->arms()->count();
+
         return AttendanceRecord::query()
             ->where('term_id', $this->term->id)
-            ->selectRaw('date, status, count(*) as total')
-            ->groupBy('date', 'status')
+            ->selectRaw('date, class_arm_id, status, count(*) as total')
+            ->groupBy('date', 'class_arm_id', 'status')
             ->get()
             ->groupBy(fn (AttendanceRecord $row) => Carbon::parse($row->getRawOriginal('date'))->toDateString())
             ->sortKeys()
             ->take(-$days)
-            ->map(function (Collection $group, string $date): array {
+            ->map(function (Collection $group, string $date) use ($classes): array {
                 $in = $group->filter(fn (AttendanceRecord $row) => $row->status->isPresent())->sum('total');
 
-                return ['date' => Carbon::parse($date), 'rate' => (int) round($in / max(1, $group->sum('total')) * 100)];
+                return [
+                    'date' => Carbon::parse($date),
+                    'rate' => (int) round($in / max(1, $group->sum('total')) * 100),
+                    'taken' => $group->pluck('class_arm_id')->unique()->count(),
+                    'classes' => $classes,
+                ];
             })
             ->values();
     }

@@ -37,12 +37,14 @@
                     @if ($trend->isNotEmpty())
                         <div>
                             <h3 class="m-0 text-sm font-semibold text-muted">In school, last {{ $trend->count() }} school days</h3>
-                            <div class="mt-3 grid h-28 items-end gap-2" style="grid-template-columns: repeat({{ $trend->count() }}, minmax(0, 1fr))" role="img" aria-label="Share of students in school on each recent school day">
+                            <p class="m-0 mt-1 text-xs text-muted">Each figure counts only classes that took a register.</p>
+                            <div class="mt-3 grid h-28 items-end gap-2" style="grid-template-columns: repeat({{ $trend->count() }}, minmax(0, 1fr))" role="img" aria-label="Share of students in school on each recent school day, among classes that took a register">
                                 @foreach ($trend as $day)
-                                    <div class="flex h-full flex-col items-center justify-end gap-1" title="{{ $day['date']->format('D j M') }}: {{ $day['rate'] }}%">
+                                    <div class="flex h-full flex-col items-center justify-end gap-1" title="{{ $day['date']->format('D j M') }}: {{ $day['rate'] }}% in school · {{ $day['taken'] }} of {{ $day['classes'] }} classes took a register">
                                         <span class="text-[10px] font-semibold text-muted">{{ $day['rate'] }}%</span>
-                                        <span @class(['w-full rounded-t-md', 'bg-naija' => $day['rate'] >= 90, 'bg-gold' => $day['rate'] < 90]) style="height: {{ max(4, $day['rate'] - 50) * 2 }}%"></span>
+                                        <span @class(['w-full rounded-t-md', 'bg-naija' => $day['rate'] >= 90 && $day['taken'] === $day['classes'], 'bg-gold' => $day['rate'] < 90 || $day['taken'] < $day['classes']]) style="height: {{ max(4, $day['rate'] - 50) * 2 }}%"></span>
                                         <span class="text-[10px] text-muted">{{ $day['date']->format('D') }}</span>
+                                        <span class="text-[10px] text-muted">{{ $day['taken'] }}/{{ $day['classes'] }}</span>
                                     </div>
                                 @endforeach
                             </div>

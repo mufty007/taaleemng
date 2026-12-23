@@ -118,7 +118,7 @@
                         <span class="font-mono text-sm font-semibold">{{ $invoice->number }}</span>
                         <x-badge :tone="$invoice->isOverdue() ? 'danger' : $invoice->status->tone()">{{ $invoice->isOverdue() ? 'Overdue' : $invoice->status->label() }}</x-badge>
                     </div>
-                    <div class="text-sm text-muted">{{ $invoice->period }} · {{ $invoice->lines ? collect($invoice->lines)->pluck('description')->map(fn ($line) => \Illuminate\Support\Str::before($line, ' ·'))->join(', ') : $invoice->students.' × '.Money::format($invoice->unit_price) }} · {{ $invoice->status === \App\Enums\SchoolInvoiceStatus::Paid ? 'paid '.$invoice->paid_at?->format('j M Y').' ('.$invoice->payment_method.')' : 'due '.$invoice->due_on->format('j M Y') }}</div>
+                    <div class="text-sm text-muted">{{ $invoice->period }} · {{ collect($invoice->items())->pluck('description')->map(fn ($line) => \Illuminate\Support\Str::before($line, ' ·'))->join(', ') }} · {{ $invoice->status === \App\Enums\SchoolInvoiceStatus::Paid ? 'paid '.$invoice->paid_at?->format('j M Y').' ('.$invoice->payment_method.')' : 'due '.$invoice->due_on->format('j M Y') }}</div>
                 </div>
                 <span class="font-bold tabular-nums">{{ Money::format($invoice->amount) }}</span>
                 <div class="flex flex-wrap gap-1.5">

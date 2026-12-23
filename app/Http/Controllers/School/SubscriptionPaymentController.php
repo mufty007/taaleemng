@@ -15,6 +15,7 @@ use App\Support\Marketing\CompanyDetails;
 use App\Support\Money;
 use App\Support\Payments\Paystack;
 use App\Support\Tenancy\CurrentSchool;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\RedirectResponse;
@@ -134,6 +135,14 @@ class SubscriptionPaymentController extends Controller
         return redirect()->to(route('school.settings.edit').'#subscription')->with('status', $addon->renews
             ? "{$addon->label()} will be on your next plan invoice."
             : "{$addon->label()} won’t renew. It stays on until ".($addon->active_until?->format('j M Y') ?? 'its paid time ends').'.');
+    }
+
+    public function print(Request $request, SchoolInvoice $invoice, CurrentSchool $currentSchool): View
+    {
+        abort_unless($invoice->school_id === $currentSchool->getOrFail()->id, 404);
+        abort_unless($request->user()->can('school.manage'), 403);
+
+        return view('platform.billing.invoice', ['invoice' => $invoice->load('school')]);
     }
 
     public function callback(Request $request, Paystack $paystack, ConfirmSchoolSubscriptionPayment $confirm): RedirectResponse

@@ -64,7 +64,7 @@
                         <span class="grid size-10 flex-none place-items-center rounded-xl {{ $tone }}"><x-dynamic-component :component="'lucide-'.$item['icon']" class="size-5" aria-hidden="true" /></span>
                         <span class="min-w-0 flex-1">
                             <span class="block font-semibold">{{ $item['title'] }}</span>
-                            <span class="block truncate text-sm text-muted">{{ $item['body'] }}</span>
+                            <span class="block text-sm text-muted">{{ $item['body'] }}</span>
                         </span>
                         <x-lucide-arrow-right class="mt-2.5 size-4 flex-none text-muted transition group-hover:translate-x-0.5 group-hover:text-brand-600" aria-hidden="true" />
                     </a>

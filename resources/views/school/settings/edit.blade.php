@@ -258,10 +258,18 @@
                         <ul class="m-0 mt-3 flex list-none flex-col gap-2 p-0">
                             @forelse ($subscriptionInvoices as $invoice)
                                 <li class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-canvas px-3 py-2 text-sm">
-                                    <span><span class="font-mono">{{ $invoice->number }}</span> · {{ $invoice->period }}</span>
+                                    <span>
+                                        <span class="font-mono">{{ $invoice->number }}</span> · {{ $invoice->period }}
+                                        <span class="mt-0.5 block text-muted">
+                                            @foreach ($invoice->items() as $line)
+                                                {{ $line['description'] }} {{ \App\Support\Money::format($line['amount']) }}@if (! $loop->last) · @endif
+                                            @endforeach
+                                        </span>
+                                    </span>
                                     <span class="flex items-center gap-2">
                                         <span class="font-semibold">{{ \App\Support\Money::format($invoice->amount) }}</span>
                                         <x-badge :tone="$invoice->isOverdue() ? 'danger' : $invoice->status->tone()">{{ $invoice->isOverdue() ? 'Overdue' : ($invoice->status === \App\Enums\SchoolInvoiceStatus::Sent ? 'Due '.$invoice->due_on->format('j M') : 'Paid') }}</x-badge>
+                                        <a href="{{ route('school.settings.subscription.invoice', $invoice) }}" target="_blank" data-native class="text-xs font-semibold text-brand-600 hover:text-ink">Open invoice</a>
                                         @if ($invoice->status === \App\Enums\SchoolInvoiceStatus::Sent && $platformPaystackReady)
                                             <x-button type="submit" form="pay-subscription-{{ $invoice->id }}" variant="brand" size="sm">Pay online</x-button>
                                         @endif

@@ -31,11 +31,17 @@ class SchoolInvoiceNotification extends Notification implements ShouldQueue
     {
         $invoice = $this->invoice->loadMissing('school');
 
-        return (new MailMessage)
+        $mail = (new MailMessage)
             ->subject("Ta’aleem invoice {$invoice->number} for {$invoice->school->name}")
             ->greeting('Hello,')
-            ->line("Here is Ta’aleem’s invoice for {$invoice->school->name}: {$invoice->period}.")
-            ->line("{$invoice->students} students × ".Money::format($invoice->unit_price).' = **'.Money::format($invoice->amount).'**, due by '.$invoice->due_on->format('j F Y').'.')
+            ->line("Here is Ta’aleem’s invoice for {$invoice->school->name}: {$invoice->period}.");
+
+        foreach ($invoice->items() as $line) {
+            $mail->line($line['description'].': '.Money::format((int) $line['amount']));
+        }
+
+        return $mail
+            ->line('Total **'.Money::format($invoice->amount).'**, due by '.$invoice->due_on->format('j F Y').'.')
             ->action('See it in Settings', route('school.settings.edit', ['school' => $invoice->school->slug]))
             ->line(CompanyDetails::transferInstructions().' Call us if you have any questions. Thank you for using Ta’aleem.');
     }

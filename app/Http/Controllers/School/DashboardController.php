@@ -265,8 +265,8 @@ class DashboardController extends Controller
                 $attention[] = [
                     'tone' => 'danger', 'icon' => 'receipt-text',
                     'title' => 'Your Ta’aleem invoice '.$overdue->number.' is overdue',
-                    'body' => Money::format($overdue->amount).' for '.$overdue->period.', due '.$overdue->due_on->format('j M Y').'. Pay to keep the school’s access.',
-                    'url' => route('school.settings.edit'),
+                    'body' => $overdue->loadMissing('school')->overdueCopy(),
+                    'url' => route('school.settings.edit').'#subscription',
                 ];
             }
         }
