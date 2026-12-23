@@ -9,7 +9,7 @@
         <x-card>
             <div class="flex flex-wrap items-center gap-2">
                 <x-badge tone="brand">To {{ $announcement->audienceLabel() }}</x-badge>
-                @if ($announcement->is_pinned)<x-badge tone="gold">Pinned</x-badge>@endif
+                @if ($announcement->isCurrentlyPinned())<x-badge tone="gold">Pinned</x-badge>@endif
                 @if ($announcement->expires_at)<x-badge>Until {{ $announcement->expires_at->format('j M') }}</x-badge>@endif
             </div>
             <h1 class="m-0 mt-3 text-[26px] leading-tight font-bold tracking-[-0.02em]">{{ $announcement->title }}</h1>

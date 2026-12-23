@@ -8,6 +8,7 @@ use App\Models\ClassSubject;
 use App\Models\Period;
 use App\Models\Staff;
 use App\Models\TimetableEntry;
+use App\Support\Attendance\ClassRegister;
 use Illuminate\Support\Collection;
 
 /**
@@ -71,6 +72,10 @@ final class Timetable
      */
     public static function today(Collection $entries): Collection
     {
+        if (! ClassRegister::isSchoolDay()) {
+            return collect();
+        }
+
         $day = now()->dayOfWeekIso;
 
         return $entries->where('day', $day)

@@ -30,7 +30,15 @@ final class RoleGrants
             return false;
         }
 
-        foreach (PermissionCatalogue::forRole($role) as $permission) {
+        if ($role === SchoolRole::VicePrincipal && ! VicePrincipalRights::enabled()) {
+            return false;
+        }
+
+        $permissions = $role === SchoolRole::VicePrincipal
+            ? VicePrincipalRights::permissions()
+            : PermissionCatalogue::forRole($role);
+
+        foreach ($permissions as $permission) {
             if (! $user->can($permission)) {
                 return false;
             }

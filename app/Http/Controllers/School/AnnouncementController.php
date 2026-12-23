@@ -8,7 +8,9 @@ use App\Models\AcademicSession;
 use App\Models\Announcement;
 use App\Models\AnnouncementRead;
 use App\Models\ClassArm;
+use App\Models\Term;
 use App\Models\User;
+use App\Support\Permissions\VicePrincipalRights;
 use App\Support\Tenancy\TenantRule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -33,11 +35,10 @@ class AnnouncementController extends Controller
                 ->noticeBoardOrder()
                 ->paginate(20),
             'canPost' => self::canPost($user),
-            'isOffice' => self::isOffice($user),
-            'audiences' => self::isOffice($user)
-                ? collect(AnnouncementAudience::cases())->mapWithKeys(fn (AnnouncementAudience $audience) => [$audience->value => $audience->label()])->all()
-                : [AnnouncementAudience::ClassArm->value => AnnouncementAudience::ClassArm->label()],
+            'isOffice' => self::canPin($user),
+            'audiences' => self::audienceOptions($user),
             'classOptions' => $this->classOptions($user)->mapWithKeys(fn (ClassArm $arm) => [$arm->id => $arm->displayName()])->all(),
+            'pinUntilDefault' => self::formPinnedUntilDefault(),
         ]);
     }
 
@@ -59,21 +60,29 @@ class AnnouncementController extends Controller
     {
         $user = $request->user();
         abort_unless(self::canPost($user), 403);
-        $isOffice = self::isOffice($user);
-
         $data = $request->validateWithBag('announcement', [
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:5000'],
-            'audience' => ['required', Rule::enum(AnnouncementAudience::class)->only($isOffice ? AnnouncementAudience::cases() : [AnnouncementAudience::ClassArm])],
+            'audience' => ['required', Rule::enum(AnnouncementAudience::class)->only(self::allowedAudiences($user))],
             'class_arm_id' => ['nullable', 'required_if:audience,class', TenantRule::exists('class_arms'), Rule::in($this->classOptions($user)->pluck('id')->all())],
             'is_pinned' => ['boolean'],
+            'pinned_until' => ['nullable', 'date', 'after_or_equal:today'],
             'expires_at' => ['nullable', 'date', 'after:now'],
         ], ['class_arm_id.required_if' => 'Choose the class.', 'class_arm_id.in' => 'You can only post to classes you teach.']);
+
+        $audience = AnnouncementAudience::from($data['audience']);
+        abort_unless(self::canPostAudience($user, $audience), 403);
+
+        $pinned = self::canPin($user) && ($data['is_pinned'] ?? false);
+        $pinnedUntil = $pinned
+            ? ($data['pinned_until'] ?? self::defaultPinnedUntil())
+            : null;
 
         $announcement = Announcement::query()->create([
             ...$data,
             'class_arm_id' => $data['audience'] === AnnouncementAudience::ClassArm->value ? $data['class_arm_id'] : null,
-            'is_pinned' => $isOffice && ($data['is_pinned'] ?? false),
+            'is_pinned' => $pinned,
+            'pinned_until' => $pinnedUntil,
             'published_at' => now(),
             'created_by' => $user->id,
         ]);
@@ -138,7 +147,70 @@ class AnnouncementController extends Controller
 
     private static function isOffice(User $user): bool
     {
+        return $user->can('academics.manage') || $user->can('school.manage') || self::canPin($user);
+    }
+
+    private static function defaultPinnedUntil(): ?string
+    {
+        return Term::current()?->ends_on?->toDateString();
+    }
+
+    private static function formPinnedUntilDefault(): ?string
+    {
+        $endsOn = Term::current()?->ends_on;
+
+        return $endsOn !== null && $endsOn->gte(today()) ? $endsOn->toDateString() : null;
+    }
+
+    private static function canPin(User $user): bool
+    {
+        if (VicePrincipalRights::isVicePrincipal($user)) {
+            return VicePrincipalRights::allows($user, 'notices_staff')
+                || VicePrincipalRights::allows($user, 'notices_parents');
+        }
+
         return $user->can('academics.manage') || $user->can('school.manage');
+    }
+
+    /**
+     * @return list<AnnouncementAudience>
+     */
+    private static function allowedAudiences(User $user): array
+    {
+        if (VicePrincipalRights::isVicePrincipal($user)) {
+            $audiences = [];
+
+            if (VicePrincipalRights::allows($user, 'notices_parents')) {
+                $audiences = AnnouncementAudience::cases();
+            } elseif (VicePrincipalRights::allows($user, 'notices_staff')) {
+                $audiences = [AnnouncementAudience::Staff, AnnouncementAudience::ClassArm];
+            } elseif (($user->staffRecord()?->classArmIds() ?? []) !== []) {
+                $audiences = [AnnouncementAudience::ClassArm];
+            }
+
+            return $audiences;
+        }
+
+        if (self::isOffice($user) && ! VicePrincipalRights::isVicePrincipal($user)) {
+            return AnnouncementAudience::cases();
+        }
+
+        return [AnnouncementAudience::ClassArm];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    private static function audienceOptions(User $user): array
+    {
+        return collect(self::allowedAudiences($user))
+            ->mapWithKeys(fn (AnnouncementAudience $audience) => [$audience->value => $audience->label()])
+            ->all();
+    }
+
+    private static function canPostAudience(User $user, AnnouncementAudience $audience): bool
+    {
+        return in_array($audience, self::allowedAudiences($user), true);
     }
 
     private function canDelete(User $user, Announcement $announcement): bool

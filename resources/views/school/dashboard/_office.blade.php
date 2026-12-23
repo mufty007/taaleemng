@@ -10,7 +10,7 @@
                             @if ($today['open'])
                                 {{ $today['taken'] }} of {{ $today['classes'] }} classes · {{ $today['present'] + $today['late'] }} in, {{ $today['absent'] }} absent{{ $today['late'] ? ', '.$today['late'].' late' : '' }}
                             @else
-                                No school today. Next school day is {{ \App\Support\Attendance\ClassRegister::nextSchoolDay()->format('l j F') }}.
+                                No school today. {{ \App\Support\Attendance\ClassRegister::nextSchoolDayCopy() }}
                             @endif
                         </p>
                     </div>

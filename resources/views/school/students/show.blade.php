@@ -57,6 +57,7 @@
                         'Gender' => $student->gender->label(),
                         'Date of birth' => $student->date_of_birth ? $student->date_of_birth->format('j M Y').' ('.$student->age().' years)' : null,
                         'State of origin' => trim(($student->state_of_origin ?? '').($student->lga ? ', '.$student->lga : '')) ?: null,
+                        'Learner LIN' => $student->lin,
                         'Religion' => $student->religion,
                         'Blood group' => $student->blood_group,
                         'Genotype' => $student->genotype,

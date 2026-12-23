@@ -76,6 +76,10 @@
                     <dd class="m-0 font-medium">{{ $staff->date_employed?->format('j M Y') ?? '—' }}</dd>
                     <dt class="text-muted">Qualification</dt>
                     <dd class="m-0 font-medium">{{ $staff->qualification ?? '—' }}</dd>
+                    <dt class="text-muted">NIN</dt>
+                    <dd class="m-0 font-medium">{{ $staff->nin ?? 'Not recorded' }}</dd>
+                    <dt class="text-muted">State of residence</dt>
+                    <dd class="m-0 font-medium">{{ $staff->state_of_residence ?? 'Not recorded' }}</dd>
                 </dl>
             </x-card>
         </x-tab>

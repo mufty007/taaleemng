@@ -150,6 +150,7 @@ class StaffController extends Controller
             'canEditPay' => $user->can('payroll.manage'),
             'banks' => NigerianBanks::options(),
             'pensionAdministrators' => config('nigeria.pension_administrators'),
+            'states' => array_combine(config('nigeria.states'), config('nigeria.states')),
             'genderOptions' => collect(Gender::cases())->mapWithKeys(fn ($gender) => [$gender->value => $gender->label()])->all(),
             'employmentOptions' => collect(EmploymentType::cases())->mapWithKeys(fn ($type) => [$type->value => $type->label()])->all(),
             'statusOptions' => collect(StaffStatus::cases())->mapWithKeys(fn ($status) => [$status->value => $status->label()])->all(),
@@ -200,6 +201,8 @@ class StaffController extends Controller
             'employment_type' => ['required', Rule::enum(EmploymentType::class)],
             'date_employed' => ['nullable', 'date', 'before_or_equal:today'],
             'qualification' => ['nullable', 'string', 'max:120'],
+            'nin' => ['nullable', 'string', 'regex:/^\d{11}$/'],
+            'state_of_residence' => ['nullable', Rule::in(config('nigeria.states'))],
             ...$pay,
             ...($creating ? [] : ['status' => ['required', Rule::enum(StaffStatus::class)]]),
             'role' => ['required', Rule::in(array_map(fn (SchoolRole $role): string => $role->value, RoleGrants::grantableBy($user)))],
@@ -215,6 +218,7 @@ class StaffController extends Controller
             'pension_pin.regex' => 'An RSA PIN is PEN followed by 12 digits, e.g. PEN100123456789.',
             'bank_account_number.regex' => 'Enter the 10-digit NUBAN account number.',
             'tax_id.regex' => 'Use only letters, numbers and dashes.',
+            'nin.regex' => 'A NIN is 11 digits.',
         ];
     }
 

@@ -41,6 +41,7 @@ class PayrollController extends Controller
                 ->where('year', $year)
                 ->orderByDesc('month')
                 ->get(),
+            'annualDue' => '31 January '.($year + 1),
             'withSalary' => Staff::query()->withSalary()->count(),
             'withoutSalary' => Staff::query()->where(fn ($query) => $query->whereNull('basic_salary')->orWhere('basic_salary', '<=', 0))->count(),
             'monthOptions' => collect(range(1, 12))->mapWithKeys(
@@ -106,15 +107,21 @@ class PayrollController extends Controller
         return redirect()->route('school.payroll.show', $run)->with('status', $status);
     }
 
-    public function show(Request $request, PayrollRun $payrollRun): View
+    public function show(Request $request, CurrentSchool $currentSchool, PayrollRun $payrollRun): View
     {
         $payrollRun->load(['lines' => fn ($query) => $query->orderBy('staff_name'), 'preparer']);
+
+        $schoolState = $currentSchool->getOrFail()->state;
 
         return view('school.payroll.show', [
             'run' => $payrollRun,
             'canManage' => $request->user()->can('payroll.manage'),
             'gaps' => PayrollExports::gaps($payrollRun),
-            'taxOffice' => $this->taxOffice(),
+            'namedGaps' => PayrollExports::namedGaps($payrollRun),
+            'taxOffice' => PayrollExports::taxOffice($schoolState),
+            'payeByState' => PayrollExports::payeByState($payrollRun, $schoolState),
+            'pensionByPfa' => PayrollExports::pensionByAdministrator($payrollRun),
+            'dueDates' => PayrollExports::dueDates($payrollRun),
             // Staff on this run who can be emailed their payslip.
             'withEmail' => Staff::query()->whereKey($payrollRun->lines->pluck('staff_id')->filter())->with('user')->get()
                 ->filter(fn (Staff $staff) => filled($staff->email ?: $staff->user?->email))->count(),
@@ -246,11 +253,24 @@ class PayrollController extends Controller
     /**
      * The PAYE, pension or NHF schedule that goes with that month's remittance.
      */
-    public function schedule(PayrollRun $payrollRun, string $schedule): StreamedResponse
+    public function schedule(Request $request, CurrentSchool $currentSchool, PayrollRun $payrollRun, string $schedule): StreamedResponse
     {
         abort_unless(in_array($schedule, PayrollExports::SCHEDULES, true), 404);
 
-        return PayrollExports::schedule($payrollRun, $schedule);
+        return PayrollExports::schedule(
+            $payrollRun,
+            $schedule,
+            $request->query('state'),
+            $request->query('pfa'),
+            $currentSchool->getOrFail()->state,
+        );
+    }
+
+    public function annualReturn(int $year): StreamedResponse
+    {
+        abort_unless($year >= 2000 && $year <= 2100, 404);
+
+        return PayrollExports::annualPayeReturn($year);
     }
 
     public function sheet(Request $request, CurrentSchool $currentSchool, PayrollRun $payrollRun): View
@@ -261,19 +281,5 @@ class PayrollController extends Controller
             'school' => $currentSchool->getOrFail(),
             'run' => $payrollRun,
         ]);
-    }
-
-    /**
-     * Where PAYE is paid: the internal revenue service of the school's state.
-     */
-    private function taxOffice(): string
-    {
-        $state = app(CurrentSchool::class)->get()?->state;
-
-        return match (true) {
-            blank($state) => 'your State Internal Revenue Service',
-            $state === 'FCT' => 'the FCT Internal Revenue Service',
-            default => $state.' State Internal Revenue Service',
-        };
     }
 }

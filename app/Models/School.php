@@ -41,10 +41,11 @@ use Illuminate\Support\Str;
  * @property-read Carbon|null $last_active_at Only on SchoolDirectory queries.
  */
 #[Fillable([
-    'name', 'slug', 'short_code', 'logo_path', 'motto', 'address', 'state', 'lga',
+    'name', 'slug', 'short_code', 'dnemis_code', 'logo_path', 'motto', 'address', 'state', 'lga',
     'phone', 'email', 'website', 'school_type', 'curriculum_type', 'status', 'trial_ends_at',
     'plan', 'billing_model', 'price_per_student', 'billing_cycle', 'paid_until', 'disabled_modules', 'billing_notes',
     'max_students', 'max_staff', 'class_structure', 'setup_checklist', 'role_onboarding',
+    'vice_principal_enabled', 'vice_principal_rights',
 ])]
 class School extends Model
 {
@@ -70,6 +71,8 @@ class School extends Model
             'disabled_modules' => 'array',
             'setup_checklist' => 'array',
             'role_onboarding' => 'array',
+            'vice_principal_enabled' => 'boolean',
+            'vice_principal_rights' => 'array',
         ];
     }
 

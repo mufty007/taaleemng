@@ -109,6 +109,13 @@ final class PermissionCatalogue
                 'hostel.manage', 'transport.manage', 'chat.use', 'chat.manage', 'inbox.manage',
                 'result-pins.manage', 'exeat.manage', 'sickbay.manage',
             ],
+            SchoolRole::VicePrincipal => [
+                'academics.manage', 'timetable.manage', 'attendance.take', 'attendance.view',
+                'admissions.manage', 'students.view', 'students.view-all',
+                'results.view', 'results.approve',
+                'lessons.write', 'lessons.review', 'behaviour.record',
+                'exeat.manage', 'chat.use',
+            ],
             SchoolRole::HeadTeacher => [
                 'academics.manage', 'timetable.manage', 'attendance.take', 'attendance.view',
                 'admissions.manage', 'students.view', 'students.view-all',

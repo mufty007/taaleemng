@@ -41,11 +41,14 @@
     </div>
 
     @php
+        $namedGaps = $namedGaps ?? ['bank' => [], 'tax_id' => [], 'nin' => [], 'state' => [], 'pension_pin' => [], 'nhf_number' => []];
         $gapNotes = array_filter([
-            $gaps['bank'] > 0 ? $gaps['bank'].' '.str('person')->plural($gaps['bank']).' with no bank or account number (left out of the bank file)' : null,
-            $gaps['tax_id'] > 0 ? $gaps['tax_id'].' with PAYE but no tax ID' : null,
-            $gaps['pension_pin'] > 0 ? $gaps['pension_pin'].' with pension but no RSA PIN' : null,
-            $gaps['nhf_number'] > 0 ? $gaps['nhf_number'].' with NHF but no NHF number' : null,
+            $namedGaps['bank'] !== [] ? implode(', ', $namedGaps['bank']).' '.(count($namedGaps['bank']) === 1 ? 'has' : 'have').' no bank or account number (left out of the bank file)' : null,
+            $namedGaps['tax_id'] !== [] ? implode(', ', $namedGaps['tax_id']).' '.(count($namedGaps['tax_id']) === 1 ? 'has' : 'have').' PAYE but no tax ID' : null,
+            ($namedGaps['nin'] ?? []) !== [] ? implode(', ', $namedGaps['nin']).' '.(count($namedGaps['nin']) === 1 ? 'has' : 'have').' PAYE but no NIN' : null,
+            ($namedGaps['state'] ?? []) !== [] ? implode(', ', $namedGaps['state']).' '.(count($namedGaps['state']) === 1 ? 'has' : 'have').' PAYE but no state of residence' : null,
+            $namedGaps['pension_pin'] !== [] ? implode(', ', $namedGaps['pension_pin']).' '.(count($namedGaps['pension_pin']) === 1 ? 'has' : 'have').' pension but no RSA PIN' : null,
+            $namedGaps['nhf_number'] !== [] ? implode(', ', $namedGaps['nhf_number']).' '.(count($namedGaps['nhf_number']) === 1 ? 'has' : 'have').' NHF but no NHF number' : null,
         ]);
     @endphp
     @if (! $run->isVoid() && $gapNotes !== [])
@@ -53,7 +56,7 @@
             <x-lucide-triangle-alert class="mt-0.5 size-5 shrink-0 text-gold" aria-hidden="true" />
             <div>
                 <span class="font-semibold">Some staff records are missing details:</span>
-                {{ implode('; ', $gapNotes) }}. Add them on each staff record; the files pick them up when you prepare the next payroll.
+                {{ implode('; ', $gapNotes) }}. A school admin can add them on each staff record. The files pick them up when you prepare the next payroll.
             </div>
         </div>
     @endif
@@ -65,23 +68,62 @@
                 <p class="m-0 mt-0.5 text-sm text-muted">What to pay over after salaries, with the schedule each one needs.</p>
             </div>
             <ul class="m-0 list-none divide-y divide-line p-0">
-                @foreach ([
-                    ['key' => 'paye', 'title' => 'PAYE tax', 'amount' => $run->paye_total, 'to' => 'To '.$taxOffice.', usually by the 10th of next month.'],
-                    ['key' => 'pension', 'title' => 'Pension', 'amount' => $run->pensionTotal(), 'to' => Money::format($run->pension_employee_total).' from staff and '.Money::format($run->pension_employer_total).' from the school, to each person’s pension administrator within 7 working days of paying salaries.'],
-                    ['key' => 'nhf', 'title' => 'National Housing Fund', 'amount' => $run->nhf_total, 'to' => 'To the Federal Mortgage Bank of Nigeria within a month.'],
-                ] as $remittance)
-                    @continue($remittance['amount'] <= 0)
+                @if ($run->paye_total > 0)
+                    <li class="flex flex-col gap-2 px-5 py-3.5">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-baseline gap-x-3">
+                                    <span class="font-semibold">PAYE tax</span>
+                                    <span class="font-mono font-semibold">{{ Money::format($run->paye_total) }}</span>
+                                </div>
+                                <p class="m-0 text-sm text-muted">Due {{ $dueDates['paye'] }}. Pay each person’s tax office from their state of residence.</p>
+                            </div>
+                            <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'paye'])" download>All states (CSV)</x-button>
+                        </div>
+                        <ul class="m-0 list-none p-0">
+                            @foreach ($payeByState as $row)
+                                <li class="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
+                                    <span>{{ $row['office'] }} · {{ Money::format($row['amount']) }} · {{ $row['staff'] }} {{ str('person')->plural($row['staff']) }}</span>
+                                    <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'paye', 'state' => $row['state']])" download>Schedule (CSV)</x-button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endif
+                @if ($run->pensionTotal() > 0)
+                    <li class="flex flex-col gap-2 px-5 py-3.5">
+                        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
+                            <div class="min-w-0">
+                                <div class="flex flex-wrap items-baseline gap-x-3">
+                                    <span class="font-semibold">Pension</span>
+                                    <span class="font-mono font-semibold">{{ Money::format($run->pensionTotal()) }}</span>
+                                </div>
+                                <p class="m-0 text-sm text-muted">Due {{ $dueDates['pension'] }}. {{ Money::format($run->pension_employee_total) }} from staff and {{ Money::format($run->pension_employer_total) }} from the school, to each person’s pension administrator.</p>
+                            </div>
+                            <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'pension'])" download>All administrators (CSV)</x-button>
+                        </div>
+                        <ul class="m-0 list-none p-0">
+                            @foreach ($pensionByPfa as $row)
+                                <li class="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
+                                    <span>{{ $row['administrator'] }} · {{ Money::format($row['amount']) }} · {{ $row['staff'] }} {{ str('person')->plural($row['staff']) }}</span>
+                                    <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'pension', 'pfa' => $row['administrator']])" download>Schedule (CSV)</x-button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </li>
+                @endif
+                @if ($run->nhf_total > 0)
                     <li class="flex flex-col gap-2 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
                         <div class="min-w-0">
                             <div class="flex flex-wrap items-baseline gap-x-3">
-                                <span class="font-semibold">{{ $remittance['title'] }}</span>
-                                <span class="font-mono font-semibold">{{ Money::format($remittance['amount']) }}</span>
+                                <span class="font-semibold">National Housing Fund</span>
+                                <span class="font-mono font-semibold">{{ Money::format($run->nhf_total) }}</span>
                             </div>
-                            <p class="m-0 text-sm text-muted">{{ $remittance['to'] }}</p>
+                            <p class="m-0 text-sm text-muted">Due {{ $dueDates['nhf'] }}. To the Federal Mortgage Bank of Nigeria.</p>
                         </div>
-                        <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, $remittance['key']])" download>Schedule (CSV)</x-button>
+                        <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'nhf'])" download>Schedule (CSV)</x-button>
                     </li>
-                @endforeach
+                @endif
             </ul>
         </x-card>
     @endif

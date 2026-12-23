@@ -7,6 +7,7 @@ use App\Models\AcademicSession;
 use App\Models\Term;
 use App\Support\Reports\AcademicReport;
 use App\Support\Reports\AdmissionsReport;
+use App\Support\Reports\CensusReport;
 use App\Support\Reports\EnrolmentReport;
 use App\Support\Reports\FeesReport;
 use App\Support\Reports\FinanceReport;
@@ -57,6 +58,7 @@ class ReportController extends Controller
 
         return match ($report) {
             'enrolment' => new EnrolmentReport($this->session($request)),
+            'census' => new CensusReport($this->session($request)),
             'academic' => new AcademicReport($this->term($request), app(ResultCalculator::class)),
             'attendance' => new TermAttendanceReport($this->term($request)),
             'admissions' => new AdmissionsReport($this->session($request, forAdmissions: true)),

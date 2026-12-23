@@ -116,20 +116,22 @@ it('shows results so far, without grades or positions, until the exam is in', fu
         ->assertOk()->assertSee('Results so far.')->assertSee('Publish results so far');
 
     // Once every score is in, it is a report card again with grades and positions.
-    inSchool($this->school, function () use ($exam, $other) {
-        $english = $this->arm->classSubjects()->skip(1)->first();
-
-        foreach ([$this->student, $other] as $student) {
-            Score::query()->create([
-                'term_id' => $this->term->id, 'enrolment_id' => $student->currentEnrolment->id, 'class_subject_id' => $english->id,
-                'assessment_component_id' => $exam->id, 'score' => 40,
-            ]);
+    inSchool($this->school, function () use ($other) {
+        foreach ($this->arm->classSubjects as $classSubject) {
+            foreach ([$this->student, $other] as $student) {
+                foreach (AssessmentComponent::query()->get() as $component) {
+                    Score::query()->firstOrCreate(
+                        [
+                            'term_id' => $this->term->id,
+                            'enrolment_id' => $student->currentEnrolment->id,
+                            'class_subject_id' => $classSubject->id,
+                            'assessment_component_id' => $component->id,
+                        ],
+                        ['score' => $component->max_score - 5],
+                    );
+                }
+            }
         }
-
-        Score::query()->create([
-            'term_id' => $this->term->id, 'enrolment_id' => $other->currentEnrolment->id, 'class_subject_id' => $this->arm->classSubjects()->first()->id,
-            'assessment_component_id' => $exam->id, 'score' => 30,
-        ]);
     });
 
     $this->actingAs($admin)->get($this->reportCard)->assertOk()->assertSee('Report card')->assertDontSee('In progress')->assertSee('Position');

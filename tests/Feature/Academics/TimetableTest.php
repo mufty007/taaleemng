@@ -5,7 +5,9 @@ use App\Enums\SchoolRole;
 use App\Models\ClassArm;
 use App\Models\Period;
 use App\Models\Subject;
+use App\Models\Term;
 use App\Models\TimetableEntry;
+use Illuminate\Support\Carbon;
 
 beforeEach(function () {
     $this->school = schoolWithStructure(['slug' => 'greenfield']);
@@ -72,7 +74,7 @@ it('fills a class’s week without clashing with the teacher’s other classes',
 });
 
 it('shows a teacher their own week, and their lessons today on the dashboard', function () {
-    $this->travelTo(now()->next('Monday')->setTime(8, 0));
+    $this->travelTo(inSchool($this->school, fn () => Term::current()->starts_on->copy()->next(Carbon::MONDAY)->setTime(8, 0)));
     ($this->slot)($this->jss1a, ['day' => 1, 'period_id' => $this->period1->id, 'class_subject_id' => $this->mathsA->id])->assertOk();
 
     $this->actingAs($this->teacher->user)->get(route('school.timetable.index', $this->school))

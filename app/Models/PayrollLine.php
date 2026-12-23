@@ -20,7 +20,7 @@ use Illuminate\Support\Carbon;
     'payroll_run_id', 'staff_id', 'staff_name', 'staff_no', 'designation',
     'basic_salary', 'housing_allowance', 'transport_allowance', 'allowances', 'deductions',
     'paye', 'taxable_pay', 'rent_relief', 'pension_employee', 'pension_employer', 'nhf', 'other_deductions', 'net_pay',
-    'tax_id', 'pension_pin', 'pension_administrator', 'nhf_number',
+    'tax_id', 'nin', 'state_of_residence', 'pension_pin', 'pension_administrator', 'nhf_number',
     'bank_name', 'bank_code', 'bank_account_name', 'bank_account_number', 'paid_at', 'emailed_at',
 ])]
 class PayrollLine extends Model

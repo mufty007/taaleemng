@@ -10,6 +10,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Guardian;
 use App\Models\User;
 use App\Notifications\AccountInvitation;
+use App\Support\Permissions\VicePrincipalRights;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -60,6 +61,7 @@ class MemberController extends Controller
             'search' => $search,
             'staffRoleOptions' => collect(SchoolRole::cases())
                 ->filter(fn (SchoolRole $schoolRole) => $schoolRole->isStaff())
+                ->reject(fn (SchoolRole $schoolRole) => $schoolRole === SchoolRole::VicePrincipal && ! VicePrincipalRights::enabled())
                 ->mapWithKeys(fn (SchoolRole $schoolRole) => [$schoolRole->value => $schoolRole->label()])
                 ->all(),
         ]);

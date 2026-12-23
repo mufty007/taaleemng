@@ -40,7 +40,7 @@ use Illuminate\Support\Str;
     'user_id', 'staff_no', 'title', 'first_name', 'last_name', 'other_names', 'gender', 'phone',
     'email', 'designation', 'department', 'employment_type', 'date_employed', 'qualification', 'photo_path', 'status',
     'basic_salary', 'housing_allowance', 'transport_allowance', 'allowances', 'deductions', 'annual_rent',
-    'tax_id', 'pays_pension', 'pension_pin', 'pension_administrator', 'pays_nhf', 'nhf_number',
+    'tax_id', 'nin', 'state_of_residence', 'pays_pension', 'pension_pin', 'pension_administrator', 'pays_nhf', 'nhf_number',
     'bank_name', 'bank_code', 'bank_account_name', 'bank_account_number',
 ])]
 class Staff extends Model

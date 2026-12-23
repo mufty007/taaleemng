@@ -172,7 +172,7 @@ class PortalController extends Controller
             'classmates' => $classmates,
             'ownProfile' => $ownProfile,
             'invoices' => $student->invoices()->with('term.academicSession')->where('status', '!=', InvoiceStatus::Void)->latest('issued_at')->get(),
-            'payments' => $student->payments()->where('status', PaymentStatus::Confirmed)->latest('paid_at')->limit(10)->get(),
+            'payments' => $student->payments()->whereIn('status', [PaymentStatus::Confirmed, PaymentStatus::Reversed])->latest('paid_at')->limit(10)->get(),
             'balance' => AllocatePayments::balance($student),
             'canPayOnline' => ! $ownProfile && FeeStatement::canPayOnline(),
             'transferDetails' => FeeStatement::transferDetails(),

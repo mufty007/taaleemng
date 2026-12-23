@@ -51,11 +51,18 @@
     <x-card :padding="false">
         <h2 class="m-0 border-b border-line px-5 py-3 text-base font-semibold">Receipts</h2>
         @forelse ($payments as $payment)
+            @php($reversed = $payment->status === \App\Enums\PaymentStatus::Reversed)
             <div class="flex flex-wrap items-center gap-3 border-b border-line px-5 py-3 last:border-b-0">
                 <div class="min-w-0 flex-1">
                     <div class="font-medium">{{ Money::format($payment->amount) }} <span class="text-sm font-normal text-muted">· {{ $payment->method->label() }}</span></div>
-                    <div class="text-xs text-muted">{{ $payment->paid_at?->format('j M Y') }} · {{ $payment->receipt_no }}</div>
+                    <div class="text-xs text-muted">
+                        {{ $payment->paid_at?->format('j M Y') }} · {{ $payment->receipt_no }}
+                        @if ($reversed)
+                            · Reversed{{ filled($payment->meta['reversed_at'] ?? null) ? ' on '.\Illuminate\Support\Carbon::parse($payment->meta['reversed_at'])->timezone(config('app.timezone'))->format('j M Y') : '' }}{{ filled($payment->meta['reversal_reason'] ?? null) ? ': '.$payment->meta['reversal_reason'] : '' }}
+                        @endif
+                    </div>
                 </div>
+                @if ($reversed)<x-badge tone="danger">Reversed</x-badge>@endif
                 <x-button data-native variant="ghost" size="sm" icon="printer" :href="route('school.payments.receipt', $payment)">Receipt</x-button>
             </div>
         @empty

@@ -9,7 +9,9 @@ use App\Models\Staff;
 use App\Models\User;
 use App\Support\Finance\CashflowPeriod;
 use App\Support\Finance\Payroll\PayCalculator;
+use App\Support\Finance\Payroll\PayrollExports;
 use App\Support\Finance\Payroll\PayrollSettings;
+use App\Support\Messaging\StaffAlerts;
 use App\Support\Money;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -81,6 +83,8 @@ class PreparePayroll
                     'designation' => $member->designation,
                     ...$pay->toLineAttributes(),
                     'tax_id' => $member->tax_id,
+                    'nin' => $member->nin,
+                    'state_of_residence' => $member->state_of_residence,
                     'pension_pin' => $pay->pensionEmployee > 0 ? $member->pension_pin : null,
                     'pension_administrator' => $pay->pensionEmployee > 0 ? $member->pension_administrator : null,
                     'nhf_number' => $pay->nhf > 0 ? $member->nhf_number : null,
@@ -100,10 +104,28 @@ class PreparePayroll
             }
 
             $run->update($totals + ['headcount' => $staff->count()]);
+            $run->load('lines');
 
             activity('finance')->performedOn($run)->log(
                 'prepared payroll for '.$run->label().': '.$staff->count().' staff, '.Money::format($totals['net_total']).' net'
             );
+
+            $named = PayrollExports::namedGaps($run);
+            $notes = array_filter([
+                $named['tax_id'] !== [] ? 'no tax ID: '.implode(', ', $named['tax_id']) : null,
+                $named['nin'] !== [] ? 'no NIN: '.implode(', ', $named['nin']) : null,
+                $named['state'] !== [] ? 'no state of residence: '.implode(', ', $named['state']) : null,
+                $named['pension_pin'] !== [] ? 'no RSA PIN: '.implode(', ', $named['pension_pin']) : null,
+                $named['nhf_number'] !== [] ? 'no NHF number: '.implode(', ', $named['nhf_number']) : null,
+                $named['bank'] !== [] ? 'no bank account: '.implode(', ', $named['bank']) : null,
+            ]);
+
+            if ($notes !== []) {
+                app(StaffAlerts::class)->notifySchoolAdmins(
+                    'Payroll needs staff IDs',
+                    $run->label().' payroll is missing details. '.implode('. ', $notes).'. Add them on each staff record. The bursar cannot open Staff.',
+                );
+            }
 
             return ['run' => $run->refresh(), 'skipped' => $skipped];
         });

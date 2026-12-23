@@ -37,6 +37,35 @@
         </x-card>
 
         <x-card>
+            <h2 class="m-0 text-base font-semibold">Vice principal role</h2>
+            <p class="m-0 mt-1 text-sm text-muted">
+                Off by default. Included on Campus. A Growth school can ask for it. Starter schools do not get it.
+            </p>
+            @if (! $vicePrincipalPlanAllows)
+                <p class="m-0 mt-3 text-sm text-gold">This school is on the Starter plan, so the vice principal role stays off.</p>
+            @else
+                <form method="POST" action="{{ route('platform.schools.vice-principal', $school) }}" class="mt-4 flex flex-col gap-3"
+                    @if ($school->vice_principal_enabled)
+                        data-confirm="{{ $vicePrincipals->isEmpty() ? 'Turn off the vice principal role?' : 'Turn off the vice principal role? These staff will move to Teacher: '.$vicePrincipals->pluck('name')->join(', ').'.' }}"
+                        data-confirm-title="Turn off vice principal?"
+                        data-confirm-action="Turn off"
+                    @endif
+                >
+                    @csrf
+                    @method('PUT')
+                    <input type="hidden" name="vice_principal_enabled" value="{{ $school->vice_principal_enabled ? 0 : 1 }}">
+                    <p class="m-0 text-sm">
+                        The role is currently <span class="font-semibold">{{ $school->vice_principal_enabled ? 'on' : 'off' }}</span>.
+                        @if ($vicePrincipals->isNotEmpty())
+                            Holders: {{ $vicePrincipals->pluck('name')->join(', ') }}.
+                        @endif
+                    </p>
+                    <div><x-button :variant="$school->vice_principal_enabled ? 'secondary' : 'brand'">{{ $school->vice_principal_enabled ? 'Turn off' : 'Turn on' }}</x-button></div>
+                </form>
+            @endif
+        </x-card>
+
+        <x-card>
             <h2 class="m-0 text-base font-semibold">New invoice</h2>
             <p class="m-0 mt-1 text-sm text-muted">
                 @if (($school->billing_model ?? BillingModel::Flat) === BillingModel::PerStudent)

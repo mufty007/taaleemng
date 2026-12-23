@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Actions\Billing\ApplySchoolInvoicePayment;
 use App\Actions\Billing\IssueSchoolInvoice;
+use App\Actions\People\SetVicePrincipalRole;
 use App\Enums\BillingModel;
 use App\Enums\Plan;
 use App\Enums\SchoolInvoiceStatus;
@@ -144,6 +145,27 @@ class BillingController extends Controller
         $this->log($school, "set the plan to {$plan->label()} ({$billingModel->label()})");
 
         return $this->backTo($school, 'billing', "{$school->name} is on the {$plan->label()} plan.");
+    }
+
+    public function updateVicePrincipal(Request $request, School $school, SetVicePrincipalRole $setVicePrincipalRole): RedirectResponse
+    {
+        $data = $request->validateWithBag('vice_principal', [
+            'vice_principal_enabled' => ['required', 'boolean'],
+        ]);
+
+        if ($request->boolean('vice_principal_enabled')) {
+            $setVicePrincipalRole->enable($school);
+
+            return $this->backTo($school, 'billing', 'The vice principal role is on for '.$school->name.'.');
+        }
+
+        $holders = $setVicePrincipalRole->vicePrincipals($school);
+        $setVicePrincipalRole->disable($school, $request->user());
+        $message = $holders->isEmpty()
+            ? 'The vice principal role is off for '.$school->name.'.'
+            : 'The vice principal role is off. '.$holders->pluck('name')->join(', ').' '.($holders->count() === 1 ? 'is' : 'are').' now Teacher.';
+
+        return $this->backTo($school, 'billing', $message);
     }
 
     /**

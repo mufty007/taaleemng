@@ -17,6 +17,10 @@
                 <x-field label="Phone number" name="phone" type="tel" placeholder="0803 123 4567" />
             </div>
             <x-field label="Highest qualification" name="qualification" placeholder="B.Ed Mathematics" />
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <x-field label="NIN" name="nin" inputmode="numeric" maxlength="11" placeholder="11 digits" hint="National Identification Number." />
+                <x-select-field label="State of residence" name="state_of_residence" :options="$states" placeholder="Choose a state" hint="PAYE goes to this state’s tax office." />
+            </div>
         </x-card>
 
         <div class="flex flex-col gap-6">

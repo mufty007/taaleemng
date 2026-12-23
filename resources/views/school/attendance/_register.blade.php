@@ -34,11 +34,11 @@
 
     @if ($register->locked && ! $readOnly)
         <div class="rounded-2xl border border-gold-200 bg-gold-50 px-5 py-3 text-[15px] text-gold">
-            @if (! $register->term) {{ $register->date->format('j F') }} is not within a term. Next school day is {{ \App\Support\Attendance\ClassRegister::nextSchoolDay()->format('l j F') }}.
+            @if (! $register->term) {{ $register->date->format('j F') }} is not within a term. {{ \App\Support\Attendance\ClassRegister::nextSchoolDayCopy() }}
             @elseif ($register->term->isClosed()) {{ $register->term->name }} is closed; the register can be viewed but not changed.
             @elseif (\App\Support\Attendance\ClassRegister::termHasEnded($register->term)) {{ $register->term->name }} ended on {{ $register->term->ends_on->format('j F Y') }}. The register is locked. A school admin can open it again.
             @else The register can’t be taken for a future day. @endif
-            @if (\App\Support\Attendance\ClassRegister::termHasEnded($register->term) && auth()->user()?->hasRole(\App\Enums\SchoolRole::SchoolAdmin->value))
+            @if (\App\Support\Attendance\ClassRegister::termHasEnded($register->term) && (auth()->user()?->hasRole(\App\Enums\SchoolRole::SchoolAdmin->value) || (\App\Support\Permissions\VicePrincipalRights::isVicePrincipal(auth()->user()) && \App\Support\Permissions\VicePrincipalRights::allows(auth()->user(), 'open_locked_register'))))
                 <form method="POST" action="{{ route('school.attendance.reopen', $register->arm) }}" class="mt-3">
                     @csrf
                     <input type="hidden" name="date" value="{{ $register->date->toDateString() }}">

@@ -6,6 +6,7 @@ use App\Enums\MembershipStatus;
 use App\Enums\SchoolRole;
 use App\Models\School;
 use App\Models\User;
+use App\Support\Permissions\VicePrincipalRights;
 use App\Support\Tenancy\CurrentSchool;
 
 /**
@@ -22,6 +23,10 @@ class AddSchoolMember
         ]);
 
         $this->currentSchool->run($school, function () use ($user, $role): void {
+            if ($role === SchoolRole::VicePrincipal) {
+                VicePrincipalRights::guardAssignment($user);
+            }
+
             $user->unsetRelation('roles');
             $user->assignRole($role);
         });

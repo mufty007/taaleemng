@@ -35,6 +35,14 @@ final class RoleOnboarding
                     'Open Classes to see each form teacher and their subjects.',
                 ],
             ],
+            SchoolRole::VicePrincipal->value => [
+                'title' => 'Welcome, vice principal',
+                'steps' => [
+                    'Review registers, scores and lesson notes from the dashboard.',
+                    'Approve lesson notes and schemes that teachers send in.',
+                    'Post staff notices from the notice board.',
+                ],
+            ],
             SchoolRole::Bursar->value => [
                 'title' => 'Welcome, bursar',
                 'steps' => [

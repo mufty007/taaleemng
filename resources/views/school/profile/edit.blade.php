@@ -18,6 +18,7 @@
                 <x-field label="Email" name="email" type="email" :value="$school->email" />
             </div>
             <x-field label="Website" name="website" type="url" :value="$school->website" placeholder="https://" />
+            <x-field label="DNEMIS school code" name="dnemis_code" :value="$school->dnemis_code" hint="The code the ministry uses for this school." />
             <x-button variant="brand" class="self-start" icon="check">Save school information</x-button>
         </x-card>
 

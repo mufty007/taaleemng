@@ -59,7 +59,7 @@ final class ClassRegister
     {
         $term ??= self::termFor($date);
 
-        if ($term === null || $term->isClosed() || $date->isFuture() || $date->isWeekend()) {
+        if ($term === null || $term->isClosed() || $date->isFuture() || $date->isWeekend() || self::isMidTermBreak($term, $date)) {
             return true;
         }
 
@@ -94,17 +94,62 @@ final class ClassRegister
     }
 
     /**
-     * The next weekday after today, for empty “no school today” pages.
+     * Whether this date is a teaching day: a weekday inside a term, and not mid-term break.
      */
-    public static function nextSchoolDay(?Carbon $from = null): Carbon
+    public static function isSchoolDay(?Carbon $date = null): bool
+    {
+        $date ??= today();
+
+        if ($date->isWeekend()) {
+            return false;
+        }
+
+        $term = self::termFor($date);
+
+        if ($term === null) {
+            return false;
+        }
+
+        return ! self::isMidTermBreak($term, $date);
+    }
+
+    public static function isMidTermBreak(Term $term, Carbon $date): bool
+    {
+        return $term->mid_term_starts_on !== null
+            && $term->mid_term_ends_on !== null
+            && $date->betweenIncluded($term->mid_term_starts_on, $term->mid_term_ends_on);
+    }
+
+    /**
+     * The next teaching day after the given date: a weekday inside a term.
+     * Null when no later term has dates.
+     */
+    public static function nextSchoolDay(?Carbon $from = null): ?Carbon
     {
         $day = ($from ?? today())->copy()->addDay()->startOfDay();
+        $limit = $day->copy()->addDays(400);
 
-        while ($day->isWeekend()) {
+        while ($day->lte($limit)) {
+            if (self::isSchoolDay($day)) {
+                return $day;
+            }
+
             $day->addDay();
         }
 
-        return $day;
+        return null;
+    }
+
+    /**
+     * Copy for empty “no school today” pages.
+     */
+    public static function nextSchoolDayCopy(?Carbon $from = null): string
+    {
+        $day = self::nextSchoolDay($from);
+
+        return $day
+            ? 'Next school day is '.$day->format('l j F').'.'
+            : 'The next term has no dates yet.';
     }
 
     /**

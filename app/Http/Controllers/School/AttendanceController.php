@@ -13,6 +13,7 @@ use App\Models\ClassArm;
 use App\Models\User;
 use App\Support\Attendance\ClassRegister;
 use App\Support\Messaging\ParentMessages;
+use App\Support\Permissions\VicePrincipalRights;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -184,7 +185,10 @@ class AttendanceController extends Controller
      */
     public function reopen(Request $request, ClassArm $classArm): RedirectResponse
     {
-        abort_unless($request->user()->hasRole(SchoolRole::SchoolAdmin->value), 403);
+        $user = $request->user();
+        $allowed = $user->hasRole(SchoolRole::SchoolAdmin->value)
+            || (VicePrincipalRights::isVicePrincipal($user) && VicePrincipalRights::allows($user, 'open_locked_register'));
+        abort_unless($allowed, 403);
 
         $date = ClassRegister::schoolDay((string) $request->input('date', $request->query('date')));
         $term = ClassRegister::termFor($date);

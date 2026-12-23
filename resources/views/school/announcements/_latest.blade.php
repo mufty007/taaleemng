@@ -16,7 +16,7 @@
                     <a href="{{ route('school.announcements.show', $notice) }}" class="min-w-0 flex-1 hover:text-brand-600">
                         <span class="flex items-center gap-1.5">
                             <span class="truncate text-sm font-semibold">{{ $notice->title }}</span>
-                            @if ($notice->is_pinned)
+                            @if ($notice->isCurrentlyPinned())
                                 <x-lucide-pin class="size-3 flex-none text-gold" aria-label="Pinned" />
                             @endif
                         </span>

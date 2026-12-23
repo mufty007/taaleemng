@@ -5,6 +5,7 @@ namespace App\Support\Finance\Payroll;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
 use App\Support\Reports\CsvDownload;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -44,11 +45,11 @@ final class PayrollExports
         );
     }
 
-    public static function schedule(PayrollRun $run, string $schedule): StreamedResponse
+    public static function schedule(PayrollRun $run, string $schedule, ?string $state = null, ?string $administrator = null, ?string $fallbackState = null): StreamedResponse
     {
         return match ($schedule) {
-            'paye' => self::payeSchedule($run),
-            'pension' => self::pensionSchedule($run),
+            'paye' => self::payeSchedule($run, $state, $fallbackState),
+            'pension' => self::pensionSchedule($run, $administrator),
             'nhf' => self::nhfSchedule($run),
         };
     }
@@ -56,29 +57,177 @@ final class PayrollExports
     /**
      * Staff on the run who are missing something a file needs.
      *
-     * @return array{bank: int, tax_id: int, pension_pin: int, nhf_number: int}
+     * @return array{bank: int, tax_id: int, nin: int, state: int, pension_pin: int, nhf_number: int}
      */
     public static function gaps(PayrollRun $run): array
+    {
+        $named = self::namedGaps($run);
+
+        return [
+            'bank' => count($named['bank']),
+            'tax_id' => count($named['tax_id']),
+            'nin' => count($named['nin']),
+            'state' => count($named['state']),
+            'pension_pin' => count($named['pension_pin']),
+            'nhf_number' => count($named['nhf_number']),
+        ];
+    }
+
+    /**
+     * Names of staff missing each payroll field.
+     *
+     * @return array{bank: list<string>, tax_id: list<string>, nin: list<string>, state: list<string>, pension_pin: list<string>, nhf_number: list<string>}
+     */
+    public static function namedGaps(PayrollRun $run): array
     {
         $lines = $run->relationLoaded('lines') ? $run->lines : self::lines($run);
 
         return [
-            'bank' => $lines->filter(fn (PayrollLine $line) => blank($line->bank_account_number) || blank($line->bank_code))->count(),
-            'tax_id' => $lines->filter(fn (PayrollLine $line) => $line->paye > 0 && blank($line->tax_id))->count(),
-            'pension_pin' => $lines->filter(fn (PayrollLine $line) => $line->pension_employee > 0 && blank($line->pension_pin))->count(),
-            'nhf_number' => $lines->filter(fn (PayrollLine $line) => $line->nhf > 0 && blank($line->nhf_number))->count(),
+            'bank' => $lines->filter(fn (PayrollLine $line) => blank($line->bank_account_number) || blank($line->bank_code))->pluck('staff_name')->values()->all(),
+            'tax_id' => $lines->filter(fn (PayrollLine $line) => $line->paye > 0 && blank($line->tax_id))->pluck('staff_name')->values()->all(),
+            'nin' => $lines->filter(fn (PayrollLine $line) => $line->paye > 0 && blank($line->nin))->pluck('staff_name')->values()->all(),
+            'state' => $lines->filter(fn (PayrollLine $line) => $line->paye > 0 && blank($line->state_of_residence))->pluck('staff_name')->values()->all(),
+            'pension_pin' => $lines->filter(fn (PayrollLine $line) => $line->pension_employee > 0 && blank($line->pension_pin))->pluck('staff_name')->values()->all(),
+            'nhf_number' => $lines->filter(fn (PayrollLine $line) => $line->nhf > 0 && blank($line->nhf_number))->pluck('staff_name')->values()->all(),
         ];
     }
 
-    private static function payeSchedule(PayrollRun $run): StreamedResponse
+    /**
+     * PAYE totals by the state each person lives in.
+     *
+     * @return list<array{state: string, office: string, amount: int, staff: int}>
+     */
+    public static function payeByState(PayrollRun $run, ?string $fallbackState = null): array
     {
-        $lines = self::lines($run)->filter(fn (PayrollLine $line) => $line->paye > 0)->values();
+        return self::lines($run)
+            ->filter(fn (PayrollLine $line) => $line->paye > 0)
+            ->groupBy(fn (PayrollLine $line) => $line->state_of_residence ?: ($fallbackState ?: 'Unknown'))
+            ->map(fn ($lines, string $state) => [
+                'state' => $state,
+                'office' => self::taxOffice($state),
+                'amount' => (int) $lines->sum('paye'),
+                'staff' => $lines->count(),
+            ])
+            ->sortBy('state')
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Pension totals for each administrator on the run.
+     *
+     * @return list<array{administrator: string, amount: int, staff: int}>
+     */
+    public static function pensionByAdministrator(PayrollRun $run): array
+    {
+        return self::lines($run)
+            ->filter(fn (PayrollLine $line) => $line->pension_employee > 0 || $line->pension_employer > 0)
+            ->groupBy(fn (PayrollLine $line) => $line->pension_administrator ?: 'No administrator named')
+            ->map(fn ($lines, string $administrator) => [
+                'administrator' => $administrator,
+                'amount' => (int) $lines->sum(fn (PayrollLine $line) => $line->pension_employee + $line->pension_employer),
+                'staff' => $lines->count(),
+            ])
+            ->sortBy('administrator')
+            ->values()
+            ->all();
+    }
+
+    public static function taxOffice(?string $state): string
+    {
+        return match (true) {
+            blank($state) || $state === 'Unknown' => 'your State Internal Revenue Service',
+            $state === 'FCT' => 'the FCT Internal Revenue Service',
+            default => $state.' State Internal Revenue Service',
+        };
+    }
+
+    /**
+     * Dates the bursar must pay each remittance after this month’s salaries.
+     *
+     * @return array{paye: string, pension: string, nhf: string}
+     */
+    public static function dueDates(PayrollRun $run): array
+    {
+        $monthEnd = Carbon::createFromDate($run->year, $run->month, 1)->endOfMonth()->startOfDay();
+        $paidOn = $run->paid_at?->copy()->startOfDay() ?? $monthEnd;
+
+        return [
+            'paye' => Carbon::createFromDate($run->year, $run->month, 1)->addMonth()->day(10)->format('j M Y'),
+            'pension' => self::addWorkingDays($paidOn, 7)->format('j M Y'),
+            'nhf' => $monthEnd->copy()->addMonth()->format('j M Y'),
+        ];
+    }
+
+    public static function payeScheduleForState(PayrollRun $run, string $state, ?string $fallbackState = null): StreamedResponse
+    {
+        return self::payeSchedule($run, $state, $fallbackState);
+    }
+
+    public static function pensionScheduleForAdministrator(PayrollRun $run, string $administrator): StreamedResponse
+    {
+        return self::pensionSchedule($run, $administrator);
+    }
+
+    public static function annualPayeReturn(int $year): StreamedResponse
+    {
+        $runs = PayrollRun::query()->counted()->where('year', $year)->with('lines')->orderBy('month')->get();
+        $staff = [];
+
+        foreach ($runs as $run) {
+            foreach ($run->lines as $line) {
+                $key = (string) ($line->staff_id ?: $line->staff_name);
+                $staff[$key] ??= [
+                    'staff_no' => $line->staff_no,
+                    'name' => $line->staff_name,
+                    'nin' => $line->nin,
+                    'tax_id' => $line->tax_id,
+                    'state' => $line->state_of_residence,
+                    'gross' => 0,
+                    'paye' => 0,
+                ];
+                $staff[$key]['gross'] += $line->gross();
+                $staff[$key]['paye'] += $line->paye;
+                $staff[$key]['nin'] = $line->nin ?: $staff[$key]['nin'];
+                $staff[$key]['tax_id'] = $line->tax_id ?: $staff[$key]['tax_id'];
+                $staff[$key]['state'] = $line->state_of_residence ?: $staff[$key]['state'];
+            }
+        }
+
+        $rows = collect($staff)->sortBy('name')->values()->map(fn (array $row, int $index) => [
+            $index + 1,
+            $row['staff_no'],
+            $row['name'],
+            $row['nin'],
+            $row['tax_id'],
+            $row['state'],
+            self::amount($row['gross']),
+            self::amount($row['paye']),
+        ])->all();
+        $rows[] = ['', '', 'Total', '', '', '', self::amount((int) collect($staff)->sum('gross')), self::amount((int) collect($staff)->sum('paye'))];
+
+        return CsvDownload::make(
+            'annual-paye-'.$year.'.csv',
+            ['S/N', 'Staff no.', 'Name', 'NIN', 'Tax ID', 'State of residence', 'Gross pay', 'PAYE'],
+            $rows,
+        );
+    }
+
+    private static function payeSchedule(PayrollRun $run, ?string $state = null, ?string $fallbackState = null): StreamedResponse
+    {
+        $lines = self::lines($run)->filter(fn (PayrollLine $line) => $line->paye > 0);
+        if (filled($state)) {
+            $lines = $lines->filter(fn (PayrollLine $line) => ($line->state_of_residence ?: ($fallbackState ?: 'Unknown')) === $state);
+        }
+        $lines = $lines->values();
 
         $rows = $lines->map(fn (PayrollLine $line, int $index) => [
             $index + 1,
             $line->staff_no,
             $line->staff_name,
+            $line->nin,
             $line->tax_id,
+            $line->state_of_residence,
             self::amount($line->gross()),
             self::amount($line->pension_employee),
             self::amount($line->nhf),
@@ -86,18 +235,22 @@ final class PayrollExports
             self::amount($line->taxable_pay),
             self::amount($line->paye),
         ])->all();
-        $rows[] = ['', '', 'Total', '', self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->gross())), self::amount((int) $lines->sum('pension_employee')), self::amount((int) $lines->sum('nhf')), self::amount((int) $lines->sum('rent_relief')), self::amount((int) $lines->sum('taxable_pay')), self::amount((int) $lines->sum('paye'))];
+        $rows[] = ['', '', 'Total', '', '', '', self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->gross())), self::amount((int) $lines->sum('pension_employee')), self::amount((int) $lines->sum('nhf')), self::amount((int) $lines->sum('rent_relief')), self::amount((int) $lines->sum('taxable_pay')), self::amount((int) $lines->sum('paye'))];
 
         return CsvDownload::make(
-            self::filename($run, 'paye-schedule'),
-            ['S/N', 'Staff no.', 'Name', 'Tax ID', 'Gross pay', 'Pension', 'NHF', 'Rent relief', 'Taxable pay', 'PAYE'],
+            self::filename($run, filled($state) ? 'paye-'.Str::slug($state) : 'paye-schedule'),
+            ['S/N', 'Staff no.', 'Name', 'NIN', 'Tax ID', 'State of residence', 'Gross pay', 'Pension', 'NHF', 'Rent relief', 'Taxable pay', 'PAYE'],
             $rows,
         );
     }
 
-    private static function pensionSchedule(PayrollRun $run): StreamedResponse
+    private static function pensionSchedule(PayrollRun $run, ?string $administrator = null): StreamedResponse
     {
-        $lines = self::lines($run)->filter(fn (PayrollLine $line) => $line->pension_employee > 0 || $line->pension_employer > 0)
+        $lines = self::lines($run)->filter(fn (PayrollLine $line) => $line->pension_employee > 0 || $line->pension_employer > 0);
+        if (filled($administrator)) {
+            $lines = $lines->filter(fn (PayrollLine $line) => ($line->pension_administrator ?: 'No administrator named') === $administrator);
+        }
+        $lines = $lines
             ->sortBy([fn (PayrollLine $a, PayrollLine $b) => strcmp((string) $a->pension_administrator, (string) $b->pension_administrator), fn (PayrollLine $a, PayrollLine $b) => strcmp($a->staff_name, $b->staff_name)])
             ->values();
 
@@ -114,7 +267,7 @@ final class PayrollExports
         $rows[] = ['', 'Total', '', '', self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->pensionable())), self::amount((int) $lines->sum('pension_employee')), self::amount((int) $lines->sum('pension_employer')), self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->pension_employee + $line->pension_employer))];
 
         return CsvDownload::make(
-            self::filename($run, 'pension-schedule'),
+            self::filename($run, filled($administrator) ? 'pension-'.Str::slug($administrator) : 'pension-schedule'),
             ['S/N', 'Name', 'RSA PIN', 'Pension administrator', 'Pensionable pay', 'Employee', 'Employer', 'Total'],
             $rows,
         );
@@ -159,5 +312,20 @@ final class PayrollExports
     private static function filename(PayrollRun $run, string $kind): string
     {
         return sprintf('%s-%04d-%02d.csv', $kind, $run->year, $run->month);
+    }
+
+    private static function addWorkingDays(Carbon $from, int $days): Carbon
+    {
+        $date = $from->copy();
+        $added = 0;
+
+        while ($added < $days) {
+            $date->addDay();
+            if ($date->isWeekday()) {
+                $added++;
+            }
+        }
+
+        return $date;
     }
 }

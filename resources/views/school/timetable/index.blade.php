@@ -1,7 +1,7 @@
 <x-layouts.app title="Timetable">
-    <x-page-header kicker="Academics" title="Timetable" :description="$canManage ? 'Build each class’s week. Pick a subject for each period, or let Ta’aleem fill the week for you. A teacher is never put in two classes at once.' : 'Each class’s week of lessons.'">
+    <x-page-header kicker="Academics" title="Timetable" :description="$canManage ? 'Build each class’s week. Pick a subject for each period, or let Ta’aleem fill the week for you. Ta’aleem stops new clashes. Old clashes show below.' : 'Each class’s week of lessons.'">
         <x-slot:actions>
-            @if ($canManage && $periods->isNotEmpty() && $arms->isNotEmpty())
+            @if (($canBulk ?? false) && $periods->isNotEmpty() && $arms->isNotEmpty())
                 <form method="POST" action="{{ route('school.timetable.rebuild-all') }}" data-confirm="This clears every class’s timetable, including lessons placed by hand, and builds them all again. Teachers are never double-booked." data-confirm-title="Rebuild every class?" data-confirm-action="Rebuild all">
                     @csrf
                     <x-button variant="secondary" icon="refresh-cw">Rebuild all</x-button>
@@ -26,7 +26,7 @@
             <div class="min-w-0 flex-1">
                 <p class="m-0 font-semibold text-ink">{{ $schoolClashes->count() }} {{ \Illuminate\Support\Str::plural('lesson', $schoolClashes->count()) }} {{ $schoolClashes->count() === 1 ? 'clashes' : 'clash' }} with a teacher’s other school</p>
                 <ul class="m-0 mt-1.5 list-none p-0 text-muted">
-                    @foreach ($schoolClashes->take(12) as $clash)
+                    @foreach ($schoolClashes as $clash)
                         <li>{{ $clash['teacher'] }} · {{ \App\Models\Period::DAYS[$clash['day']] }} {{ $clash['here']->period->times() }}: {{ $clash['here']->classSubject->subject->name }} {{ $clash['here']->classArm->displayName() }} here, {{ $clash['class'] }} at {{ $clash['school'] }}</li>
                     @endforeach
                 </ul>
@@ -58,7 +58,7 @@
                     @endforeach
                 </select>
             </form>
-            @if ($canManage)
+            @if ($canBulk ?? false)
                 <div class="ml-auto flex flex-wrap gap-2">
                     <form method="POST" action="{{ route('school.timetable.autofill', $arm) }}">
                         @csrf

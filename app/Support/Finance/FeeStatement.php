@@ -77,7 +77,7 @@ final class FeeStatement
         }
 
         return $paystack->isConfigured()
-            && (filled(SchoolSetting::valueFor('paystack_subaccount')) || ! $paystack->requiresSubaccount());
+            && filled(SchoolSetting::valueFor('paystack_subaccount'));
     }
 
     /**

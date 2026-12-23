@@ -4,6 +4,7 @@ namespace App\Actions\People;
 
 use App\Enums\SchoolRole;
 use App\Models\User;
+use App\Support\Permissions\VicePrincipalRights;
 use App\Support\Tenancy\CurrentSchool;
 use Illuminate\Validation\ValidationException;
 
@@ -47,6 +48,10 @@ class ChangeMemberRole
             throw ValidationException::withMessages([
                 'role' => 'Keep at least one school admin. Promote someone else first.',
             ]);
+        }
+
+        if ($role === SchoolRole::VicePrincipal) {
+            VicePrincipalRights::guardAssignment($user);
         }
 
         if ($staffRoles->contains($role) && $staffRoles->count() === 1) {

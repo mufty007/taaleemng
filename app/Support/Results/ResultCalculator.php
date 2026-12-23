@@ -4,10 +4,12 @@ namespace App\Support\Results;
 
 use App\Models\AssessmentComponent;
 use App\Models\ClassArm;
+use App\Models\ClassSubject;
 use App\Models\Enrolment;
 use App\Models\GradingScheme;
 use App\Models\Score;
 use App\Models\Term;
+use Illuminate\Support\Collection;
 
 /**
  * Turns raw scores into a class's results for a term: subject totals, grades,
@@ -87,8 +89,7 @@ class ResultCalculator
                 'average' => $subjects === [] ? null : round($sum / count($subjects), 2),
                 'percent' => $subjects === [] ? null : round(array_sum(array_column($subjects, 'percent')) / count($subjects), 1),
                 'subject_count' => count($subjects),
-                // Every component of every subject entered, so the average is final.
-                'complete' => $subjects !== [] && array_all($subjects, fn (array $subject) => $subject['complete']),
+                'complete' => self::studentIsComplete($classSubjects, $subjects),
             ];
         }
 
@@ -194,6 +195,27 @@ class ResultCalculator
         }
 
         return $positions;
+    }
+
+    /**
+     * Whether this student has every required subject fully scored.
+     *
+     * @param  Collection<int, ClassSubject>  $classSubjects
+     * @param  array<int, array{complete: bool}>  $subjects
+     */
+    public static function studentIsComplete(Collection $classSubjects, array $subjects): bool
+    {
+        $required = $classSubjects->filter(
+            fn (ClassSubject $classSubject) => $classSubject->is_compulsory || isset($subjects[$classSubject->id])
+        );
+
+        if ($required->isEmpty()) {
+            return false;
+        }
+
+        return $required->every(
+            fn (ClassSubject $classSubject) => isset($subjects[$classSubject->id]) && $subjects[$classSubject->id]['complete']
+        );
     }
 
     public static function ordinal(int $number): string

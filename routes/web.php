@@ -308,6 +308,7 @@ Route::middleware('auth')->group(function () {
                 Route::get('/payroll', [School\PayrollController::class, 'index'])->name('payroll.index');
                 Route::post('/payroll', [School\PayrollController::class, 'store'])->name('payroll.store');
                 Route::put('/payroll/settings', [School\PayrollController::class, 'updateSettings'])->name('payroll.settings');
+                Route::get('/payroll/annual/{year}', [School\PayrollController::class, 'annualReturn'])->whereNumber('year')->name('payroll.annual');
                 Route::get('/payroll/{payrollRun}', [School\PayrollController::class, 'show'])->name('payroll.show');
                 Route::post('/payroll/{payrollRun}/paid', [School\PayrollController::class, 'markPaid'])->name('payroll.paid');
                 Route::post('/payroll/{payrollRun}/void', [School\PayrollController::class, 'void'])->name('payroll.void');
@@ -598,6 +599,9 @@ Route::middleware('auth')->group(function () {
 
             Route::middleware('can:users.manage')->group(function () {
                 Route::get('/users', [School\MemberController::class, 'index'])->name('members.index');
+                Route::get('/users/vice-principal', [School\VicePrincipalRightsController::class, 'edit'])->name('members.vice-principal.edit');
+                Route::put('/users/vice-principal', [School\VicePrincipalRightsController::class, 'update'])->name('members.vice-principal.update');
+                Route::post('/users/vice-principal/reset', [School\VicePrincipalRightsController::class, 'reset'])->name('members.vice-principal.reset');
                 Route::post('/users/{user:ulid}/role', [School\MemberController::class, 'updateRole'])->name('members.role');
                 Route::post('/users/{user:ulid}/toggle', [School\MemberController::class, 'toggle'])->name('members.toggle');
                 Route::post('/users/{user:ulid}/invite', [School\MemberController::class, 'invite'])->name('members.invite');
@@ -635,6 +639,7 @@ Route::middleware('auth')->group(function () {
             Route::get('/billing', [Platform\BillingController::class, 'index'])->name('billing.index');
             Route::put('/billing/plans/{plan}', [Platform\BillingController::class, 'updatePlanDefinition'])->name('billing.plans.update');
             Route::put('/schools/{school:slug}/plan', [Platform\BillingController::class, 'updatePlan'])->name('schools.plan');
+            Route::put('/schools/{school:slug}/vice-principal', [Platform\BillingController::class, 'updateVicePrincipal'])->name('schools.vice-principal');
             Route::put('/schools/{school:slug}/modules', [Platform\BillingController::class, 'updateModules'])->name('schools.modules');
             Route::put('/schools/{school:slug}/addons/{module}', [Platform\BillingController::class, 'updateAddon'])->name('schools.addons');
             Route::get('/modules', [Platform\ModuleController::class, 'index'])->name('modules.index');

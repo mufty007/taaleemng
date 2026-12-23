@@ -81,4 +81,38 @@ final readonly class ClassResults
     {
         return $this->students->first(fn (array $row) => $row['student']->id === $studentId);
     }
+
+    /**
+     * Students who still have a missing score or a subject with no marks.
+     *
+     * @return Collection<int, array{name: string, missing: list<string>}>
+     */
+    public function publishBlockers(): Collection
+    {
+        $offered = $this->classSubjects->keyBy('id');
+
+        return $this->students
+            ->filter(fn (array $row): bool => ! $row['complete'])
+            ->map(function (array $row) use ($offered): array {
+                $missing = [];
+
+                foreach ($offered as $classSubject) {
+                    $cell = $row['subjects'][$classSubject->id] ?? null;
+
+                    if ($cell === null) {
+                        if ($classSubject->is_compulsory) {
+                            $missing[] = $classSubject->subject->name.' (no scores)';
+                        }
+                    } elseif (! $cell['complete']) {
+                        $missing[] = $classSubject->subject->name;
+                    }
+                }
+
+                return [
+                    'name' => $row['student']->registerName(),
+                    'missing' => $missing,
+                ];
+            })
+            ->values();
+    }
 }

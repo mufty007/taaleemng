@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Platform;
 
+use App\Actions\People\SetVicePrincipalRole;
 use App\Actions\Platform\CreateSchool;
 use App\Enums\MembershipStatus;
 use App\Enums\Plan;
@@ -20,6 +21,7 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
 use App\Support\Billing\AddonCatalog;
+use App\Support\Permissions\VicePrincipalRights;
 use App\Support\Platform\Modules;
 use App\Support\Platform\SchoolDirectory;
 use App\Support\Schools\SetupChecklist;
@@ -105,6 +107,8 @@ class SchoolController extends Controller
                 ->paginate(25, pageName: 'activity_page')->fragment('activity')->withQueryString(),
             'invoices' => $school->invoices()->get(),
             'plans' => Plan::options(),
+            'vicePrincipals' => app(SetVicePrincipalRole::class)->vicePrincipals($school),
+            'vicePrincipalPlanAllows' => VicePrincipalRights::planAllows($school->plan),
             'modules' => Modules::ALL,
             'moduleGroups' => Modules::grouped(),
             'addons' => AddonCatalog::all(),

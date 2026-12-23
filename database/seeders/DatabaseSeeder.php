@@ -93,6 +93,8 @@ class DatabaseSeeder extends Seeder
             ...self::DEMO_SEATS,
         ]);
         $seedSchoolRoles->handle($school);
+        $school->update(['vice_principal_enabled' => true]);
+        $seedSchoolRoles->handle($school->fresh());
 
         $builder = new DemoSchoolBuilder($school, $people, 'Abuja', ['yoruba' => 30, 'igbo' => 30, 'hausa' => 25, 'south' => 15], 'greenfield.test');
 
@@ -106,7 +108,7 @@ class DatabaseSeeder extends Seeder
             // Leadership and office
             $b->staff('proprietor', ['title' => 'Dr.', 'first' => 'Ngozi', 'last' => 'Okafor', 'gender' => 'female', 'email' => 'proprietor@greenfield.test', 'designation' => 'Proprietor', 'department' => 'Management', 'qualification' => 'PhD Educational Management', 'joined' => '2009-09-01'], SchoolRole::SchoolAdmin);
             $b->staff('principal', ['title' => 'Mrs.', 'first' => 'Funke', 'last' => 'Adebayo', 'gender' => 'female', 'email' => 'principal@greenfield.test', 'designation' => 'Principal', 'department' => 'Management', 'qualification' => 'M.Ed Educational Administration'], SchoolRole::Principal);
-            $b->staff('vice-principal', ['title' => 'Mr.', 'first' => 'Ibrahim', 'last' => 'Danjuma', 'gender' => 'male', 'email' => 'vp@greenfield.test', 'designation' => 'Vice Principal (Academics)', 'department' => 'Management'], SchoolRole::Principal);
+            $b->staff('vice-principal', ['title' => 'Mr.', 'first' => 'Ibrahim', 'last' => 'Danjuma', 'gender' => 'male', 'email' => 'vp@greenfield.test', 'designation' => 'Vice Principal (Academics)', 'department' => 'Management'], SchoolRole::VicePrincipal);
             $b->staff('head-teacher', ['title' => 'Mrs.', 'first' => 'Chioma', 'last' => 'Eze', 'gender' => 'female', 'email' => 'headteacher@greenfield.test', 'designation' => 'Head Teacher (Nursery & Primary)', 'department' => 'Nursery & Primary'], SchoolRole::HeadTeacher);
             $b->staff('bursar', ['title' => 'Mrs.', 'first' => 'Grace', 'last' => 'Udo', 'gender' => 'female', 'email' => 'bursar@greenfield.test', 'designation' => 'Bursar', 'department' => 'Accounts', 'qualification' => 'B.Sc Accounting, ACA'], SchoolRole::Bursar);
             $b->staff('admin-officer', ['title' => 'Mr.', 'first' => 'Kelechi', 'last' => 'Ibe', 'gender' => 'male', 'email' => 'office@greenfield.test', 'designation' => 'Admin Officer', 'department' => 'Administration', 'qualification' => 'HND Office Technology'], SchoolRole::SchoolAdmin);
@@ -470,6 +472,7 @@ class DatabaseSeeder extends Seeder
             ['Proprietor (school admin)', 'Greenfield Academy', 'proprietor@greenfield.test'],
             ['Admin officer (school admin)', 'Greenfield Academy', 'office@greenfield.test'],
             ['Principal', 'Greenfield Academy', 'principal@greenfield.test'],
+            ['Vice Principal', 'Greenfield Academy', 'vp@greenfield.test'],
             ['Head Teacher (Nursery & Primary)', 'Greenfield Academy', 'headteacher@greenfield.test'],
             ['Bursar', 'Greenfield Academy', 'bursar@greenfield.test'],
 

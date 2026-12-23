@@ -19,8 +19,9 @@ use Illuminate\Support\Carbon;
  * @property AnnouncementAudience $audience
  * @property Carbon $published_at
  * @property Carbon|null $expires_at
+ * @property Carbon|null $pinned_until
  */
-#[Fillable(['title', 'body', 'audience', 'class_arm_id', 'recipient_user_id', 'is_pinned', 'published_at', 'expires_at', 'created_by'])]
+#[Fillable(['title', 'body', 'audience', 'class_arm_id', 'recipient_user_id', 'is_pinned', 'pinned_until', 'published_at', 'expires_at', 'created_by'])]
 class Announcement extends Model
 {
     use BelongsToSchool, HasUlids;
@@ -46,6 +47,7 @@ class Announcement extends Model
         return [
             'audience' => AnnouncementAudience::class,
             'is_pinned' => 'boolean',
+            'pinned_until' => 'date',
             'published_at' => 'datetime',
             'expires_at' => 'datetime',
         ];
@@ -96,7 +98,7 @@ class Announcement extends Model
             ->where(fn (Builder $query) => $query->whereNull('recipient_user_id')->orWhere('recipient_user_id', $user->id));
 
         if ($user->can('academics.manage')) {
-            $query->whereNull('recipient_user_id');
+            $query->where(fn (Builder $query) => $query->whereNull('recipient_user_id')->orWhere('recipient_user_id', $user->id));
 
             return;
         }
@@ -136,7 +138,22 @@ class Announcement extends Model
      */
     public function scopeNoticeBoardOrder(Builder $query): void
     {
-        $query->orderByDesc('is_pinned')->orderByDesc('published_at')->orderByDesc('id');
+        $fallback = Term::current()?->ends_on?->toDateString() ?? '9999-12-31';
+
+        $query->orderByRaw('case when is_pinned = 1 and coalesce(pinned_until, ?) >= ? then 1 else 0 end desc', [$fallback, today()->toDateString()])
+            ->orderByDesc('published_at')
+            ->orderByDesc('id');
+    }
+
+    public function isCurrentlyPinned(): bool
+    {
+        if (! $this->is_pinned) {
+            return false;
+        }
+
+        $until = $this->pinned_until ?? Term::current()?->ends_on;
+
+        return $until === null || $until->gte(today());
     }
 
     public function isReadBy(User $user): bool

@@ -12,7 +12,7 @@
                         <h2 class="m-0 text-base font-semibold">{{ $register->arm->displayName() }} register · {{ $register->date->isToday() ? 'today' : $register->date->format('l') }}</h2>
                         <p class="m-0 text-sm text-muted">
                             @if ($register->locked && ! $register->term)
-                                No school today. Next school day is {{ \App\Support\Attendance\ClassRegister::nextSchoolDay()->format('l j F') }}.
+                                No school today. {{ \App\Support\Attendance\ClassRegister::nextSchoolDayCopy() }}
                             @elseif ($register->isTaken())
                                 Taken · {{ $counts['present'] + $counts['late'] }} in, {{ $counts['absent'] }} absent{{ $counts['late'] ? ', '.$counts['late'].' late' : '' }}
                             @else
@@ -90,7 +90,7 @@
                     @if ($now)<x-badge tone="brand">Now</x-badge>@endif
                 </a>
             @empty
-                <p class="m-0 px-5 py-4 text-sm text-muted">{{ now()->isWeekend() ? 'No school today. Next school day is '.\App\Support\Attendance\ClassRegister::nextSchoolDay()->format('l j F').'.' : 'No lessons on your timetable today.' }}</p>
+                <p class="m-0 px-5 py-4 text-sm text-muted">{{ \App\Support\Attendance\ClassRegister::isSchoolDay() ? 'No lessons on your timetable today.' : 'No school today. '.\App\Support\Attendance\ClassRegister::nextSchoolDayCopy() }}</p>
             @endforelse
         </x-card>
 

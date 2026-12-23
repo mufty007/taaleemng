@@ -240,11 +240,11 @@ it('deducts PAYE and pension, and lists what to remit with schedules', function 
         ->assertSee('Remittances')
         ->assertSee('Lagos State Internal Revenue Service')
         ->assertSee('Federal Mortgage Bank of Nigeria')
-        ->assertSee('1 with PAYE but no tax ID');
+        ->assertSee('Emeka Okonkwo has PAYE but no tax ID');
 
     $paye = $this->actingAs($this->bursar)->get(route('school.payroll.schedule', [$this->school, $run, 'paye']))
         ->assertOk()->assertDownload('paye-schedule-2026-10.csv')->streamedContent();
-    expect($paye)->toContain('"Emeka Okonkwo",,200000.00,14400.00,0.00,0.00,185600.00,17840.00')
+    expect($paye)->toContain('"Emeka Okonkwo",,,,200000.00,14400.00,0.00,0.00,185600.00,17840.00')
         ->toContain(',1234567890,');
 
     $pension = $this->actingAs($this->bursar)->get(route('school.payroll.schedule', [$this->school, $run, 'pension']))
@@ -265,7 +265,7 @@ it('downloads a bank payment file of net pay', function () {
 
     $this->actingAs($this->bursar)->get(route('school.payroll.show', [$this->school, $run]))
         ->assertSee('Bank payment file')
-        ->assertSee('1 person with no bank or account number');
+        ->assertSee('Fatima Bello has no bank or account number');
 
     $file = $this->actingAs($this->bursar)->get(route('school.payroll.bank-file', [$this->school, $run]))
         ->assertOk()

@@ -10,6 +10,7 @@ enum SchoolRole: string
 {
     case SchoolAdmin = 'school-admin';
     case Principal = 'principal';
+    case VicePrincipal = 'vice-principal';
     case HeadTeacher = 'head-teacher';
     case Bursar = 'bursar';
     case Teacher = 'teacher';
@@ -22,6 +23,7 @@ enum SchoolRole: string
         return match ($this) {
             self::SchoolAdmin => 'School Admin',
             self::Principal => 'Principal',
+            self::VicePrincipal => 'Vice Principal',
             self::HeadTeacher => 'Head Teacher',
             self::Bursar => 'Bursar / Accountant',
             self::Teacher => 'Teacher',

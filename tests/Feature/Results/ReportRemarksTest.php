@@ -32,7 +32,7 @@ beforeEach(function () {
     $this->scoreTerm = fn (Term $term, array $scores) => inSchool($this->school, function () use ($term, $scores) {
         $components = AssessmentComponent::query()->orderBy('position')->pluck('id')->all();
 
-        foreach ($this->arm->classSubjects()->limit(2)->get() as $classSubject) {
+        foreach ($this->arm->classSubjects()->where('is_compulsory', true)->get() as $classSubject) {
             foreach ($scores as $index => $score) {
                 Score::query()->create([
                     'term_id' => $term->id,

@@ -11,14 +11,14 @@
         @forelse ($announcements as $announcement)
             @php($unread = $announcement->reads->isEmpty())
             <a href="{{ route('school.announcements.show', $announcement) }}" @class(['group flex gap-4 rounded-2xl border bg-white p-5 transition hover:border-brand hover:shadow-card', 'border-brand-200' => $unread, 'border-line' => ! $unread])>
-                <span @class(['grid size-11 flex-none place-items-center rounded-xl', 'bg-brand-600 text-white' => $announcement->is_pinned, 'bg-brand-50 text-brand-600' => ! $announcement->is_pinned])>
-                    <x-dynamic-component :component="'lucide-'.($announcement->is_pinned ? 'pin' : $announcement->audience->icon())" class="size-5" aria-hidden="true" />
+                <span @class(['grid size-11 flex-none place-items-center rounded-xl', 'bg-brand-600 text-white' => $announcement->isCurrentlyPinned(), 'bg-brand-50 text-brand-600' => ! $announcement->isCurrentlyPinned()])>
+                    <x-dynamic-component :component="'lucide-'.($announcement->isCurrentlyPinned() ? 'pin' : $announcement->audience->icon())" class="size-5" aria-hidden="true" />
                 </span>
                 <span class="min-w-0 flex-1">
                     <span class="flex flex-wrap items-center gap-2">
                         <span @class(['text-[17px]', 'font-bold' => $unread, 'font-semibold' => ! $unread])>{{ $announcement->title }}</span>
                         @if ($unread)<x-badge tone="brand">New</x-badge>@endif
-                        @if ($announcement->is_pinned)<x-badge tone="gold">Pinned</x-badge>@endif
+                        @if ($announcement->isCurrentlyPinned())<x-badge tone="gold">Pinned</x-badge>@endif
                     </span>
                     <span class="mt-1 line-clamp-2 block text-[15px] text-muted">{{ $announcement->body }}</span>
                     <span class="mt-2 block text-xs text-muted">{{ $announcement->author?->name ?? 'The school' }} · to {{ $announcement->audienceLabel() }} · {{ $announcement->published_at->diffForHumans() }}</span>
@@ -63,6 +63,7 @@
                         <input type="checkbox" name="is_pinned" value="1" class="size-4 accent-brand-600" @checked(old('is_pinned'))>
                         Pin it to the top of the board
                     </label>
+                    <x-field label="Unpin on" name="pinned_until" type="date" bag="announcement" :value="old('pinned_until', $pinUntilDefault)" hint="Default is the end of this term." />
                 @endif
             </form>
             <x-slot:footer><x-button variant="brand" icon="send" form="new-notice-form">Post notice</x-button></x-slot:footer>

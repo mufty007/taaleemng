@@ -74,6 +74,7 @@ class ResultController extends Controller
             'parentCount' => ParentAlerts::parentCount(
                 Enrolment::query()->where('class_arm_id', $classArm->id)->where('academic_session_id', $term->academic_session_id)->pluck('student_id')->all()
             ),
+            'publishBlockers' => $results->publishBlockers(),
         ]);
     }
 

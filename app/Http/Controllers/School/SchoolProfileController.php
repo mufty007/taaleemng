@@ -35,6 +35,7 @@ class SchoolProfileController extends Controller
             'phone' => ['nullable', 'string', 'max:20'],
             'email' => ['nullable', 'email', 'max:160'],
             'website' => ['nullable', 'url', 'max:160'],
+            'dnemis_code' => ['nullable', 'string', 'max:40'],
             'logo' => ['nullable', 'image', 'mimes:png,jpg,jpeg,webp', 'max:2048', 'dimensions:min_width=64,min_height=64'],
             'remove_logo' => ['boolean'],
         ], [

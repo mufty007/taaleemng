@@ -392,8 +392,8 @@
                     @unless ($platformPaystackReady)
                         <div class="rounded-2xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment is not switched on for Ta’aleem yet. Save the account now and parents can pay into it by transfer. Once online payment is on, save it again to connect it.</div>
                     @endunless
-                    @if ($platformPaystackReady && ! $paystackReady && filled($payoutAccountNumber))
-                        <div class="rounded-2xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment is now available. Save settings to connect this account so parents can pay online.</div>
+                    @if ($platformPaystackReady && ! $paystackReady)
+                        <div class="rounded-2xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Parents cannot pay online until this school has a payout account. Save the bank details below so the money settles to the school.</div>
                     @endif
                     @if ($paystackReady)
                         <div class="rounded-2xl border border-naija/20 bg-naija/5 px-4 py-3 text-sm text-naija-700">Online payouts are connected for this school.</div>

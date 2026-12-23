@@ -12,6 +12,7 @@ use App\Models\ClassSubject;
 use App\Models\Period;
 use App\Models\Staff;
 use App\Models\TimetableEntry;
+use App\Support\Permissions\VicePrincipalRights;
 use App\Support\Tenancy\TenantRule;
 use App\Support\Timetable\Timetable;
 use Illuminate\Contracts\View\View;
@@ -32,7 +33,8 @@ class TimetableController extends Controller
     {
         $user = $request->user();
         abort_unless($user->isStaffInCurrentSchool() || $user->is_platform_admin, 403);
-        $canManage = $user->can('timetable.manage');
+        $canManage = $user->can('timetable.manage') && VicePrincipalRights::allows($user, 'edit_timetable_period');
+        $canBulk = $canManage && VicePrincipalRights::allows($user, 'bulk_timetable');
 
         // Teachers land on their own week.
         if (! $canManage && ! $request->filled('class') && ($staff = $user->staffRecord()) && Timetable::forTeacher($staff)->isNotEmpty()) {
@@ -58,6 +60,7 @@ class TimetableController extends Controller
                 'target' => Timetable::weeklyTarget($classSubject),
             ]),
             'canManage' => $canManage,
+            'canBulk' => $canBulk,
             'schoolClashes' => $canManage ? Timetable::schoolClashes() : collect(),
         ]);
     }
@@ -94,6 +97,8 @@ class TimetableController extends Controller
      */
     public function saveSlot(Request $request, ClassArm $classArm): JsonResponse
     {
+        abort_unless(VicePrincipalRights::allows($request->user(), 'edit_timetable_period'), 403);
+
         $data = $request->validate([
             'day' => ['required', 'integer', Rule::in(array_keys(Period::DAYS))],
             'period_id' => ['required', TenantRule::exists('periods')],
@@ -138,8 +143,9 @@ class TimetableController extends Controller
         ]);
     }
 
-    public function autofill(ClassArm $classArm, AutofillTimetable $autofill): RedirectResponse
+    public function autofill(Request $request, ClassArm $classArm, AutofillTimetable $autofill): RedirectResponse
     {
+        $this->authorizeBulk($request);
         $result = $autofill->handle($classArm);
 
         activity('timetable')->log("filled the timetable for {$classArm->displayName()}");
@@ -149,8 +155,9 @@ class TimetableController extends Controller
             : 'Nothing to place: every period already has a lesson, or the teachers are busy elsewhere.');
     }
 
-    public function autofillAll(AutofillTimetable $autofill): RedirectResponse
+    public function autofillAll(Request $request, AutofillTimetable $autofill): RedirectResponse
     {
+        $this->authorizeBulk($request);
         ['placed' => $placed, 'empty' => $empty, 'classes' => $classes] = $this->fillEveryClass($autofill);
 
         activity('timetable')->log("filled empty lessons across {$classes} classes");
@@ -163,8 +170,9 @@ class TimetableController extends Controller
     /**
      * Start the whole school's timetable again: clear every class, then fill them all.
      */
-    public function rebuildAll(AutofillTimetable $autofill): RedirectResponse
+    public function rebuildAll(Request $request, AutofillTimetable $autofill): RedirectResponse
     {
+        $this->authorizeBulk($request);
         $cleared = TimetableEntry::query()->whereIn('class_arm_id', $this->arms()->pluck('id'))->delete();
 
         ['placed' => $placed, 'empty' => $empty, 'classes' => $classes] = $this->fillEveryClass($autofill);
@@ -199,12 +207,18 @@ class TimetableController extends Controller
         return ['placed' => $placed, 'empty' => $empty, 'classes' => $classes];
     }
 
-    public function clear(ClassArm $classArm): RedirectResponse
+    public function clear(Request $request, ClassArm $classArm): RedirectResponse
     {
+        $this->authorizeBulk($request);
         TimetableEntry::query()->where('class_arm_id', $classArm->id)->delete();
         activity('timetable')->log("cleared the timetable for {$classArm->displayName()}");
 
         return to_route('school.timetable.index', ['class' => $classArm->ulid])->with('status', "{$classArm->displayName()}’s timetable is empty again.");
+    }
+
+    private function authorizeBulk(Request $request): void
+    {
+        abort_unless(VicePrincipalRights::allows($request->user(), 'bulk_timetable'), 403);
     }
 
     public function periods(): View

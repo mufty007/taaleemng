@@ -17,6 +17,7 @@
                     @endforeach
                 </select>
             </form>
+            <x-button variant="secondary" icon="file-spreadsheet" :href="route('school.payroll.annual', $year)" download>Annual PAYE return</x-button>
             @if ($canManage && $withSalary > 0)
                 <x-button variant="brand" icon="plus" type="button" x-data x-on:click="$dispatch('open-drawer', 'new-payroll')">Prepare payroll</x-button>
             @elseif ($canManage)
@@ -51,6 +52,7 @@
     <x-card :padding="false">
         <div class="border-b border-line px-5 py-3">
             <h2 class="m-0 text-base font-semibold">{{ $year }} runs</h2>
+            <p class="m-0 mt-0.5 text-sm text-muted">The annual PAYE return for {{ $year }} is due on {{ $annualDue }}.</p>
         </div>
         @if ($runs->isEmpty())
             <x-empty-state icon="banknote" title="No payroll yet this year" body="Set basic salaries on staff records, then prepare a month’s payroll here." />

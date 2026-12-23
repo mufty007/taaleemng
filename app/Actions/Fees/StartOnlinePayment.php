@@ -84,7 +84,7 @@ class StartOnlinePayment
 
         $subaccount = SchoolSetting::valueFor('paystack_subaccount');
 
-        if (blank($subaccount) && $this->paystack->requiresSubaccount()) {
+        if (blank($subaccount)) {
             throw ValidationException::withMessages(['invoice' => 'This school has not finished setting up online payouts yet. Pay at the bursary, or ask the school office.']);
         }
 

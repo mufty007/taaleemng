@@ -11,6 +11,7 @@
 </div>
 <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
     <x-select-field label="State of origin" name="state_of_origin" :options="$states" :value="$student?->state_of_origin" placeholder="Choose a state" />
+    <x-field label="Learner LIN" name="lin" :value="$student?->lin" hint="The learner identification number from DNEMIS." />
     <x-select-field label="Blood group" name="blood_group" :options="$bloodGroups" :value="$student?->blood_group" placeholder="Not known" />
     <x-select-field label="Genotype" name="genotype" :options="$genotypes" :value="$student?->genotype" placeholder="Not known" />
 </div>

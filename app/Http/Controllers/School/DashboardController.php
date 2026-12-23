@@ -17,6 +17,7 @@ use App\Models\Guardian;
 use App\Models\InventoryItem;
 use App\Models\Period;
 use App\Models\SchoolInvoice;
+use App\Models\SchoolSetting;
 use App\Models\Staff;
 use App\Models\Student;
 use App\Models\Subject;
@@ -28,6 +29,7 @@ use App\Support\Dashboard\StorePulse;
 use App\Support\Dashboard\TeacherDay;
 use App\Support\Finance\CashflowPeriod;
 use App\Support\Money;
+use App\Support\Payments\Paystack;
 use App\Support\Schools\SetupChecklist;
 use App\Support\Tenancy\CurrentSchool;
 use App\Support\Timetable\Timetable;
@@ -242,6 +244,15 @@ class DashboardController extends Controller
             ];
         }
 
+        if ($user->can('school.manage') && app(Paystack::class)->isConfigured() && blank(SchoolSetting::valueFor('paystack_subaccount'))) {
+            $attention[] = [
+                'tone' => 'gold', 'icon' => 'landmark',
+                'title' => 'Parents cannot pay fees online yet',
+                'body' => 'This school has no payout account. Save the bank details in Settings so online fees settle to the school.',
+                'url' => route('school.settings.edit').'#payouts',
+            ];
+        }
+
         if ($user->can('school.manage') && ! $user->is_platform_admin) {
             $overdue = SchoolInvoice::query()
                 ->where('school_id', app(CurrentSchool::class)->id())
@@ -302,7 +313,7 @@ class DashboardController extends Controller
             ['label' => 'Students', 'value' => number_format($studentCount), 'hint' => $session ? "Enrolled in {$session->name}" : 'No session yet', 'icon' => 'graduation-cap', 'tone' => 'brand', 'url' => route('school.students.index')],
             $today ? [
                 'label' => 'In school today', 'value' => $today['rate'] !== null ? $today['rate'].'%' : '—', 'icon' => 'clipboard-check', 'tone' => 'naija', 'url' => route('school.attendance.index'),
-                'hint' => $today['open'] ? $today['taken'].' of '.$today['classes'].' registers taken · '.$today['absent'].' absent' : 'No school today. Next school day is '.ClassRegister::nextSchoolDay()->format('l j F').'.',
+                'hint' => $today['open'] ? $today['taken'].' of '.$today['classes'].' registers taken · '.$today['absent'].' absent' : 'No school today. '.ClassRegister::nextSchoolDayCopy(),
             ] : ['label' => 'Staff', 'value' => number_format($staffCount), 'hint' => 'Active staff', 'icon' => 'briefcase', 'tone' => 'naija'],
             match (true) {
                 $fees !== null => [

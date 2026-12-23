@@ -17,6 +17,7 @@ use App\Models\Payment;
 use App\Models\ResultPublication;
 use App\Models\Score;
 use App\Models\Term;
+use App\Support\Attendance\ClassRegister;
 use App\Support\Finance\CashflowPeriod;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -59,7 +60,7 @@ final class SchoolPulse
     public function attendanceToday(): array
     {
         $date = today();
-        $open = $this->term !== null && ! $date->isWeekend() && $date->betweenIncluded($this->term->starts_on, $this->term->ends_on);
+        $open = ClassRegister::isSchoolDay($date);
 
         $rows = AttendanceRecord::query()->whereDate('date', $date)
             ->selectRaw('class_arm_id, status, count(*) as total')->groupBy('class_arm_id', 'status')->get();

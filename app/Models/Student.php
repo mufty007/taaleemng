@@ -24,7 +24,7 @@ use Illuminate\Support\Str;
  * @property Carbon|null $admitted_on
  */
 #[Fillable([
-    'user_id', 'admission_no', 'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth',
+    'user_id', 'admission_no', 'lin', 'first_name', 'middle_name', 'last_name', 'gender', 'date_of_birth',
     'state_of_origin', 'lga', 'religion', 'blood_group', 'genotype', 'address', 'previous_school',
     'medical_notes', 'photo_path', 'admitted_on', 'status',
 ])]

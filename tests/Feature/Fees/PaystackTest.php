@@ -81,18 +81,14 @@ it('blocks online pay until the school has a payout subaccount', function () {
         ->assertSessionHas('status', fn (string $status) => str_contains($status, 'payouts'));
 });
 
-it('can skip the payout subaccount for local testing, but never in production', function () {
+it('still blocks online pay without a payout account when local skip is on', function () {
     inSchool($this->school, fn () => SchoolSetting::store('paystack_subaccount', null));
     config(['services.paystack.require_subaccount' => false]);
     ($this->fakePaystack)();
 
-    $this->actingAs($this->parent)->post(route('school.portal.invoices.pay', [$this->school, $this->invoice]))->assertRedirect('https://checkout.paystack.com/abc123');
-    Http::assertSent(fn (HttpRequest $request) => $request->url() === 'https://api.paystack.test/transaction/initialize' && ! isset($request['subaccount']));
-
-    expect(app(Paystack::class)->requiresSubaccount())->toBeFalse();
-    app()->detectEnvironment(fn () => 'production');
-    expect(app(Paystack::class)->requiresSubaccount())->toBeTrue();
-    app()->detectEnvironment(fn () => 'testing');
+    $this->actingAs($this->parent)->post(route('school.portal.invoices.pay', [$this->school, $this->invoice]))
+        ->assertRedirect()
+        ->assertSessionHas('status', fn (string $status) => str_contains($status, 'payouts'));
 });
 
 it('confirms the payment when the parent comes back, after checking with Paystack', function () {

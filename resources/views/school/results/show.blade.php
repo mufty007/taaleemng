@@ -32,7 +32,7 @@
                     method="POST"
                     action="{{ route('school.results.publish', [$arm, 'term' => $term->id]) }}"
                     @unless ($publication)
-                        data-confirm="Publish {{ $arm->displayName() }} {{ $term->name }} results? {{ $parentCount }} {{ \Illuminate\Support\Str::plural('parent', $parentCount) }} will get a message."
+                        data-confirm="Publish {{ $arm->displayName() }} {{ $term->name }} results? {{ $parentCount }} {{ \Illuminate\Support\Str::plural('parent', $parentCount) }} will get a message.{{ $publishBlockers->isNotEmpty() ? ' These students still have missing scores: '.$publishBlockers->map(fn ($row) => $row['name'].' ('.implode(', ', $row['missing']).')')->join('; ').'. Parents will see Results so far until every score is in.' : '' }}"
                         data-confirm-title="Publish results?"
                         data-confirm-action="Publish"
                         data-confirm-tone="brand"
@@ -54,6 +54,9 @@
         <div class="rounded-2xl border border-gold-200 bg-gold-50 px-5 py-3 text-[15px] text-gold">
             <span class="font-semibold">Results so far.</span>
             {{ $missing->isNotEmpty() ? $missing->pluck('name')->join(', ', ' and ').' scores are not in yet' : 'Some scores are not in yet' }}, so subjects still missing scores show marks out of what has been set, and report cards say “Results so far” with no grades or positions until every score is in.
+            @if ($publishBlockers->isNotEmpty())
+                <p class="m-0 mt-2">These students still block a final publish: {{ $publishBlockers->map(fn ($row) => $row['name'].' ('.implode(', ', $row['missing']).')')->join('; ') }}.</p>
+            @endif
         </div>
     @endunless
 

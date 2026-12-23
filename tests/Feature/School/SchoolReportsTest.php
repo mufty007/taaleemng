@@ -74,9 +74,9 @@ it('opens each report to the roles that hold its permission', function (SchoolRo
 
     $this->actingAs($user)->get(route('school.reports.print', [$this->school, $allowed[0]]))->assertOk();
 })->with([
-    'school admin' => [SchoolRole::SchoolAdmin, ['enrolment', 'academic', 'attendance', 'admissions', 'fees', 'finance', 'inventory', 'staff']],
-    'principal' => [SchoolRole::Principal, ['enrolment', 'academic', 'attendance', 'admissions', 'staff']],
-    'head teacher' => [SchoolRole::HeadTeacher, ['enrolment', 'academic', 'attendance', 'admissions']],
+    'school admin' => [SchoolRole::SchoolAdmin, ['enrolment', 'census', 'academic', 'attendance', 'admissions', 'fees', 'finance', 'inventory', 'staff']],
+    'principal' => [SchoolRole::Principal, ['enrolment', 'census', 'academic', 'attendance', 'admissions', 'staff']],
+    'head teacher' => [SchoolRole::HeadTeacher, ['enrolment', 'census', 'academic', 'attendance', 'admissions']],
     'bursar' => [SchoolRole::Bursar, ['fees', 'finance']],
     'store keeper' => [SchoolRole::StoreKeeper, ['inventory']],
 ]);

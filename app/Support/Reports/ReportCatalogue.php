@@ -35,6 +35,15 @@ final class ReportCatalogue
                     'covers' => ['Boys and girls per class and section', 'New intake against returning students', 'Class capacity, ages, religion and state of origin', 'Enrolment across sessions'],
                 ],
                 [
+                    'key' => 'census',
+                    'title' => 'School census',
+                    'body' => 'Students on roll, staff headcount, and the DNEMIS school code and learner LIN.',
+                    'icon' => 'clipboard-list',
+                    'period' => 'session',
+                    'permission' => 'academics.manage',
+                    'covers' => ['Boys and girls in each class', 'Students with and without a LIN', 'Staff on roll', 'DNEMIS school code'],
+                ],
+                [
                     'key' => 'academic',
                     'title' => 'Academic performance',
                     'body' => 'How each class, subject and teacher is doing this term.',

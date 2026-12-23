@@ -67,6 +67,7 @@ class StoreStudentRequest extends FormRequest
             'gender' => ['required', Rule::enum(Gender::class)],
             'date_of_birth' => ['nullable', 'date', 'before:today', 'after:'.now()->subYears(30)->toDateString()],
             'state_of_origin' => ['nullable', Rule::in(config('nigeria.states'))],
+            'lin' => ['nullable', 'string', 'max:40'],
             'religion' => ['nullable', Rule::in(['Islam', 'Christianity', 'Other'])],
             'blood_group' => ['nullable', Rule::in(['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'])],
             'genotype' => ['nullable', Rule::in(['AA', 'AS', 'AC', 'SS', 'SC'])],

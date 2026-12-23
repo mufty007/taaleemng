@@ -1,9 +1,16 @@
 <x-layouts.app title="Users & roles">
-    <x-page-header kicker="System" title="Users & roles" :description="$selectedRole === \App\Enums\SchoolRole::Parent ? $roleCounts['parent'].' '.str('parent')->plural($roleCounts['parent']).' on record. '.$members->total().' can sign in.' : 'Everyone who can sign in to this school, and what their role lets them do. Disabling someone keeps all their records.'" />
+    <x-page-header kicker="System" title="Users & roles" :description="$selectedRole === \App\Enums\SchoolRole::Parent ? $roleCounts['parent'].' '.str('parent')->plural($roleCounts['parent']).' on record. '.$members->total().' can sign in.' : 'Everyone who can sign in to this school, and what their role lets them do. Disabling someone keeps all their records.'">
+        <x-slot:actions>
+            @if (\App\Support\Permissions\VicePrincipalRights::enabled())
+                <x-button variant="secondary" icon="user-cog" :href="route('school.members.vice-principal.edit')">Vice principal rights</x-button>
+            @endif
+        </x-slot:actions>
+    </x-page-header>
 
     <div class="flex flex-wrap gap-2">
         <a href="{{ route('school.members.index') }}" @class(['rounded-full border px-3.5 py-1.5 text-sm font-semibold', 'border-ink bg-ink text-white' => ! $selectedRole, 'border-line bg-white text-muted hover:text-ink' => $selectedRole])>Everyone</a>
         @foreach (\App\Enums\SchoolRole::cases() as $role)
+            @continue($role === \App\Enums\SchoolRole::VicePrincipal && ! \App\Support\Permissions\VicePrincipalRights::enabled() && ($roleCounts[$role->value] ?? 0) === 0)
             <a href="{{ route('school.members.index', ['role' => $role->value]) }}" @class(['inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-semibold', 'border-ink bg-ink text-white' => $selectedRole === $role, 'border-line bg-white text-muted hover:text-ink' => $selectedRole !== $role])>
                 {{ $role->label() }}
                 <span @class(['rounded-full px-1.5 text-xs', 'bg-white/20' => $selectedRole === $role, 'bg-chip' => $selectedRole !== $role])>{{ $roleCounts[$role->value] }}</span>
