@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Platform\AddSchoolMember;
 use App\Enums\SchoolRole;
 use App\Models\User;
 use App\Support\Platform\Health;
@@ -102,4 +103,21 @@ it('keeps support tools and health to super admins', function () {
 
     $this->actingAs($this->principal)->post(route('platform.users.admins.store'), ['name' => 'Me', 'email' => 'funke@greenfield.test'])->assertNotFound();
     expect($this->principal->fresh()->is_platform_admin)->toBeFalse();
+});
+
+it('counts and filters people by role', function () {
+    memberOf($this->school, SchoolRole::Bursar, ['name' => 'Ngozi Eze']);
+    $other = schoolWithStructure(['slug' => 'alnoor']);
+    app(AddSchoolMember::class)->handle($other, $this->principal, SchoolRole::Principal);
+
+    $page = $this->actingAs($this->admin)->get(route('platform.users.index', ['role' => 'principal']))
+        ->assertOk()
+        ->assertSee('Bursar / Accountant')
+        ->assertSee('Funke Adebayo')
+        ->assertDontSee('Ngozi Eze');
+
+    expect($page->viewData('roleCounts'))->toMatchArray(['principal' => 1, 'bursar' => 1, 'store-keeper' => 0]);
+
+    $this->actingAs($this->admin)->get(route('platform.users.index', ['role' => 'principal', 'search' => 'Ngozi']))->assertSee('No one found');
+    $this->actingAs($this->admin)->get(route('platform.users.index', ['role' => 'not-a-role']))->assertOk()->assertSee('Ngozi Eze');
 });

@@ -17,6 +17,7 @@ use App\Models\Student;
 use App\Models\TimetableEntry;
 use App\Models\User;
 use App\Support\Reports\ReportCatalogue;
+use App\Support\Timetable\Timetable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Storage;
 
@@ -40,6 +41,7 @@ it('seeds the demo schools with working logins', function () {
         ->and(inSchool($greenfield, fn () => InboxThread::query()->where('last_from_school', false)->count()))->toBe(3)
         ->and($greenfield->logo_path)->not->toBeNull();
 
+    expect(inSchool($greenfield, fn () => Timetable::schoolClashes()))->toBeEmpty();
     Storage::disk('public')->assertExists($greenfield->logo_path);
 
     foreach (['admin@taaleem.test', 'proprietor@greenfield.test', 'teacher@greenfield.test', 'sani@teachers.test'] as $email) {

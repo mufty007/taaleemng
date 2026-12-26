@@ -11,7 +11,7 @@
             <div class="min-w-0 flex-1">
                 <p class="m-0 font-semibold text-ink">{{ $otherSchoolClashes->count() }} {{ \Illuminate\Support\Str::plural('lesson', $otherSchoolClashes->count()) }} here {{ $otherSchoolClashes->count() === 1 ? 'clashes' : 'clash' }} with {{ $staff->first_name }}’s timetable at another school</p>
                 <ul class="m-0 mt-1.5 list-none p-0 text-muted">
-                    @foreach ($otherSchoolClashes->take(8) as $clash)
+                    @foreach ($otherSchoolClashes as $clash)
                         <li>{{ \App\Models\Period::DAYS[$clash['day']] }} {{ $clash['here']->period->times() }}: {{ $clash['here']->classSubject->subject->name }} {{ $clash['here']->classArm->displayName() }} here, {{ $clash['class'] }} at {{ $clash['school'] }} ({{ \Illuminate\Support\Carbon::parse($clash['starts_at'])->format('g:i') }} – {{ \Illuminate\Support\Carbon::parse($clash['ends_at'])->format('g:i') }})</li>
                     @endforeach
                 </ul>

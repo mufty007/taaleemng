@@ -19,6 +19,8 @@ final class PayrollExports
 {
     public const SCHEDULES = ['paye', 'pension', 'nhf'];
 
+    private const STAFF_IDS = ['tax_id', 'nin', 'state_of_residence', 'pension_pin', 'pension_administrator', 'nhf_number'];
+
     /**
      * Net pay to each person with a bank account on file, for the bank's bulk-payment upload.
      */
@@ -80,7 +82,7 @@ final class PayrollExports
      */
     public static function namedGaps(PayrollRun $run): array
     {
-        $lines = $run->relationLoaded('lines') ? $run->lines : self::lines($run);
+        $lines = self::lines($run);
 
         return [
             'bank' => $lines->filter(fn (PayrollLine $line) => blank($line->bank_account_number) || blank($line->bank_code))->pluck('staff_name')->values()->all(),
@@ -171,11 +173,11 @@ final class PayrollExports
 
     public static function annualPayeReturn(int $year): StreamedResponse
     {
-        $runs = PayrollRun::query()->counted()->where('year', $year)->with('lines')->orderBy('month')->get();
+        $runs = PayrollRun::query()->counted()->where('year', $year)->orderBy('month')->get();
         $staff = [];
 
         foreach ($runs as $run) {
-            foreach ($run->lines as $line) {
+            foreach (self::lines($run) as $line) {
                 $key = (string) ($line->staff_id ?: $line->staff_name);
                 $staff[$key] ??= [
                     'staff_no' => $line->staff_no,
@@ -294,11 +296,25 @@ final class PayrollExports
     }
 
     /**
+     * The run's lines. IDs that were missing when the payroll was prepared are read from the
+     * staff record, so a tax ID added later reaches that month's schedules and the annual
+     * return. IDs already on the line, and all amounts, stay as they were prepared.
+     *
      * @return Collection<int, PayrollLine>
      */
     private static function lines(PayrollRun $run): Collection
     {
-        return $run->lines()->orderBy('staff_name')->get();
+        return $run->lines()
+            ->with(['staff' => fn ($query) => $query->withTrashed()])
+            ->orderBy('staff_name')
+            ->get()
+            ->each(function (PayrollLine $line): void {
+                foreach (self::STAFF_IDS as $field) {
+                    if (blank($line->{$field}) && filled($line->staff?->{$field})) {
+                        $line->setAttribute($field, $line->staff->{$field});
+                    }
+                }
+            });
     }
 
     /**

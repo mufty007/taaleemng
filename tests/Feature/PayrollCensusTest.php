@@ -154,3 +154,40 @@ it('shows the school census with the DNEMIS code and learner LIN', function () {
     $this->actingAs(memberOf($school, SchoolRole::Teacher))->get(route('school.reports.show', [$school, 'census']))
         ->assertForbidden();
 });
+
+it('puts IDs added after payroll was prepared on that month’s schedules and the annual return', function () {
+    $school = schoolWithStructure(['slug' => 'greenfield', 'state' => 'FCT']);
+    $bursar = memberOf($school, SchoolRole::Bursar);
+    $this->travelTo('2026-11-25 12:00:00');
+
+    $staff = staffOf($school, attributes: [
+        'first_name' => 'Emeka',
+        'last_name' => 'Okonkwo',
+        'email' => 'emeka@greenfield.test',
+        'basic_salary' => 180_000_00,
+        'allowances' => 20_000_00,
+        'pays_pension' => true,
+    ]);
+
+    $this->actingAs($bursar)->post(route('school.payroll.store', $school), ['year' => 2026, 'month' => 11]);
+    $run = inSchool($school, fn () => PayrollRun::query()->sole());
+
+    $this->actingAs($bursar)->get(route('school.payroll.show', [$school, $run]))
+        ->assertSee('Emeka Okonkwo has PAYE but no tax ID')
+        ->assertSee('the FCT Internal Revenue Service');
+
+    inSchool($school, fn () => $staff->update([
+        'tax_id' => 'TIN001', 'nin' => '12345678901', 'state_of_residence' => 'Nasarawa',
+        'pension_pin' => 'PEN100000000001', 'pension_administrator' => 'Premium Pension',
+    ]));
+
+    $this->actingAs($bursar)->get(route('school.payroll.show', [$school, $run]))
+        ->assertDontSee('Emeka Okonkwo has PAYE but no tax ID')
+        ->assertDontSee('has pension but no RSA PIN')
+        ->assertSee('Nasarawa State Internal Revenue Service')
+        ->assertSee('Premium Pension');
+
+    $file = $this->actingAs($bursar)->get(route('school.payroll.annual', [$school, 2026]))->assertOk()->streamedContent();
+    expect($file)->toContain('TIN001')->toContain('12345678901')->toContain('Nasarawa')
+        ->and(inSchool($school, fn () => $run->lines()->sole()->tax_id))->toBeNull();
+});

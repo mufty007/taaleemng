@@ -13,40 +13,55 @@ use App\Support\Timetable\Timetable;
 /**
  * Move lessons that book the same teacher at two schools at once. A full class
  * swaps with another lesson in the same class rather than leaving a hole.
+ *
+ * A teacher with more lessons across their schools than there are periods in a week still
+ * clashes after every move. Those lessons stay put unless the caller names the school whose
+ * timetable gives way.
  */
 class ResolveCrossSchoolClashes
 {
     public function __construct(private CurrentSchool $currentSchool) {}
 
     /**
-     * @return array{moved: int, dropped: int}
+     * @return array{moved: int, removed: int, left: int, armIds: list<int>} armIds: classes that lost a lesson
      */
-    public function handle(): array
+    public function handle(?School $givesWay = null): array
     {
         $moved = 0;
-        $dropped = 0;
+        $removed = 0;
+        $left = 0;
+        $armIds = [];
 
         foreach (School::query()->cursor() as $school) {
-            $this->currentSchool->run($school, function () use (&$moved, &$dropped): void {
+            $this->currentSchool->run($school, function () use ($school, $givesWay, &$moved, &$removed, &$armIds): void {
                 foreach (Staff::query()->whereNotNull('user_id')->cursor() as $staff) {
                     foreach (Timetable::otherSchoolClashes($staff) as $clash) {
                         $entry = $clash['here']->fresh(['classSubject.teacher', 'period']);
 
-                        if ($entry === null) {
+                        // Gone, or already cleared by moving another lesson.
+                        if ($entry?->classSubject === null || $entry->period === null
+                            || Timetable::otherSchoolClash($entry->classSubject, $entry->day, $entry->period) === null) {
                             continue;
                         }
 
                         if ($this->relocate($entry) || $this->swap($entry)) {
                             $moved++;
-                        } else {
-                            $dropped++;
+                        } elseif ($givesWay?->is($school)) {
+                            $entry->delete();
+                            $removed++;
+                            $armIds[$entry->class_arm_id] = $entry->class_arm_id;
                         }
                     }
                 }
             });
         }
 
-        return ['moved' => $moved, 'dropped' => $dropped];
+        foreach (School::query()->cursor() as $school) {
+            $left += $this->currentSchool->run($school, fn (): int => Timetable::schoolClashes()->count());
+        }
+
+        // Both schools see the same clash, so each one was counted twice.
+        return ['moved' => $moved, 'removed' => $removed, 'left' => intdiv($left, 2), 'armIds' => array_values($armIds)];
     }
 
     private function relocate(TimetableEntry $entry): bool

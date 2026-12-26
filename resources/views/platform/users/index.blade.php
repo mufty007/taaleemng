@@ -7,18 +7,26 @@
 
     <x-card :padding="false">
         <div class="flex flex-col gap-3 border-b border-line px-4 py-4 sm:px-5">
-            <nav class="flex gap-1" aria-label="Who">
-                @foreach (['' => ['Everyone', $total], 'admins' => ['Super admins', $adminCount]] as $value => [$text, $count])
-                    @php
-                        $current = ($admins ? 'admins' : '') === $value;
-                    @endphp
-                    <a href="{{ route('platform.users.index', array_filter(['who' => $value ?: null, 'search' => $search ?: null])) }}" @class(['inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold', 'border-ink bg-ink text-white' => $current, 'border-line bg-white text-muted hover:text-ink' => ! $current])>
+            @php
+                $filters = [['Everyone', $total, []], ['Super admins', $adminCount, ['who' => 'admins']]];
+
+                foreach (\App\Enums\SchoolRole::cases() as $case) {
+                    $filters[] = [$case->label(), $roleCounts[$case->value], ['role' => $case->value]];
+                }
+
+                $active = $admins ? ['who' => 'admins'] : ($role ? ['role' => $role->value] : []);
+            @endphp
+            <nav class="flex flex-wrap gap-1.5" aria-label="Filter by role">
+                @foreach ($filters as [$text, $count, $query])
+                    @php($current = $query === $active)
+                    <a href="{{ route('platform.users.index', array_filter([...$query, 'search' => $search ?: null])) }}" @if ($current) aria-current="page" @endif @class(['inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-sm font-semibold', 'border-ink bg-ink text-white' => $current, 'border-line bg-white text-muted hover:text-ink' => ! $current])>
                         {{ $text }} <span @class(['rounded-full px-1.5 text-xs', 'bg-white/20' => $current, 'bg-chip' => ! $current])>{{ number_format($count) }}</span>
                     </a>
                 @endforeach
             </nav>
             <form method="GET" class="flex gap-2" role="search">
                 @if ($admins)<input type="hidden" name="who" value="admins">@endif
+                @if ($role)<input type="hidden" name="role" value="{{ $role->value }}">@endif
                 <label for="search" class="sr-only">Search people</label>
                 <div class="relative flex-1">
                     <x-lucide-search class="pointer-events-none absolute top-1/2 left-3.5 size-[18px] -translate-y-1/2 text-muted" aria-hidden="true" />

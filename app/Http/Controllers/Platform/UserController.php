@@ -6,6 +6,7 @@ use App\Enums\SchoolRole;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -24,10 +25,12 @@ class UserController extends Controller
     {
         $search = trim((string) $request->query('search'));
         $admins = $request->query('who') === 'admins';
+        $role = $admins ? null : SchoolRole::tryFrom((string) $request->query('role'));
 
         $users = User::query()
             ->withCount('activeSchools')
             ->when($admins, fn ($query) => $query->where('is_platform_admin', true))
+            ->when($role !== null, fn ($query) => $query->whereIn('id', $this->roleHolders()->where('roles.name', $role?->value)->select('model_has_roles.model_id')))
             ->when($search !== '', fn ($query) => $query->where(fn ($query) => $query
                 ->where('name', 'like', "%{$search}%")
                 ->orWhere('email', 'like', "%{$search}%")
@@ -41,6 +44,8 @@ class UserController extends Controller
             'users' => $users,
             'search' => $search,
             'admins' => $admins,
+            'role' => $role,
+            'roleCounts' => $this->roleCounts(),
             'adminCount' => User::query()->where('is_platform_admin', true)->count(),
             'total' => User::query()->count(),
         ]);
@@ -111,6 +116,30 @@ class UserController extends Controller
         activity('platform')->causedBy($request->user())->performedOn($user)->log("removed {$user->name} as a super admin");
 
         return back()->with('status', "{$user->name} is no longer a super admin.");
+    }
+
+    /**
+     * How many people hold each role, in any school. Someone with a role at two schools counts once.
+     *
+     * @return array<string, int>
+     */
+    private function roleCounts(): array
+    {
+        $counts = $this->roleHolders()
+            ->groupBy('roles.name')
+            ->selectRaw('roles.name as role, count(distinct model_has_roles.model_id) as total')
+            ->pluck('total', 'role');
+
+        return collect(SchoolRole::cases())
+            ->mapWithKeys(fn (SchoolRole $role): array => [$role->value => (int) ($counts[$role->value] ?? 0)])
+            ->all();
+    }
+
+    private function roleHolders(): Builder
+    {
+        return DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('model_has_roles.model_type', User::class);
     }
 
     /**

@@ -56,7 +56,7 @@
             <x-lucide-triangle-alert class="mt-0.5 size-5 shrink-0 text-gold" aria-hidden="true" />
             <div>
                 <span class="font-semibold">Some staff records are missing details:</span>
-                {{ implode('; ', $gapNotes) }}. A school admin can add them on each staff record. The files pick them up when you prepare the next payroll.
+                {{ implode('; ', $gapNotes) }}. A school admin can add them on each staff record. IDs and states added there show in these schedules straight away. Bank details show in the next payroll you prepare.
             </div>
         </div>
     @endif

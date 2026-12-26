@@ -103,6 +103,8 @@ final class DemoSchoolBuilder
     /** @var array<string, Staff> */
     private array $staffByKey = [];
 
+    private int $statutoryCount = 0;
+
     public function __construct(
         public readonly School $school,
         private NigerianPeople $people,
@@ -236,8 +238,13 @@ final class DemoSchoolBuilder
         $bankCode = $this->people->pick(['044', '058', '057', '033', '011', '221', '070', '232', '50515', '999992']);
         $onPension = $this->people->between(1, 10) > 1;
         $nhf = $this->people->between(1, 4) === 1;
+        // Counted, not drawn at random, so the rest of the demo data stays the same. One in five lives in a neighbouring state.
+        $number = ++$this->statutoryCount;
+        $neighbour = ['FCT' => 'Nasarawa', 'Kano' => 'Jigawa', 'Lagos' => 'Ogun'][$this->school->state] ?? $this->school->state;
 
         return [
+            'nin' => (string) (20_000_000_000 + $this->school->id * 1_000_000 + $number * 7_919),
+            'state_of_residence' => $number % 5 === 0 ? $neighbour : $this->school->state,
             'tax_id' => $this->people->between(1, 8) > 1 ? (string) $this->people->between(10000000000, 99999999999) : null,
             'pays_pension' => $onPension,
             'pension_pin' => $onPension && $this->people->between(1, 8) > 1 ? 'PEN'.$this->people->between(100000000000, 299999999999) : null,
