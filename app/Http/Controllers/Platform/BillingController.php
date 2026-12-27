@@ -216,7 +216,7 @@ class BillingController extends Controller
                 return $this->backTo($school, 'billing', 'Set a plan price (flat fee or per student) for this school first.');
             }
 
-            $unit = $model === BillingModel::PerStudent ? ($school->pricePerStudent() ?? 0) : $amount;
+            $unit = $model === BillingModel::PerStudent ? intdiv($amount, max(1, $students)) : $amount;
             $lines[] = InvoiceLines::plan($school->plan, $model, $students, $amount, $data['period']);
         }
 

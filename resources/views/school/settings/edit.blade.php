@@ -76,7 +76,7 @@
                                 <x-badge :tone="$standingTone">{{ $standing }}</x-badge>
                             </div>
                             <p class="m-0 mt-2 text-sm text-muted">
-                                {{ $school->billing_model->label() }}{{ $school->billing_model === \App\Enums\BillingModel::Flat ? ', paid '.($school->billing_cycle === 'annual' ? 'yearly' : 'each term') : ', billed each term' }}.
+                                {{ $school->billing_model->label() }}{{ ($school->billing_model === \App\Enums\BillingModel::Flat ? ', paid ' : ', billed ').($school->billing_cycle === 'annual' ? 'yearly' : 'each term') }}.
                                 Every plan includes every feature except the paid add-ons below. Plans differ in how many students and staff you can have.
                             </p>
                         </div>

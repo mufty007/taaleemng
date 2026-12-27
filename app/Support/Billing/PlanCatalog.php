@@ -25,6 +25,9 @@ final class PlanCatalog
 {
     public const SETTING_KEY = 'subscription_plans';
 
+    /** Per-student prices are for one term, and a yearly payment covers three. */
+    public const TERMS_PER_YEAR = 3;
+
     /**
      * @return list<array{
      *     key: string,
@@ -253,7 +256,7 @@ final class PlanCatalog
 
         $unit = $overridePerStudent ?? $plan->defaultPrice();
 
-        return $unit === null ? null : $unit * max(0, $students);
+        return $unit === null ? null : $unit * max(0, $students) * ($cycle === 'annual' ? self::TERMS_PER_YEAR : 1);
     }
 
     private static function formatKobo(?int $kobo): ?string

@@ -69,7 +69,7 @@
             <h2 class="m-0 text-base font-semibold">New invoice</h2>
             <p class="m-0 mt-1 text-sm text-muted">
                 @if (($school->billing_model ?? BillingModel::Flat) === BillingModel::PerStudent)
-                    Bills {{ number_format((int) $school->students_count) }} active students{{ $price ? ' × '.Money::format($price).' = '.Money::format($price * (int) $school->students_count) : '' }}.
+                    Bills {{ number_format((int) $school->students_count) }} active students{{ $price ? ' × '.Money::format($price).($school->billing_cycle === 'annual' ? ' × '.PlanCatalog::TERMS_PER_YEAR.' terms' : '').' = '.Money::format((int) $flat) : '' }}.
                 @else
                     Flat {{ $school->billing_cycle === 'annual' ? 'annual' : 'termly' }} fee{{ $flat ? ': '.Money::format($flat) : '' }}.
                 @endif

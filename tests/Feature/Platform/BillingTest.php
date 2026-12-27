@@ -142,6 +142,24 @@ it('bills active students × price, then sends, records payment, voids and print
     $this->actingAs($this->admin)->post(route('platform.school-invoices.void', $invoice))->assertStatus(422);
 });
 
+it('bills three terms when a per-student school pays yearly', function () {
+    $this->actingAs($this->admin)->put(route('platform.schools.plan', $this->school), [
+        'plan' => 'standard',
+        'billing_model' => 'per_student',
+        'billing_cycle' => 'annual',
+    ])->assertRedirect();
+
+    $this->actingAs($this->admin)->get(route('platform.schools.show', $this->school))->assertOk()->assertSee('× 3 terms = ₦9,000');
+    $this->actingAs($this->schoolAdmin)->get(route('school.settings.edit', $this->school))->assertOk()->assertSee('billed yearly');
+
+    $this->actingAs($this->admin)->post(route('platform.schools.invoices.store', $this->school), ['period' => '2026/2027 session', 'due_on' => now()->addDays(14)->toDateString()])->assertRedirect();
+
+    $invoice = SchoolInvoice::query()->sole();
+    expect($invoice->amount)->toBe(9_000_00)
+        ->and($invoice->unit_price)->toBe(4_500_00)
+        ->and($invoice->lines[0]['quantity'] * $invoice->lines[0]['unit_price'])->toBe(9_000_00);
+});
+
 it('warns the school admin when the Ta’aleem invoice is overdue, and shows it in Settings', function () {
     SchoolInvoice::query()->create(['school_id' => $this->school->id, 'number' => 'TAL-2026-0009', 'period' => 'First Term', 'students' => 2, 'unit_price' => 1_500_00, 'amount' => 3_000_00, 'status' => SchoolInvoiceStatus::Sent, 'issued_on' => now()->subDays(30), 'due_on' => now()->subDays(3)]);
 
