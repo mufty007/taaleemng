@@ -317,6 +317,8 @@ Route::middleware('auth')->group(function () {
                 Route::get('/payroll/{payrollRun}/pdf', [School\PayrollController::class, 'payslipsPdf'])->name('payroll.pdf');
                 Route::get('/payroll/{payrollRun}/bank-file', [School\PayrollController::class, 'bankFile'])->name('payroll.bank-file');
                 Route::get('/payroll/{payrollRun}/schedules/{schedule}', [School\PayrollController::class, 'schedule'])->whereIn('schedule', ['paye', 'pension', 'nhf'])->name('payroll.schedule');
+                Route::post('/payroll/{payrollRun}/remittances', [School\PayrollRemittanceController::class, 'store'])->name('payroll.remittances.store');
+                Route::post('/payroll/{payrollRun}/remittances/practice', [School\PayrollRemittanceController::class, 'practice'])->name('payroll.remittances.practice');
                 Route::post('/payroll/{payrollRun}/email', [School\PayrollController::class, 'email'])->middleware('throttle:6,1')->name('payroll.email');
                 Route::get('/payroll/{payrollRun}/payslips/{payrollLine}', [School\PayrollController::class, 'payslip'])->name('payroll.payslip');
                 Route::get('/payroll/{payrollRun}/payslips/{payrollLine}/pdf', [School\PayrollController::class, 'payslipPdf'])->name('payroll.payslip.pdf');

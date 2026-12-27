@@ -43,6 +43,8 @@ class ApplySchoolInvoicePayment
                 'plan' => $invoice->plan,
                 'billing_model' => $invoice->billing_model ?? $school->billing_model,
                 'billing_cycle' => $cycle,
+                // A price agreed for one plan doesn't follow the school to another.
+                'price_per_student' => $invoice->plan === $school->plan ? $school->price_per_student : null,
                 // A hand-set seat cap only survives if it is more generous than the new plan.
                 'max_students' => $school->max_students !== null && $school->max_students > ($invoice->plan->maxStudents() ?? PHP_INT_MAX) ? $school->max_students : null,
                 'max_staff' => $school->max_staff !== null && $school->max_staff > ($invoice->plan->maxStaff() ?? PHP_INT_MAX) ? $school->max_staff : null,

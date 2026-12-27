@@ -1418,6 +1418,7 @@ final class DemoSchoolBuilder
             return;
         }
 
+        SchoolSetting::store('payroll_pencom_code', 'DEMO-0001');
         ['run' => $run] = app(PreparePayroll::class)->handle($month->year, $month->month, $user);
         $run->lines()->update(['paid_at' => $month->copy()->endOfMonth()->setTime(14, 0)]);
         $run->update([

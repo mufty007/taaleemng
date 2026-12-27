@@ -249,8 +249,8 @@ it('deducts PAYE and pension, and lists what to remit with schedules', function 
 
     $pension = $this->actingAs($this->bursar)->get(route('school.payroll.schedule', [$this->school, $run, 'pension']))
         ->assertOk()->streamedContent();
-    expect($pension)->toContain('PEN100000000001,"Premium Pension",120000.00,9600.00,12000.00,21600.00')
-        ->toContain('Total,,,300000.00,24000.00,30000.00,54000.00');
+    expect($pension)->toContain('PEN100000000001,"Premium Pension",120000.00,9600.00,12000.00,0.00,21600.00')
+        ->toContain('Total,,,300000.00,24000.00,30000.00,0.00,54000.00');
 
     $nhf = $this->actingAs($this->bursar)->get(route('school.payroll.schedule', [$this->school, $run, 'nhf']))
         ->assertOk()->streamedContent();

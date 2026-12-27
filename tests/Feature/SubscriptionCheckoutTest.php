@@ -162,3 +162,30 @@ it('ignores Paystack payments that are not Ta’aleem’s, without asking Paysta
 
     Http::assertNothingSent();
 });
+
+it('renews on the school’s own setup: its agreed price and yearly billing', function () {
+    $this->school->update(['plan' => Plan::Standard, 'billing_model' => BillingModel::PerStudent, 'billing_cycle' => 'annual', 'price_per_student' => 500_00]);
+
+    $this->actingAs($this->admin)->get(route('school.settings.edit', $this->school))->assertOk()
+        ->assertSee('₦500')->assertSee('₦1,500 a year for your 1 student')->assertSee("(billing === 'per_student' && true)", false);
+
+    $this->actingAs($this->admin)->post(route('school.settings.subscription.checkout', $this->school), ['plan' => 'standard', 'billing_model' => 'per_student', 'billing_cycle' => 'annual']);
+    $invoice = SchoolInvoice::query()->sole();
+    expect($invoice->amount)->toBe(1_500_00);
+
+    $this->paidAmount = 1_500_00;
+    ($this->webhook)($invoice->paystack_reference)->assertNoContent();
+    expect($this->school->fresh())->price_per_student->toBe(500_00)->billing_cycle->toBe('annual')->billing_model->toBe(BillingModel::PerStudent);
+});
+
+it('charges the standard price, and drops the agreed one, when the school moves to another plan', function () {
+    $this->school->update(['price_per_student' => 100_00]);
+
+    $this->actingAs($this->admin)->post(route('school.settings.subscription.checkout', $this->school), ['plan' => 'standard', 'billing_model' => 'per_student', 'billing_cycle' => 'termly']);
+    $invoice = SchoolInvoice::query()->sole();
+    expect($invoice->amount)->toBe(600_00);
+
+    $this->paidAmount = 600_00;
+    ($this->webhook)($invoice->paystack_reference)->assertNoContent();
+    expect($this->school->fresh())->plan->toBe(Plan::Standard)->price_per_student->toBeNull();
+});

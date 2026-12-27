@@ -9,6 +9,8 @@
         default => 'bg-brand-50 text-brand-600',
     };
     $tag = $href ? 'a' : 'div';
+    // Long amounts start smaller on phones, so they don't break in the middle of a number.
+    $size = mb_strlen((string) $value) > 10 ? 'text-[clamp(1rem,4.2vw,1.875rem)]' : 'text-[clamp(1.25rem,5.4vw,1.875rem)]';
 @endphp
 
 {{-- Two to a row on phones, so the number shrinks with the screen and the hint keeps to two lines. --}}
@@ -21,7 +23,7 @@
             </span>
         @endif
     </div>
-    <div class="text-[clamp(1.25rem,5.4vw,1.875rem)] leading-tight font-bold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{{ $value }}</div>
+    <div class="{{ $size }} leading-tight font-bold tracking-[-0.02em] tabular-nums [overflow-wrap:anywhere]">{{ $value }}</div>
     @if ($hint)
         <div class="line-clamp-2 text-xs text-muted sm:text-[13px]">{{ $hint }}</div>
     @endif

@@ -127,6 +127,8 @@
                     <x-field label="School share (%)" name="pension_employer_rate" bag="payrollSettings" inputmode="decimal" :value="old('pension_employer_rate', $settings->pensionEmployerRate)" hint="At least 10%" />
                 </div>
 
+                <x-field label="PenCom employer code" name="pencom_code" bag="payrollSettings" :value="old('pencom_code', $pencomCode)" hint="The code you sign in with when you pay pension." />
+
                 <p class="m-0 text-sm text-muted">National Housing Fund (2.5% of basic) is deducted only for staff who opt in on their staff record.</p>
 
                 <x-button variant="brand" size="lg" icon="check">Save deductions</x-button>

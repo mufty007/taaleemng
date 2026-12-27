@@ -117,7 +117,7 @@
                             </div>
                         </div>
                         <input type="hidden" name="billing_model" form="subscription-checkout" :value="billing === 'per_student' ? 'per_student' : 'flat'">
-                        <input type="hidden" name="billing_cycle" form="subscription-checkout" :value="billing === 'flat-annual' ? 'annual' : 'termly'">
+                        <input type="hidden" name="billing_cycle" form="subscription-checkout" :value="billing === 'flat-annual' || (billing === 'per_student' && {{ $school->billing_model === \App\Enums\BillingModel::PerStudent && $school->billing_cycle === 'annual' ? 'true' : 'false' }}) ? 'annual' : 'termly'">
 
                         @unless ($platformPaystackReady)
                             <p class="m-0 mt-4 rounded-xl border border-gold-200 bg-gold-50 px-4 py-3 text-sm text-gold">Online payment isn’t switched on yet. {{ \App\Support\Marketing\CompanyDetails::transferInstructions() }}</p>
@@ -130,7 +130,9 @@
                                     $isCurrent = $school->plan === $tier;
                                     $tooSmall = ($plan['max_students'] !== null && $seats['students'] > $plan['max_students'])
                                         || ($plan['max_staff'] !== null && $seats['staff'] > $plan['max_staff']);
-                                    $perStudentTotal = $tier->defaultPrice() && $seats['students'] > 0 ? \App\Support\Money::format($tier->defaultPrice() * $seats['students']) : null;
+                                    $studentPrice = $isCurrent ? $school->pricePerStudent() : $tier->defaultPrice();
+                                    $perStudentYearly = $school->billing_model === \App\Enums\BillingModel::PerStudent && $school->billing_cycle === 'annual';
+                                    $perStudentTotal = $studentPrice && $seats['students'] > 0 ? \App\Support\Money::format((int) \App\Support\Billing\PlanCatalog::invoiceAmount($tier, \App\Enums\BillingModel::PerStudent, $perStudentYearly ? 'annual' : 'termly', $seats['students'], $studentPrice)) : null;
                                 @endphp
                                 <div @class([
                                     'flex flex-col gap-3 rounded-2xl border p-5',
@@ -149,9 +151,9 @@
                                         <p class="m-0 text-2xl font-bold tracking-tight" x-show="billing === 'flat-termly'">{{ $plan['flat_termly'] ?? '—' }}<span class="text-sm font-normal text-muted"> / term</span></p>
                                         <p class="m-0 text-2xl font-bold tracking-tight" x-show="billing === 'flat-annual'" x-cloak>{{ $plan['flat_annual'] ?? '—' }}<span class="text-sm font-normal text-muted"> / year</span></p>
                                         <div x-show="billing === 'per_student'" x-cloak>
-                                            <p class="m-0 text-2xl font-bold tracking-tight">{{ $plan['per_student'] ?? '—' }}<span class="text-sm font-normal text-muted"> / student / term</span></p>
+                                            <p class="m-0 text-2xl font-bold tracking-tight">{{ $studentPrice ? \App\Support\Money::format($studentPrice) : '—' }}<span class="text-sm font-normal text-muted"> / student / term</span></p>
                                             @if ($perStudentTotal)
-                                                <p class="m-0 text-xs text-muted">{{ $perStudentTotal }} for your {{ number_format($seats['students']) }} students</p>
+                                                <p class="m-0 text-xs text-muted">{{ $perStudentTotal }} {{ $perStudentYearly ? 'a year' : 'a term' }} for your {{ number_format($seats['students']) }} {{ str('student')->plural($seats['students']) }}</p>
                                             @endif
                                         </div>
                                     </div>

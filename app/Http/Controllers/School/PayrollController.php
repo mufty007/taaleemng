@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Jobs\EmailPayslip;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
+use App\Models\SchoolSetting;
 use App\Models\Staff;
 use App\Support\Finance\Payroll\PayCalculator;
 use App\Support\Finance\Payroll\PayrollExports;
@@ -49,6 +50,7 @@ class PayrollController extends Controller
             )->all(),
             'canManage' => $request->user()->can('payroll.manage'),
             'settings' => PayrollSettings::current(),
+            'pencomCode' => SchoolSetting::valueFor('payroll_pencom_code'),
             'taxBands' => PayCalculator::bandLabels(),
         ]);
     }
@@ -63,7 +65,9 @@ class PayrollController extends Controller
             'deduct_pension' => ['sometimes', 'boolean'],
             'pension_employee_rate' => ['required', 'numeric', 'min:'.PayrollSettings::MINIMUM_EMPLOYEE_RATE, 'max:30'],
             'pension_employer_rate' => ['required', 'numeric', 'min:'.PayrollSettings::MINIMUM_EMPLOYER_RATE, 'max:30'],
+            'pencom_code' => ['nullable', 'string', 'max:30', 'regex:/^[A-Za-z0-9\-\/]+$/'],
         ], [
+            'pencom_code.regex' => 'Use only letters, numbers, dashes and slashes.',
             'pension_employee_rate.min' => 'The law sets the employee’s share at 8% or more.',
             'pension_employer_rate.min' => 'The law sets the school’s share at 10% or more.',
         ]);
@@ -75,6 +79,10 @@ class PayrollController extends Controller
             pensionEmployerRate: round((float) $data['pension_employer_rate'], 2),
         );
         $settings->store();
+
+        if ($request->has('pencom_code')) {
+            SchoolSetting::store('payroll_pencom_code', $data['pencom_code'] ?? null);
+        }
 
         activity('finance')->withProperties([
             'paye' => $settings->deductPaye,
@@ -122,6 +130,8 @@ class PayrollController extends Controller
             'payeByState' => PayrollExports::payeByState($payrollRun, $schoolState),
             'pensionByPfa' => PayrollExports::pensionByAdministrator($payrollRun),
             'dueDates' => PayrollExports::dueDates($payrollRun),
+            'remittances' => PayrollExports::remittances($payrollRun, $schoolState),
+            'filings' => $payrollRun->remittances()->get(),
             // Staff on this run who can be emailed their payslip.
             'withEmail' => Staff::query()->whereKey($payrollRun->lines->pluck('staff_id')->filter())->with('user')->get()
                 ->filter(fn (Staff $staff) => filled($staff->email ?: $staff->user?->email))->count(),

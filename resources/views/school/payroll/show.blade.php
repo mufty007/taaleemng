@@ -83,7 +83,7 @@
                         <ul class="m-0 list-none p-0">
                             @foreach ($payeByState as $row)
                                 <li class="flex flex-wrap items-center justify-between gap-2 py-1.5 text-sm">
-                                    <span>{{ $row['office'] }} · {{ Money::format($row['amount']) }} · {{ $row['staff'] }} {{ str('person')->plural($row['staff']) }}</span>
+                                    <span>{{ ucfirst($row['office']) }} · {{ Money::format($row['amount']) }} · {{ $row['staff'] }} {{ str('person')->plural($row['staff']) }}</span>
                                     <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'paye', 'state' => $row['state']])" download>Schedule (CSV)</x-button>
                                 </li>
                             @endforeach
@@ -98,9 +98,9 @@
                                     <span class="font-semibold">Pension</span>
                                     <span class="font-mono font-semibold">{{ Money::format($run->pensionTotal()) }}</span>
                                 </div>
-                                <p class="m-0 text-sm text-muted">Due {{ $dueDates['pension'] }}. {{ Money::format($run->pension_employee_total) }} from staff and {{ Money::format($run->pension_employer_total) }} from the school, to each person’s pension administrator.</p>
+                                <p class="m-0 text-sm text-muted">Due {{ $dueDates['pension'] }}. {{ Money::format($run->pension_employee_total) }} from staff and {{ Money::format($run->pension_employer_total) }} from the school. Upload one schedule for all staff through a PenCom-approved provider.</p>
                             </div>
-                            <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'pension'])" download>All administrators (CSV)</x-button>
+                            <x-button variant="ghost" size="sm" icon="file-spreadsheet" :href="route('school.payroll.schedule', [$run, 'pension'])" download>One schedule for all staff (CSV)</x-button>
                         </div>
                         <ul class="m-0 list-none p-0">
                             @foreach ($pensionByPfa as $row)
@@ -126,6 +126,10 @@
                 @endif
             </ul>
         </x-card>
+    @endif
+
+    @if (! $run->isVoid() && $remittances !== [])
+        @include('school.payroll._filing')
     @endif
 
     <x-card :padding="false">

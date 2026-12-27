@@ -73,6 +73,14 @@ class PayrollRun extends Model
     }
 
     /**
+     * @return HasMany<PayrollRemittance, $this>
+     */
+    public function remittances(): HasMany
+    {
+        return $this->hasMany(PayrollRemittance::class);
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function preparer(): BelongsTo

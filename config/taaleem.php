@@ -63,6 +63,7 @@ return [
         'payroll_pension' => true,
         'payroll_pension_employee_rate' => 8,
         'payroll_pension_employer_rate' => 10,
+        'payroll_pencom_code' => null,
         // The school's public web page (see App\Http\Controllers\SchoolSiteController).
         'site_published' => false,
         'site_tagline' => null,
@@ -87,6 +88,34 @@ return [
     */
 
     'trial_days' => 30,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Filing PAYE, pension and NHF
+    |--------------------------------------------------------------------------
+    |
+    | "practice" lets bursars try a filing that sends nothing; "none" hides it. The pension
+    | providers are the 11 PenCom had approved by December 2025, with the web addresses NLPC
+    | Pension lists for them. No address: NLPC was still confirming it.
+    |
+    */
+
+    'filing' => [
+        'partner' => env('TAALEEM_FILING_PARTNER', 'practice'),
+        'pension_providers' => [
+            'Awabah (PenPay)' => 'https://www.penpay.com.ng',
+            'EPCCOS (NIBSS)' => 'https://epccos.nibss-plc.com.ng/EPCCOS/login',
+            'eTranzact' => 'https://pensiongateway.com',
+            'Interswitch' => null,
+            'PayPen' => 'https://paypen.ng',
+            'PenCentral' => 'https://pencentral.ng',
+            'PenCo (Pencco)' => 'https://pencco.ng',
+            'PenRemit' => 'https://penremit.ng',
+            'PenSol' => null,
+            'PenSphere' => 'https://pensphere.ng',
+            'Remita' => 'https://www.remita.net',
+        ],
+    ],
 
     /*
     |--------------------------------------------------------------------------

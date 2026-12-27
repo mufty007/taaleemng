@@ -2,8 +2,11 @@
 
 namespace App\Support\Finance\Payroll;
 
+use App\Enums\RemittanceKind;
 use App\Models\PayrollLine;
 use App\Models\PayrollRun;
+use App\Models\SchoolSetting;
+use App\Support\Finance\Payroll\Filing\RemittanceFile;
 use App\Support\Reports\CsvDownload;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -18,6 +21,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 final class PayrollExports
 {
     public const SCHEDULES = ['paye', 'pension', 'nhf'];
+
+    public const UNKNOWN_STATE = 'Unknown';
 
     private const STAFF_IDS = ['tax_id', 'nin', 'state_of_residence', 'pension_pin', 'pension_administrator', 'nhf_number'];
 
@@ -95,6 +100,41 @@ final class PayrollExports
     }
 
     /**
+     * Everything to file and pay for the month: PAYE for each state, one pension schedule
+     * for all administrators, and NHF.
+     *
+     * @return list<RemittanceFile>
+     */
+    public static function remittances(PayrollRun $run, ?string $fallbackState = null): array
+    {
+        $lines = self::lines($run);
+        $due = array_map(fn (string $date) => Carbon::parse($date), self::dueDates($run));
+        $files = [];
+
+        $states = $lines->filter(fn (PayrollLine $line) => $line->paye > 0)
+            ->groupBy(fn (PayrollLine $line) => $line->state_of_residence ?: ($fallbackState ?: self::UNKNOWN_STATE))
+            ->sortKeys();
+
+        foreach ($states as $state => $people) {
+            $files[] = new RemittanceFile($run, RemittanceKind::Paye, (string) $state, $people->values(), (int) $people->sum('paye'), $due['paye'], null);
+        }
+
+        $pension = $lines->filter(fn (PayrollLine $line) => $line->pension_employee > 0 || $line->pension_employer > 0)->values();
+
+        if ($pension->isNotEmpty()) {
+            $files[] = new RemittanceFile($run, RemittanceKind::Pension, RemittanceFile::PENSION_PAYEE, $pension, (int) $pension->sum(fn (PayrollLine $line) => $line->pension_employee + $line->pension_employer), $due['pension'], SchoolSetting::valueFor('payroll_pencom_code'));
+        }
+
+        $nhf = $lines->filter(fn (PayrollLine $line) => $line->nhf > 0)->values();
+
+        if ($nhf->isNotEmpty()) {
+            $files[] = new RemittanceFile($run, RemittanceKind::Nhf, RemittanceFile::NHF_PAYEE, $nhf, (int) $nhf->sum('nhf'), $due['nhf'], null);
+        }
+
+        return $files;
+    }
+
+    /**
      * PAYE totals by the state each person lives in.
      *
      * @return list<array{state: string, office: string, amount: int, staff: int}>
@@ -157,7 +197,7 @@ final class PayrollExports
         return [
             'paye' => Carbon::createFromDate($run->year, $run->month, 1)->addMonth()->day(10)->format('j M Y'),
             'pension' => self::addWorkingDays($paidOn, 7)->format('j M Y'),
-            'nhf' => $monthEnd->copy()->addMonth()->format('j M Y'),
+            'nhf' => $monthEnd->copy()->addMonthNoOverflow()->format('j M Y'),
         ];
     }
 
@@ -171,6 +211,10 @@ final class PayrollExports
         return self::pensionSchedule($run, $administrator);
     }
 
+    /**
+     * One row a person for the year, with what section 14 of the Nigeria Tax Administration
+     * Act 2025 asks for: gross pay, total deductions, net pay and tax deducted.
+     */
     public static function annualPayeReturn(int $year): StreamedResponse
     {
         $runs = PayrollRun::query()->counted()->where('year', $year)->orderBy('month')->get();
@@ -186,9 +230,13 @@ final class PayrollExports
                     'tax_id' => $line->tax_id,
                     'state' => $line->state_of_residence,
                     'gross' => 0,
+                    'deductions' => 0,
+                    'net' => 0,
                     'paye' => 0,
                 ];
                 $staff[$key]['gross'] += $line->gross();
+                $staff[$key]['deductions'] += $line->gross() - $line->net_pay;
+                $staff[$key]['net'] += $line->net_pay;
                 $staff[$key]['paye'] += $line->paye;
                 $staff[$key]['nin'] = $line->nin ?: $staff[$key]['nin'];
                 $staff[$key]['tax_id'] = $line->tax_id ?: $staff[$key]['tax_id'];
@@ -204,13 +252,15 @@ final class PayrollExports
             $row['tax_id'],
             $row['state'],
             self::amount($row['gross']),
+            self::amount($row['deductions']),
+            self::amount($row['net']),
             self::amount($row['paye']),
         ])->all();
-        $rows[] = ['', '', 'Total', '', '', '', self::amount((int) collect($staff)->sum('gross')), self::amount((int) collect($staff)->sum('paye'))];
+        $rows[] = ['', '', 'Total', '', '', '', self::amount((int) collect($staff)->sum('gross')), self::amount((int) collect($staff)->sum('deductions')), self::amount((int) collect($staff)->sum('net')), self::amount((int) collect($staff)->sum('paye'))];
 
         return CsvDownload::make(
             'annual-paye-'.$year.'.csv',
-            ['S/N', 'Staff no.', 'Name', 'NIN', 'Tax ID', 'State of residence', 'Gross pay', 'PAYE'],
+            ['S/N', 'Staff no.', 'Name', 'NIN', 'Tax ID', 'State of residence', 'Gross pay', 'Total deductions', 'Net pay', 'PAYE'],
             $rows,
         );
     }
@@ -255,6 +305,7 @@ final class PayrollExports
         $lines = $lines
             ->sortBy([fn (PayrollLine $a, PayrollLine $b) => strcmp((string) $a->pension_administrator, (string) $b->pension_administrator), fn (PayrollLine $a, PayrollLine $b) => strcmp($a->staff_name, $b->staff_name)])
             ->values();
+        $employerCode = (string) SchoolSetting::valueFor('payroll_pencom_code');
 
         $rows = $lines->map(fn (PayrollLine $line, int $index) => [
             $index + 1,
@@ -264,13 +315,15 @@ final class PayrollExports
             self::amount($line->pensionable()),
             self::amount($line->pension_employee),
             self::amount($line->pension_employer),
+            self::amount(0),
             self::amount($line->pension_employee + $line->pension_employer),
+            $employerCode,
         ])->all();
-        $rows[] = ['', 'Total', '', '', self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->pensionable())), self::amount((int) $lines->sum('pension_employee')), self::amount((int) $lines->sum('pension_employer')), self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->pension_employee + $line->pension_employer))];
+        $rows[] = ['', 'Total', '', '', self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->pensionable())), self::amount((int) $lines->sum('pension_employee')), self::amount((int) $lines->sum('pension_employer')), self::amount(0), self::amount((int) $lines->sum(fn (PayrollLine $line) => $line->pension_employee + $line->pension_employer)), ''];
 
         return CsvDownload::make(
             self::filename($run, filled($administrator) ? 'pension-'.Str::slug($administrator) : 'pension-schedule'),
-            ['S/N', 'Name', 'RSA PIN', 'Pension administrator', 'Pensionable pay', 'Employee', 'Employer', 'Total'],
+            ['S/N', 'Name', 'RSA PIN', 'Pension administrator', 'Pensionable pay', 'Employee', 'Employer', 'Voluntary', 'Total', 'Employer code'],
             $rows,
         );
     }

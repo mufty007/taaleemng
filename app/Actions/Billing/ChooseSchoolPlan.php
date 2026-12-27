@@ -37,7 +37,9 @@ class ChooseSchoolPlan
             throw ValidationException::withMessages(['plan' => "You have {$staff} staff and the {$plan->label()} plan allows ".number_format($plan->maxStaff()).'. Choose a bigger plan.']);
         }
 
-        $amount = PlanCatalog::invoiceAmount($plan, $model, $cycle, $students);
+        // Renewing the plan the school is on keeps the per-student price agreed with it.
+        $agreedPrice = $plan === $school->plan ? $school->price_per_student : null;
+        $amount = PlanCatalog::invoiceAmount($plan, $model, $cycle, $students, $agreedPrice);
 
         if (! $amount) {
             throw ValidationException::withMessages(['plan' => $model === BillingModel::PerStudent && $students === 0
