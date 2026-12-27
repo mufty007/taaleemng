@@ -79,6 +79,9 @@
                                 {{ $school->billing_model->label() }}{{ ($school->billing_model === \App\Enums\BillingModel::Flat ? ', paid ' : ', billed ').($school->billing_cycle === 'annual' ? 'yearly' : 'each term') }}.
                                 Every plan includes every feature except the paid add-ons below. Plans differ in how many students and staff you can have.
                             </p>
+                            @if ($school->status === \App\Enums\SchoolStatus::Active && $school->auto_renew && $school->paid_until?->isFuture() && config('taaleem.renewal_days') > 0)
+                                <p class="m-0 mt-2 text-sm text-muted">We send your next invoice {{ config('taaleem.renewal_days') }} days before your paid time ends, on the plan and price you have now.</p>
+                            @endif
                         </div>
                         <div class="grid grid-cols-2 gap-3">
                             @foreach ($meters as $meter)

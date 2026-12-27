@@ -28,6 +28,11 @@
                 <x-field label="Paid up to" name="paid_until" type="date" bag="plan" :value="old('paid_until', $school->paid_until?->format('Y-m-d'))" />
                 <div class="sm:col-span-2"><x-field label="Notes (only super admins see these)" name="billing_notes" bag="plan" :value="old('billing_notes', $school->billing_notes)" placeholder="e.g. 10% discount for the first year" /></div>
                 <label class="flex items-start gap-2 text-sm sm:col-span-2">
+                    <input type="hidden" name="auto_renew" value="0">
+                    <input type="checkbox" name="auto_renew" value="1" @checked($school->auto_renew) class="mt-0.5 size-4 rounded border-line text-brand-600">
+                    <span>Send the renewal invoice automatically{{ config('taaleem.renewal_days') > 0 ? ', '.config('taaleem.renewal_days').' days before the paid-up date' : ' (switched off for every school on this server)' }}</span>
+                </label>
+                <label class="flex items-start gap-2 text-sm sm:col-span-2">
                     <input type="hidden" name="apply_modules" value="0">
                     <input type="checkbox" name="apply_modules" value="1" class="mt-0.5 size-4 rounded border-line text-brand-600">
                     <span>Also clear any manual module overrides (all plans include every module)</span>

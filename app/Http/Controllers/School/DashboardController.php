@@ -254,18 +254,18 @@ class DashboardController extends Controller
         }
 
         if ($user->can('school.manage') && ! $user->is_platform_admin) {
-            $overdue = SchoolInvoice::query()
+            $owed = SchoolInvoice::query()
                 ->where('school_id', app(CurrentSchool::class)->id())
                 ->where('status', SchoolInvoiceStatus::Sent)
-                ->whereDate('due_on', '<', today())
+                ->where(fn ($query) => $query->whereDate('due_on', '<', today())->orWhereNotNull('renews_from'))
                 ->orderBy('due_on')
                 ->first();
 
-            if ($overdue) {
+            if ($owed) {
                 $attention[] = [
-                    'tone' => 'danger', 'icon' => 'receipt-text',
-                    'title' => 'Your Ta’aleem invoice '.$overdue->number.' is overdue',
-                    'body' => $overdue->loadMissing('school')->overdueCopy(),
+                    'tone' => $owed->isOverdue() ? 'danger' : 'gold', 'icon' => 'receipt-text',
+                    'title' => $owed->isOverdue() ? 'Your Ta’aleem invoice '.$owed->number.' is overdue' : 'Your Ta’aleem renewal is due '.$owed->due_on->format('j M Y'),
+                    'body' => $owed->loadMissing('school')->overdueCopy(),
                     'url' => route('school.settings.edit').'#subscription',
                 ];
             }

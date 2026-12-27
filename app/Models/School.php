@@ -33,6 +33,7 @@ use Illuminate\Support\Str;
  * @property int|null $max_students
  * @property int|null $max_staff
  * @property Carbon|null $paid_until
+ * @property bool $auto_renew
  * @property list<string>|null $disabled_modules
  * @property array<string, mixed>|null $setup_checklist
  * @property array<string, mixed>|null $role_onboarding
@@ -43,7 +44,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'name', 'slug', 'short_code', 'dnemis_code', 'logo_path', 'motto', 'address', 'state', 'lga',
     'phone', 'email', 'website', 'school_type', 'curriculum_type', 'status', 'trial_ends_at',
-    'plan', 'billing_model', 'price_per_student', 'billing_cycle', 'paid_until', 'disabled_modules', 'billing_notes',
+    'plan', 'billing_model', 'price_per_student', 'billing_cycle', 'paid_until', 'auto_renew', 'disabled_modules', 'billing_notes',
     'max_students', 'max_staff', 'class_structure', 'setup_checklist', 'role_onboarding',
     'vice_principal_enabled', 'vice_principal_rights',
 ])]
@@ -68,6 +69,7 @@ class School extends Model
             'max_students' => 'integer',
             'max_staff' => 'integer',
             'paid_until' => 'date',
+            'auto_renew' => 'boolean',
             'disabled_modules' => 'array',
             'setup_checklist' => 'array',
             'role_onboarding' => 'array',

@@ -16,3 +16,6 @@ Schedule::command('taaleem:backup')->dailyAt('02:30')->timezone('Africa/Lagos')-
 
 // Confirm waiting Paystack fee payments, or close them after 24 hours.
 Schedule::command('taaleem:settle-pending-payments')->hourly()->withoutOverlapping()->onOneServer();
+
+// Bill schools for their next term or year before their paid time ends.
+Schedule::command('taaleem:renew-subscriptions')->dailyAt('08:00')->timezone('Africa/Lagos')->withoutOverlapping()->onOneServer();

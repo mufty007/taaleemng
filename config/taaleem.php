@@ -119,6 +119,18 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Subscription renewals
+    |--------------------------------------------------------------------------
+    |
+    | How many days before a school's paid time ends its renewal invoice is issued
+    | and emailed. 0 switches automatic renewals off for every school.
+    |
+    */
+
+    'renewal_days' => (int) env('TAALEEM_RENEWAL_DAYS', 14),
+
+    /*
+    |--------------------------------------------------------------------------
     | Backups
     |--------------------------------------------------------------------------
     |

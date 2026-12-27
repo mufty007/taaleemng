@@ -4,18 +4,16 @@ namespace App\Http\Controllers\Platform;
 
 use App\Actions\Billing\ApplySchoolInvoicePayment;
 use App\Actions\Billing\IssueSchoolInvoice;
+use App\Actions\Billing\SendSchoolInvoice;
 use App\Actions\People\SetVicePrincipalRole;
 use App\Enums\BillingModel;
 use App\Enums\Plan;
 use App\Enums\SchoolInvoiceStatus;
-use App\Enums\SchoolRole;
 use App\Enums\SchoolStatus;
 use App\Http\Controllers\Controller;
 use App\Models\School;
 use App\Models\SchoolAddon;
 use App\Models\SchoolInvoice;
-use App\Models\User;
-use App\Notifications\SchoolInvoiceNotification;
 use App\Support\Billing\AddonCatalog;
 use App\Support\Billing\InvoiceLines;
 use App\Support\Billing\PlanCatalog;
@@ -23,12 +21,9 @@ use App\Support\Money;
 use App\Support\Platform\Modules;
 use App\Support\Platform\SchoolDirectory;
 use Illuminate\Contracts\View\View;
-use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Validation\Rule;
 
 /**
@@ -126,6 +121,7 @@ class BillingController extends Controller
             'paid_until' => ['nullable', 'date'],
             'billing_notes' => ['nullable', 'string', 'max:1000'],
             'apply_modules' => ['boolean'],
+            'auto_renew' => ['sometimes', 'boolean'],
         ]);
         $plan = Plan::from($data['plan']);
         $billingModel = BillingModel::from($data['billing_model']);
@@ -139,6 +135,7 @@ class BillingController extends Controller
             'max_staff' => $data['max_staff'] ?? null,
             'paid_until' => $data['paid_until'] ?? null,
             'billing_notes' => $data['billing_notes'] ?? null,
+            ...($request->has('auto_renew') ? ['auto_renew' => $request->boolean('auto_renew')] : []),
             ...($request->boolean('apply_modules') ? ['disabled_modules' => $plan->disabledModules()] : []),
         ]);
 
@@ -253,19 +250,12 @@ class BillingController extends Controller
     /**
      * Email the invoice to the school's admins (and the school's own email).
      */
-    public function send(SchoolInvoice $invoice): RedirectResponse
+    public function send(SchoolInvoice $invoice, SendSchoolInvoice $sendInvoice): RedirectResponse
     {
         abort_unless($invoice->status->isOpen(), 422, 'Only an open invoice can be sent.');
 
         $school = $invoice->school;
-        $admins = $this->schoolAdmins($school);
-        Notification::send($admins, new SchoolInvoiceNotification($invoice));
-
-        if (filled($school->email) && ! $admins->contains('email', $school->email)) {
-            Notification::route('mail', $school->email)->notify(new SchoolInvoiceNotification($invoice));
-        }
-
-        $invoice->update(['status' => SchoolInvoiceStatus::Sent]);
+        $sendInvoice->handle($invoice);
         $this->log($school, "sent invoice {$invoice->number}");
 
         return $this->backTo($school, 'billing', "Invoice {$invoice->number} sent to {$school->name}’s admins.");
@@ -352,21 +342,6 @@ class BillingController extends Controller
     public function print(SchoolInvoice $invoice): View
     {
         return view('platform.billing.invoice', ['invoice' => $invoice->load('school')]);
-    }
-
-    /**
-     * @return EloquentCollection<int, User>
-     */
-    private function schoolAdmins(School $school): EloquentCollection
-    {
-        return $school->users()
-            ->whereNotNull('users.email')
-            ->whereIn('users.id', DB::table('model_has_roles')
-                ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
-                ->where('model_has_roles.school_id', $school->id)
-                ->where('roles.name', SchoolRole::SchoolAdmin->value)
-                ->select('model_has_roles.model_id'))
-            ->get();
     }
 
     private function log(School $school, string $description): void

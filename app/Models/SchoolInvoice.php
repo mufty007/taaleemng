@@ -23,11 +23,12 @@ use Illuminate\Support\Carbon;
  * @property SchoolInvoiceStatus $status
  * @property Carbon $issued_on
  * @property Carbon $due_on
+ * @property Carbon|null $renews_from
  * @property Carbon|null $paid_at
  * @property list<array{type: string, module: ?string, description: string, quantity: int, unit_price: int, amount: int, months: ?int}>|null $lines
  */
 #[Fillable([
-    'school_id', 'number', 'period', 'billing_model', 'plan', 'billing_cycle', 'students', 'unit_price', 'amount', 'lines', 'status', 'issued_on', 'due_on',
+    'school_id', 'number', 'period', 'billing_model', 'plan', 'billing_cycle', 'students', 'unit_price', 'amount', 'lines', 'status', 'issued_on', 'due_on', 'renews_from',
     'paid_at', 'payment_method', 'payment_reference', 'paystack_reference', 'notes', 'created_by',
 ])]
 class SchoolInvoice extends Model
@@ -61,6 +62,7 @@ class SchoolInvoice extends Model
             'lines' => 'array',
             'issued_on' => 'date',
             'due_on' => 'date',
+            'renews_from' => 'date',
             'paid_at' => 'datetime',
         ];
     }
